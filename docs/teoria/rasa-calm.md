@@ -34,17 +34,3 @@ Un flujo tiene **uno o más pasos**, que son las piezas con las que se construye
 | **Conditions** (condiciones) | Crea **ramas** en la lógica según el perfil del cliente, la información recogida, el canal y más. | — |
 
 La diferencia entre **Link** y **Call** está en el regreso: con Link el flujo original ya terminó y se pasa a otro; con Call el flujo original queda en pausa y se retoma después.
-
----
-
-## Cómo aplica a nuestro agente
-
-*Notas propias, no forman parte del recurso.*
-
-- **Flujo como lógica de negocio:** la entrevista se puede describir como un flujo cuya tarea es "obtener la información necesaria para evaluar al candidato". Separar esa lógica (qué preguntar y en qué orden) de cómo se redacta cada pregunta permite que el modelo de lenguaje converse con naturalidad sin saltarse partes obligatorias de la entrevista. Encaja con el flujo de Cathy Pearl (tema 1 de su archivo): allí es el mapa de caminos, aquí son los pasos que lo ejecutan.
-- **Collect y slots:** cada dato que el reclutador necesita en la evaluación (experiencia, disponibilidad, pretensiones, etc.) es un slot que la entrevista debe llenar. La lista de slots es, en la práctica, la plantilla de la evaluación que lee el reclutador.
-- **Set Slots:** los datos que ya conocemos sin preguntar (el puesto al que se postula, el canal o lo que venga del CV) se asignan directamente, para no hacer al candidato preguntas cuya respuesta ya tenemos.
-- **Call:** sirve para los desvíos que vuelven a la entrevista, por ejemplo cuando el candidato pregunta por el sueldo o las condiciones del puesto: se responde y se retoma la pregunta donde se quedó.
-- **Link:** sirve para lo que pasa al terminar la entrevista, como el cierre con el candidato, una encuesta sobre su experiencia o generar la evaluación para el reclutador.
-- **Conditions:** permiten adaptar la entrevista según el puesto o las respuestas; por ejemplo, profundizar en la experiencia solo si el candidato dice tenerla, o cortar pronto si no cumple un requisito eliminatorio.
-- **Action:** las llamadas a sistemas externos (guardar la evaluación, consultar vacantes) son pasos de acción dentro del flujo.

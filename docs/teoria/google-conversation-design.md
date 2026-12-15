@@ -109,14 +109,3 @@ Hay que describir cada momento relevante del recorrido e intentar que el usuario
 > **Ejemplo breve (la misma Amy del tema 2):**
 > **Objetivo:** está planificando su viaje a Mountain View para Google I/O y quiere aprovecharlo al máximo.
 > **Contexto:** está en su salón de té favorito; la reunión cercana no empieza hasta dentro de una hora.
-
----
-
-## Cómo aplica a nuestro agente
-
-*Notas propias, no forman parte del recurso.*
-
-- **Proceso de diseño:** el orden sirve como plan de trabajo del agente: (1) confirmar que una entrevista conversacional aporta algo frente a un formulario; (2) definir candidatos, reclutadores y qué casos de uso cubrimos con el tiempo disponible; (3) definir al entrevistador; (4) escribir entrevistas de muestra en texto antes de pensar en la interfaz; (5) probarlas pronto con personas reales o simuladas; (6) cubrir la cola larga (respuestas evasivas, candidatos que preguntan por el sueldo, respuestas fuera de tema, abandonos a medias); (7) escalar a otros canales (por ejemplo, voz o WhatsApp) solo al final.
-- **Persona del sistema:** hay que definir quién es el entrevistador: su tono (cercano o formal), cómo se presenta y qué nunca diría. Esto evita que cada etapa de la entrevista suene distinta.
-- **Usuarios persona:** hay al menos dos tipos de usuario. Uno es el **candidato**, que habla con el agente. El otro es el **reclutador**, que lee la evaluación. Conviene tener dos o tres arquetipos de candidato; por ejemplo, alguien con mucha experiencia frente a alguien que busca su primer empleo.
-- **Recorrido crítico:** el candidato completa la entrevista de principio a fin y el reclutador recibe una evaluación que puede usar.
