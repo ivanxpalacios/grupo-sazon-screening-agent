@@ -42,7 +42,7 @@ flowchart TD
 
 ### Notas sobre las etapas
 
-- **1 · Saludo:** presenta al agente, agradece el interés en la vacante (por su nombre) y dice cuántos minutos dura la entrevista. Pasa directamente a pedir el nombre.
+- **1 · Saludo:** presenta al agente, agradece el interés en la vacante (por su nombre), explica que hará unas preguntas para crear la solicitud y dice cuántos minutos dura. El texto exacto está en [personalidad-agente.md](personalidad-agente.md#6-mensajes-fijos). Pasa directamente a pedir el nombre.
 - **3 · Licencia de conducir:** es la **única pregunta eliminatoria**. Antes de cerrar por un "No", el agente lo confirma, porque esa salida no tiene vuelta atrás.
 - **4 · Ciudad o zona:** el candidato responde con texto libre y el agente lo interpreta como una zona de servicio de la lista de la vacante, o como "otra" si no coincide con ninguna. Después confirma con el candidato que la zona interpretada es correcta. Estar fuera de las zonas de servicio **no** cambia la conversación: la entrevista sigue igual.
 - **7 · Experiencia previa:** si la tiene, el agente pide años y plataformas en una sola pregunta y luego pregunta solo lo que falte.
@@ -65,45 +65,45 @@ flowchart TD
 
 ## Diálogos de muestra
 
-El tono de estos diálogos todavía no es el definitivo. La personalidad del agente se diseñará en otra sesión.
+Escritos con la voz de Sazi, definida en [personalidad-agente.md](personalidad-agente.md).
 
 **A. Recorrido sin problemas, con una fecha interpretada**
 
-> **Agent:** Hi! I'm the Grupo Sazón hiring assistant. Thanks for your interest in the Delivery Driver position. This takes about 3 minutes. Let's start: what's your full name?
+> **Sazi:** Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
 > **Candidate:** Mario López
-> **Agent:** Thanks, Mario. Do you have a valid driver's license?
+> **Sazi:** Thanks, Mario. Do you have a valid driver's license?
 > **Candidate:** yes
-> **Agent:** Great. Which city or area do you live in?
+> **Sazi:** Got it. Which city or area do you live in?
 > **Candidate:** near Parque Hundido
-> **Agent:** Got it: that's Benito Juárez, Mexico City. Is that right?
+> **Sazi:** Just to confirm: that's Benito Juárez, Mexico City?
 > **Candidate:** yes
 > … *(availability, schedule, experience)* …
-> **Agent:** When could you start?
+> **Sazi:** When could you start?
 > **Candidate:** next Monday
-> **Agent:** That would be Monday, December 21. Is that right?
+> **Sazi:** Just to confirm: Monday, December 21?
 > **Candidate:** yep
-> **Agent:** Here's your summary: … Is everything correct?
+> **Sazi:** Here's your summary: … Is everything correct?
 > **Candidate:** yes
-> **Agent:** Your application has been sent. A recruiter will contact you.
+> **Sazi:** Thanks, Mario! Your application has been sent. A recruiter from Grupo Sazón will contact you.
 
 **B. Cambio a español y salida por la licencia**
 
-> **Agent:** Hi! I'm the Grupo Sazón hiring assistant… what's your full name?
+> **Sazi:** Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant… What's your full name?
 > **Candidate:** Hola, soy Ana Ruiz
-> **Agent:** ¡Gracias, Ana! ¿Tienes licencia de conducir vigente?
+> **Sazi:** Gracias, Ana. ¿Tienes licencia de conducir vigente?
 > **Candidate:** no
-> **Agent:** Solo para confirmar: ¿ahora mismo no tienes una licencia de conducir vigente?
+> **Sazi:** Solo para confirmar: ¿ahora mismo no tienes una licencia de conducir vigente?
 > **Candidate:** no, no tengo
-> **Agent:** Gracias por tu sinceridad, Ana. Para este puesto la licencia es obligatoria, así que no podemos continuar por ahora. ¡Te deseamos mucho éxito!
+> **Sazi:** Gracias por tu sinceridad, Ana. Para este puesto la licencia de conducir es obligatoria, así que no podemos continuar por ahora. ¡Te deseamos mucho éxito!
 
 **C. Pregunta ajena a la entrevista, zona mal interpretada y varios datos de una vez**
 
-> **Agent:** Which city or area do you live in?
+> **Sazi:** Which city or area do you live in?
 > **Candidate:** how much does it pay?
-> **Agent:** I don't have that information, but the recruiter can tell you. Which city or area do you live in?
+> **Sazi:** I don't have that information right now, but the recruiter will be able to answer that later. Going back to the previous question: which city or area do you live in?
 > **Candidate:** Roma
-> **Agent:** Got it: Cuauhtémoc, Mexico City. Is that right?
+> **Sazi:** Just to confirm: Cuauhtémoc, Mexico City?
 > **Candidate:** no, I mean Roma in Monterrey
-> **Agent:** Thanks for clarifying! So that's Monterrey. Is that right?
+> **Sazi:** Thanks for clarifying. Just to confirm: Monterrey?
 > **Candidate:** yes. Also I can only work weekends, evenings
-> **Agent:** Noted: weekends, evening shift. Have you done delivery work before?
+> **Sazi:** Very good: weekends, evening shift. Have you done delivery work before?

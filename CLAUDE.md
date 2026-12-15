@@ -15,3 +15,4 @@ El agente recolecta, por conversación:
 ## Documentos
 
 - [docs/diseno/flujo-conversacion.md](docs/diseno/flujo-conversacion.md): fuente de verdad de las etapas de la conversación, su orden y las ramificaciones. Léelo antes de diseñar o cambiar cualquier parte del flujo.
+- [docs/diseno/personalidad-agente.md](docs/diseno/personalidad-agente.md): fuente de verdad de la personalidad del agente (Sazi): voz, tono, frases y mensajes fijos. Léelo antes de escribir cualquier texto que diga el agente o su prompt.
