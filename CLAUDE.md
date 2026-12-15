@@ -1,0 +1,17 @@
+# Grupo Sazón: agente de screening de candidatos
+
+Construimos un agente conversacional de IA que hace el primer filtro (screening) de candidatos para Grupo Sazón, una cadena de restaurantes. La vacante es siempre la misma: repartidor (delivery driver). No hay otras vacantes ni otros clientes.
+
+El agente recolecta, por conversación:
+
+- nombre
+- si tiene licencia de conducir
+- ubicación
+- disponibilidad
+- turno de preferencia
+- experiencia previa
+- fecha de inicio
+
+## Documentos
+
+- [docs/diseno/flujo-conversacion.md](docs/diseno/flujo-conversacion.md): fuente de verdad de las etapas de la conversación, su orden y las ramificaciones. Léelo antes de diseñar o cambiar cualquier parte del flujo.
