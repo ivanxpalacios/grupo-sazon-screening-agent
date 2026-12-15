@@ -43,26 +43,18 @@ Escribe en español, con libertad para corregir, resumir y compactar, siempre qu
 - Compacta la prosa en listas cuando enumera criterios, y en tablas cuando son preguntas o conceptos paralelos.
 - Resalta en negrita los términos clave y las condiciones.
 - Conserva los ejemplos del recurso como citas (`>`), corrigiendo solo la redacción.
-- Cuando un fragmento es ininteligible y el original no lo aclara, quítalo y anótalo para el informe del paso 7.
-
-Todo lo que afirma la nota está en el recurso. Tus ideas van solo en la sección del paso 5.
+- Cuando un fragmento es ininteligible y el original no lo aclara, quítalo y anótalo para el informe del paso 6.
 
 **Listo cuando** cada idea de los fragmentos aparece en la nota o está anotada como eliminada.
 
-### 5. Actualizar "Cómo aplica a nuestro agente"
-
-Esta sección va al final del archivo, con la línea *Notas propias, no forman parte del recurso.* Conecta cada tema con el agente de evaluación de candidatos: el agente entrevista al candidato y el reclutador lee la evaluación. Añade viñetas para los temas nuevos y ajusta las existentes si el nuevo material las cambia.
-
-**Listo cuando** cada tema del archivo tiene al menos una viñeta de aplicación o está claro que no aplica.
-
-### 6. Actualizar los índices
+### 5. Actualizar los índices
 
 - **El índice de temas del archivo**: numeración y enlaces al día.
 - **`docs/teoria/README.md`**: una fila por recurso con su enlace, su tipo (guía web, libro, artículo académico...) y la lista de sus temas.
 
 **Listo cuando** ambos índices coinciden con los encabezados del archivo.
 
-### 7. Informar
+### 6. Informar
 
 Dile al usuario:
 
@@ -95,14 +87,6 @@ Dile al usuario:
 
 ### <Subconcepto>
 ...
-
----
-
-## Cómo aplica a nuestro agente
-
-*Notas propias, no forman parte del recurso.*
-
-- **<Concepto>:** <cómo se traduce al agente de evaluación de candidatos>.
 ```
 
 Si un tema reúne fragmentos de varias páginas, pon una línea **Fuente** por página.

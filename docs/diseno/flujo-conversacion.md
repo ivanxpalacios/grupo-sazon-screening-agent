@@ -1,0 +1,105 @@
+# Flujo de la conversación: evaluación de repartidores
+
+Mapa de las etapas de la conversación entre el agente y el candidato: en qué orden van y qué ramas tiene cada una. Cubre la **versión 1**: chat web, una vacante concreta de repartidor de Grupo Sazón (México), en inglés y en español.
+
+El candidato llega desde la página de la vacante: al pulsar **Apply now** se abre el chat con el agente, que ya sabe a qué vacante se postula.
+
+## Mapa
+
+```mermaid
+flowchart TD
+    START([Start]) --> GREET["1 · Greeting<br/>agent intro · position name · est. minutes"]
+    GREET --> NAME["2 · Full name"]
+
+    NAME --> LIC{"3 · Driver's license?"}
+    LIC -- Yes --> ZONE
+    LIC -- No --> LICCONF{"Confirm: no valid license?"}
+    LICCONF -- "Corrects to Yes" --> ZONE
+    LICCONF -- "Confirms No" --> ENDKO(["Polite close: license required<br/>NOTHING SAVED"])
+
+    ZONE["4 · City / zone"] --> ZINT["Interpret zone"]
+    ZINT --> ZCONF{"Confirm interpreted zone?"}
+    ZCONF -- No --> ZONE
+    ZCONF -- Yes --> AVAIL
+
+    AVAIL["5 · Availability (pick one)<br/>full-time / part-time / weekends only"] --> SCHED["6 · Preferred schedule (pick one)<br/>morning / afternoon / evening / flexible"]
+    SCHED --> EXP{"7 · Prior delivery experience?<br/>if yes: how many years and where"}
+    EXP -- "Yes, missing details" --> EXPD["Ask only what's missing"]
+    EXP -- "No / Yes, complete" --> START_DATE
+    EXPD --> START_DATE
+
+    START_DATE["8 · Start availability (pick one)<br/>immediately / within 1 week / within 2 weeks /<br/>within 1 month / more than 1 month"] --> SUMMARY
+
+    SUMMARY{"9 · Summary: all correct?"}
+    SUMMARY -- "Corrects a field" --> FIX["Update field<br/>(license → No ⇒ go to license confirm)"]
+    FIX --> SUMMARY
+    SUMMARY -- Confirms --> CREATE[["10 · Create application (structured JSON)"]]
+    CREATE --> CLOSE(["Same closing for everyone:<br/>application sent, a recruiter will contact you"])
+```
+
+### Notas sobre las etapas
+
+- **1 · Saludo:** presenta al agente, agradece el interés en la vacante (por su nombre), explica que hará unas preguntas para crear la solicitud y dice cuántos minutos dura. El texto exacto está en [personalidad-agente.md](personalidad-agente.md#6-mensajes-fijos). Pasa directamente a pedir el nombre.
+- **3 · Licencia de conducir:** es la **única pregunta eliminatoria**. Antes de cerrar por un "No", el agente lo confirma, porque esa salida no tiene vuelta atrás.
+- **4 · Ciudad o zona:** el candidato responde con texto libre y el agente lo interpreta como una zona de servicio de la lista de la vacante, o como "otra" si no coincide con ninguna (la lista está en [campos-solicitud.md](campos-solicitud.md#lista-de-zonas-versión-1)). Si el candidato solo dice la ciudad ("CDMX"), el agente pregunta la alcaldía o la colonia; si dice una ciudad fuera de la lista, queda como "otra" sin preguntar más. Después confirma con el candidato el lugar que entendió, también cuando es "otra". Estar fuera de las zonas de servicio **no** cambia la conversación: la entrevista sigue igual.
+- **5 y 6 · Disponibilidad y turno:** el agente dice las opciones dentro de la pregunta. Se elige una sola; una respuesta distinta o una combinación no es válida, así que el agente aclara las opciones y pide elegir. En el turno, quien prefiera varios elige "flexible".
+- **7 · Experiencia previa:** cuenta cualquier trabajo de reparto o de chofer, con o sin aplicación. La pregunta habla solo de reparto (delivery), pero si el candidato menciona trabajo de chofer, también cuenta. El agente pregunta en un solo mensaje si tiene experiencia de reparto, cuántos años y dónde; si el candidato dice que sí sin todos los detalles, pregunta solo lo que falte.
+- **8 · Cuándo puede empezar:** el agente dice las opciones dentro de la pregunta. Si el candidato responde con algo que corresponde claramente a una opción ("next Monday" → en una semana o menos), el agente la asigna sin confirmarla; si la respuesta es ambigua ("cuando me desocupe"), aclara las opciones y pide elegir.
+- **Qué se confirma:** solo la zona, porque es la única respuesta que el agente **interpreta**. Las demás se aceptan sin preguntar, y el resumen final (etapa 9) hace de red de seguridad.
+- **10 · Crear solicitud:** es la **única salida que guarda datos**. Solo se guarda lo que dijo el candidato. Las etiquetas y el ranking no se calculan en la conversación.
+- **Cierre:** todos los candidatos que llegan al final reciben el mismo mensaje. El candidato nunca ve ninguna evaluación.
+
+## Reglas que valen en cualquier etapa
+
+| Situación | Qué hace el agente |
+|---|---|
+| El candidato escribe en español | El saludo es en inglés; si el candidato escribe en español, el agente cambia a español durante el resto de la conversación. |
+| La respuesta no es válida o no se entiende | Vuelve a preguntar, reformulando la pregunta, hasta obtener una respuesta válida. No hay límite de intentos. Qué cuenta como válido en cada dato está en [campos-solicitud.md](campos-solicitud.md). |
+| El candidato da varios datos de una vez | Los guarda todos y solo pregunta lo que falta, siguiendo el orden del mapa. |
+| El candidato pregunta algo ajeno a la entrevista (versión 1) | Aclara que no tiene esa información y vuelve a la pregunta pendiente. |
+| El candidato corrige un dato | Lo actualiza y vuelve a la pregunta en la que estaba. Corregir la licencia a "No" lleva a la confirmación de la etapa 3. |
+| El candidato dice "stop" o "ya no quiero" | Le pregunta si de verdad quiere salir. Si lo confirma, cierra **sin guardar nada**. |
+| El candidato cierra la pestaña | No se guarda nada. |
+
+## Diálogos de muestra
+
+Escritos con la voz de Sazi, definida en [personalidad-agente.md](personalidad-agente.md).
+
+**A. Recorrido sin problemas, con una zona interpretada**
+
+> **Sazi:** Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+> **Candidate:** Mario López
+> **Sazi:** Thanks, Mario. Do you have a valid driver's license?
+> **Candidate:** yes
+> **Sazi:** Got it. Which city or area do you live in?
+> **Candidate:** near Viveros
+> **Sazi:** Just to confirm: that's Coyoacán, Mexico City?
+> **Candidate:** yes
+> … *(availability, schedule, experience)* …
+> **Sazi:** When could you start: immediately, within a week, within two weeks, within a month, or more than a month?
+> **Candidate:** next Monday
+> **Sazi:** Got it, within a week. Here's your summary: … Is everything correct?
+> **Candidate:** yes
+> **Sazi:** Thanks, Mario! Your application has been sent. A recruiter from Grupo Sazón will contact you.
+
+**B. Cambio a español y salida por la licencia**
+
+> **Sazi:** Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant… What's your full name?
+> **Candidate:** Hola, soy Ana Ruiz
+> **Sazi:** Gracias, Ana. ¿Tienes licencia de conducir vigente?
+> **Candidate:** no
+> **Sazi:** Solo para confirmar: ¿ahora mismo no tienes una licencia de conducir vigente?
+> **Candidate:** no, no tengo
+> **Sazi:** Gracias por tu sinceridad, Ana. Para este puesto la licencia de conducir es obligatoria, así que no podemos continuar por ahora. ¡Te deseamos mucho éxito!
+
+**C. Pregunta ajena a la entrevista, zona mal interpretada y varios datos de una vez**
+
+> **Sazi:** Which city or area do you live in?
+> **Candidate:** how much does it pay?
+> **Sazi:** I don't have that information right now, but the recruiter will be able to answer that later. Going back to the previous question: which city or area do you live in?
+> **Candidate:** Roma
+> **Sazi:** Just to confirm: Cuauhtémoc, Mexico City?
+> **Candidate:** no, I mean Roma in Monterrey
+> **Sazi:** Thanks for clarifying. Just to confirm: Monterrey?
+> **Candidate:** yes. Also I can only work weekends, evenings
+> **Sazi:** Very good: weekends, evening shift. Have you done delivery work before?
