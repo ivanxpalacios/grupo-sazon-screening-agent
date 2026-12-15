@@ -7,3 +7,6 @@ Notas de lectura para diseñar el agente de evaluación de candidatos. Hay un ar
 | Recurso | Tipo | Temas |
 |---|---|---|
 | [Google — Conversation Design Guidelines](google-conversation-design.md) | Guía web | Proceso de diseño de conversaciones, personas, recorridos del usuario |
+| [Erika Hall — Conversational Design](erika-hall-conversational-design.md) | Libro | Principios de una interfaz conversacional, personalidad |
+| [Cathy Pearl — Designing Voice User Interfaces](cathy-pearl-designing-voice-user-interfaces.md) | Libro | Flujo, toma de turnos (comando y control frente a conversacional), marcadores conversacionales, confirmaciones, manejo de errores sin voz |
+| [Rasa — CALM: Conversational AI with Language Models](rasa-calm.md) | Documentación técnica | Anatomía de un flujo (pasos: acción, recoger, asignar slots, enlazar, llamar, condiciones) |
