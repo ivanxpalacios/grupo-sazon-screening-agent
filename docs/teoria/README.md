@@ -10,3 +10,4 @@ Notas de lectura para diseñar el agente de evaluación de candidatos. Hay un ar
 | [Erika Hall — Conversational Design](erika-hall-conversational-design.md) | Libro | Principios de una interfaz conversacional, personalidad |
 | [Cathy Pearl — Designing Voice User Interfaces](cathy-pearl-designing-voice-user-interfaces.md) | Libro | Flujo, toma de turnos (comando y control frente a conversacional), marcadores conversacionales, confirmaciones, manejo de errores sin voz |
 | [Rasa — CALM: Conversational AI with Language Models](rasa-calm.md) | Documentación técnica | Anatomía de un flujo (pasos: acción, recoger, asignar slots, enlazar, llamar, condiciones) |
+| [Salesforce — Agent Personas for Agentforce Guide](salesforce-agent-personas.md) | Guía web | Por qué importa la persona, principios para diseñarla, identidad (rasgos de carácter), personificación y nombre, las 12 dimensiones, valores, límites y listas de frases |
