@@ -22,7 +22,7 @@ El orden de las preguntas y sus ramas están en [flujo-conversacion.md](flujo-co
 | `language` | código | `en` / `es` | sistema |
 | `full_name` | texto | | candidato |
 | `has_valid_license` | sí/no | siempre `true` | candidato |
-| `zone` | código | ver [lista de zonas](#lista-de-zonas-versión-1) o `other` | agente (interpretado) |
+| `zone` | código | ver [lista de zonas](#lista-de-zonas-versión-1) o `out_of_service_area` | agente (interpretado) |
 | `zone_raw` | texto | | candidato |
 | `availability` | código | `full_time` / `part_time` / `weekends_only` | candidato |
 | `preferred_shift` | código | `morning` / `afternoon` / `evening` / `flexible` | candidato |
@@ -60,17 +60,17 @@ Sí o no. Un "No" confirmado cierra la conversación sin guardar nada, así que 
 
 `zone` y `zone_raw`
 
-Es el único dato que el agente interpreta: el candidato responde con texto libre y Sazi lo convierte en una zona de la lista o en `other`.
+Es el único dato que el agente interpreta: el candidato responde con texto libre y Sazi lo convierte en una zona de la lista o en `out_of_service_area` (fuera de la zona de servicio).
 
-- **`zone`:** identificador de la zona de la lista, o `other` si el lugar no está en ella.
+- **`zone`:** identificador de la zona de la lista, o `out_of_service_area` si el lugar no está en ella.
 - **`zone_raw`:** el texto del mensaje del que salió la zona confirmada. Cada corrección lo sustituye, también la que se hace en el resumen.
 
 Reglas:
 
 - **Colonia, calle o punto de referencia** ("near Viveros"): Sazi lo convierte en su alcaldía.
 - **Solo la ciudad** ("CDMX"): no basta para elegir una zona; Sazi pregunta en qué alcaldía o colonia.
-- **Lugar fuera de la lista** (otra alcaldía u otra ciudad): `other`, sin preguntar más detalle.
-- **Confirmación:** Sazi confirma siempre el lugar que entendió ("Just to confirm: Coyoacán, Mexico City?"), también cuando queda como `other`. Nunca dice que el lugar está fuera de la zona de servicio: la entrevista sigue igual.
+- **Lugar fuera de la lista** (otra alcaldía u otra ciudad): `out_of_service_area`, sin preguntar más detalle.
+- **Confirmación:** Sazi confirma siempre el lugar que entendió ("Just to confirm: Coyoacán, Mexico City?"), también cuando queda como `out_of_service_area`. Nunca dice que el lugar está fuera de la zona de servicio: la entrevista sigue igual.
 - **Corrección en el resumen:** Sazi actualiza la zona y vuelve a mostrar el resumen, que sirve de confirmación.
 
 ### Lista de zonas (versión 1)
