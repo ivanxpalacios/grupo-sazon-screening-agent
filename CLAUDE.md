@@ -17,3 +17,13 @@ El agente recolecta, por conversación:
 - [docs/diseno/flujo-conversacion.md](docs/diseno/flujo-conversacion.md): fuente de verdad de las etapas de la conversación, su orden y las ramificaciones. Léelo antes de diseñar o cambiar cualquier parte del flujo.
 - [docs/diseno/personalidad-agente.md](docs/diseno/personalidad-agente.md): fuente de verdad de la personalidad del agente (Sazi): voz, tono, frases y mensajes fijos. Léelo antes de escribir cualquier texto que diga el agente o su prompt.
 - [docs/diseno/campos-solicitud.md](docs/diseno/campos-solicitud.md): fuente de verdad de los datos de la solicitud: nombres en el JSON, valores permitidos y qué cuenta como respuesta válida. Léelo antes de cambiar qué se pregunta o cómo se guarda.
+
+## Agent skills
+
+### Issue tracker
+
+Los issues viven en GitHub Issues de este repo (CLI `gh`). Ver `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Un solo contexto: `CONTEXT.md` y `docs/adr/` en la raíz. Ver `docs/agents/domain.md`.
