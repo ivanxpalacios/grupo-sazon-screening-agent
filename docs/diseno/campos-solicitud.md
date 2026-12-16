@@ -124,18 +124,19 @@ Se elige uno solo. Si el candidato menciona varios turnos, Sazi le pide elegir u
 
 `start_availability`
 
-Los plazos se cuentan desde el día en que se crea la solicitud (`created_at`).
+Los plazos se cuentan en días naturales desde el día en que se crea la solicitud (`created_at`). "Un mes" son siempre 30 días.
 
-| Código | Inglés | Español |
-|---|---|---|
-| `immediately` | Immediately | De inmediato |
-| `within_1_week` | Within a week | En una semana o menos |
-| `within_2_weeks` | Within two weeks | En dos semanas o menos |
-| `within_1_month` | Within a month | En un mes o menos |
-| `more_than_1_month` | More than a month | En más de un mes |
+| Código | Inglés | Español | Días desde hoy |
+|---|---|---|---|
+| `immediately` | Immediately | De inmediato | 0 o 1 (hoy o mañana) |
+| `within_1_week` | Within a week | En una semana o menos | 2 a 7 |
+| `within_2_weeks` | Within two weeks | En dos semanas o menos | 8 a 14 |
+| `within_1_month` | Within a month | En un mes o menos | 15 a 30 |
+| `more_than_1_month` | More than a month | En más de un mes | 31 o más |
 
-- **Respuesta que corresponde claramente a una opción** ("next Monday", "mañana", "en 10 días"): Sazi asigna esa opción sin confirmarla. El resumen sirve de red de seguridad.
-- **Respuesta ambigua** ("cuando me desocupe", "en enero"): Sazi aclara las opciones y pide elegir una.
+- **Respuesta que corresponde a la misma opción sea cual sea el día de hoy** ("next Monday", "mañana", "en 10 días"): Sazi asigna esa opción sin confirmarla. El resumen sirve de red de seguridad.
+- **Respuesta cuyo plazo depende del día de hoy** ("a fin de mes", "el 20 de enero", "en enero"): Sazi no la asigna; aclara las opciones y pide elegir una.
+- **Respuesta ambigua** ("cuando me desocupe"): Sazi aclara las opciones y pide elegir una.
 
 ## Ejemplo
 

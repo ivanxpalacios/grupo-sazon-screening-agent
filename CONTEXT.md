@@ -43,3 +43,15 @@ _Avoid_: otra, other
 
 **Opción cerrada**:
 Un dato que se responde eligiendo exactamente una de unas opciones fijas: disponibilidad, turno y cuándo puede empezar.
+
+### Evaluación
+
+**Caso de desarrollo**:
+Una situación de prueba escrita a mano: qué responde el candidato en cada paso y cómo debe terminar la entrevista.
+_Avoid_: test, escenario
+
+**Caso individual**:
+Un caso de desarrollo que pone a prueba una sola situación, partiendo del recorrido sin problemas.
+
+**Caso combinado**:
+Un caso de desarrollo que junta varias situaciones, cada una de las cuales ya tiene su caso individual.
