@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.13"
-# dependencies = ["ollama>=0.6.5"]
+# dependencies = ["ollama>=0.6.5", "openai>=1.0"]
 # ///
 """PROTOTIPO DESECHABLE: no es código del esqueleto.
 
@@ -15,16 +15,77 @@ Uso:
     ... --herramientas generica   # una sola save_field(field, value) en vez de una por dato
     ... --herramientas extraccion # sin herramientas: el código extrae con JSON fijo y decide el paso
     ... --modelo qwen3.5:4b
+    ... --modelo openai/gpt-oss-120b   # un nombre con "/" va a Groq (necesita GROQ_API_KEY)
 """
 
 import argparse
 import json
+import os
 import re
 import time
 
 from ollama import Client
+from ollama._utils import convert_function_to_tool
 
 chat = Client(timeout=120).chat  # una llamada colgada falla en 2 min en vez de bloquear la batería
+
+
+# ---------------------------------------------------------------- proveedores
+# El historial se guarda en un formato neutro y se convierte para cada proveedor:
+#   {"role": "assistant", "content": str, "tool_calls": [{"id", "name", "arguments": dict}]}
+#   {"role": "tool", "id": str, "name": str, "content": str}
+# Un modelo con "/" en el nombre (openai/gpt-oss-120b) va a Groq; el resto, a Ollama.
+
+_groq = None
+
+
+def _a_ollama(m):
+    if m["role"] == "tool":
+        return {"role": "tool", "tool_name": m["name"], "content": m["content"]}
+    if m.get("tool_calls"):
+        return {"role": "assistant", "content": m["content"] or "",
+                "tool_calls": [{"function": {"name": c["name"], "arguments": c["arguments"]}} for c in m["tool_calls"]]}
+    return {"role": m["role"], "content": m["content"]}
+
+
+def _a_openai(m):
+    if m["role"] == "tool":
+        return {"role": "tool", "tool_call_id": m["id"], "content": m["content"]}
+    if m.get("tool_calls"):
+        return {"role": "assistant", "content": m["content"] or "",
+                "tool_calls": [{"id": c["id"], "type": "function",
+                                "function": {"name": c["name"], "arguments": json.dumps(c["arguments"], ensure_ascii=False)}}
+                               for c in m["tool_calls"]]}
+    return {"role": m["role"], "content": m["content"]}
+
+
+def llamar(modelo, mensajes, herramientas=None, esquema=None, temperatura=0.7):
+    """Una llamada al modelo. Devuelve el mensaje en formato neutro y avisos (razonamiento visible)."""
+    if "/" not in modelo:
+        r = chat(model=modelo, messages=[_a_ollama(m) for m in mensajes], tools=herramientas or None,
+                 think=False, format=esquema, options={**OPCIONES, "temperature": temperatura})
+        llamadas = [{"id": f"c{i}", "name": c.function.name, "arguments": dict(c.function.arguments)}
+                    for i, c in enumerate(r.message.tool_calls or [])]
+        aviso = f"vino razonamiento aunque think=False ({len(r.message.thinking)} caracteres)" if r.message.thinking else None
+        return {"role": "assistant", "content": r.message.content, "tool_calls": llamadas}, aviso
+
+    global _groq
+    if _groq is None:
+        from openai import OpenAI
+        _groq = OpenAI(base_url="https://api.groq.com/openai/v1", api_key=os.environ["GROQ_API_KEY"], timeout=120)
+    extra = {}
+    if herramientas:
+        extra["tools"] = [convert_function_to_tool(f).model_dump(exclude_none=True) for f in herramientas]
+    if esquema:
+        extra["response_format"] = {"type": "json_schema",
+                                    "json_schema": {"name": "extraccion", "strict": True,
+                                                    "schema": {**esquema, "additionalProperties": False}}}
+    r = _groq.chat.completions.create(model=modelo, messages=[_a_openai(m) for m in mensajes], temperature=temperatura,
+                                      reasoning_effort="low", max_completion_tokens=2000, **extra)
+    msg = r.choices[0].message
+    llamadas = [{"id": c.id, "name": c.function.name, "arguments": json.loads(c.function.arguments or "{}")}
+                for c in (msg.tool_calls or [])]
+    return {"role": "assistant", "content": msg.content, "tool_calls": llamadas}, None
 
 MODELO = "qwen3.5:9b"
 
@@ -163,31 +224,25 @@ def turno(mensajes, herramientas, modelo, log):
     llamadas = []
     for _ in range(6):  # tope de seguridad contra bucles de herramientas
         t0 = time.time()
-        r = chat(
-            model=modelo,
-            messages=mensajes,
-            tools=herramientas,
-            think=False,
-            options=OPCIONES,
-        )
+        msg, aviso = llamar(modelo, mensajes, herramientas=herramientas)
         dt = time.time() - t0
-        mensajes.append(r.message)
-        if r.message.thinking:
-            log(f"{AMARILLO}  ⚠ vino razonamiento aunque think=False ({len(r.message.thinking)} caracteres){FIN}")
-        if not r.message.tool_calls:
+        mensajes.append(msg)
+        if aviso:
+            log(f"{AMARILLO}  ⚠ {aviso}{FIN}")
+        if not msg["tool_calls"]:
             log(f"{GRIS}  ({dt:.1f} s){FIN}")
-            return r.message.content, llamadas
-        for c in r.message.tool_calls:
-            args = dict(c.function.arguments)
-            f = por_nombre.get(c.function.name)
+            return msg["content"], llamadas
+        for c in msg["tool_calls"]:
+            args = c["arguments"]
+            f = por_nombre.get(c["name"])
             try:
-                res = f(**args) if f else f"rejected: no tool named {c.function.name}"
+                res = f(**args) if f else f"rejected: no tool named {c['name']}"
             except TypeError as e:
                 res = f"rejected: bad arguments ({e})"
             color = ROJO if res.startswith(("rejected", "not saved")) else VERDE
-            log(f"{color}  → {c.function.name}({json.dumps(args, ensure_ascii=False)})  [{dt:.1f} s]\n    ← {res.splitlines()[0]}{FIN}")
-            llamadas.append((c.function.name, args, res))
-            mensajes.append({"role": "tool", "tool_name": c.function.name, "content": res})
+            log(f"{color}  → {c['name']}({json.dumps(args, ensure_ascii=False)})  [{dt:.1f} s]\n    ← {res.splitlines()[0]}{FIN}")
+            llamadas.append((c["name"], args, res))
+            mensajes.append({"role": "tool", "id": c["id"], "name": c["name"], "content": res})
     return "[PROTOTIPO: tope de 6 llamadas seguidas alcanzado]", llamadas
 
 
@@ -235,9 +290,9 @@ def turno_extraccion(mensajes, _herramientas, modelo, log):
 
     # 1. Extraer
     t0 = time.time()
-    r = chat(model=modelo, think=False, format=ESQUEMA, options={**OPCIONES, "temperature": 0},
-             messages=[{"role": "user", "content": PROMPT_EXTRAER.format(pregunta=pregunta, mensaje=texto, idioma=estado["idioma"])}])
-    datos = json.loads(r.message.content)
+    msg, _ = llamar(modelo, [{"role": "user", "content": PROMPT_EXTRAER.format(pregunta=pregunta, mensaje=texto, idioma=estado["idioma"])}],
+                    esquema=ESQUEMA, temperatura=0)
+    datos = json.loads(msg["content"])
     log(f"{GRIS}  extraído [{time.time() - t0:.1f} s]: {json.dumps(datos, ensure_ascii=False)}{FIN}")
 
     # 2. El código aplica, valida y decide
@@ -279,11 +334,10 @@ def turno_extraccion(mensajes, _herramientas, modelo, log):
 
     # 3. Redactar
     t0 = time.time()
-    r = chat(model=modelo, think=False, options=OPCIONES,
-             messages=[{"role": "system", "content": VOZ}, *mensajes[1:], {"role": "system", "content": instruccion}])
+    msg, _ = llamar(modelo, [{"role": "system", "content": VOZ}, *mensajes[1:], {"role": "system", "content": instruccion}])
     log(f"{GRIS}  ({time.time() - t0:.1f} s){FIN}")
-    mensajes.append({"role": "assistant", "content": r.message.content})
-    return r.message.content, []
+    mensajes.append({"role": "assistant", "content": msg["content"]})
+    return msg["content"], []
 
 
 def ver_estado(log):
