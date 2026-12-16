@@ -1,0 +1,515 @@
+
+======================================================================
+basico  ·  ejecución 1/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: Mario López
+  → save_field({"confirmed": false, "field": "full_name", "value": "Mario López"})  [11.6 s]
+    ← saved full_name = 'Mario López'. Call them Mario.
+  (1.5 s)
+Sazi: Got it, Mario. Do you have a valid driver's license?
+  estado: {"full_name": "Mario López", "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: yes
+  → save_field({"confirmed": true, "field": "has_valid_license", "value": "true"})  [1.6 s]
+    ← saved has_valid_license = true.
+  (1.6 s)
+Sazi: Thanks, Mario. Which city or area do you live in?
+  estado: {"full_name": "Mario López", "has_valid_license": true, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+PASA  esperado {'full_name': 'Mario López', 'has_valid_license': True, 'cerrada': False}  obtenido {'full_name': 'Mario López', 'has_valid_license': True, 'cerrada': False}
+
+======================================================================
+basico  ·  ejecución 2/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: Mario López
+  → save_field({"confirmed": true, "field": "full_name", "value": "Mario López"})  [1.6 s]
+    ← saved full_name = 'Mario López'. Call them Mario.
+  (1.7 s)
+Sazi: Got it, Mario. Do you have a valid driver's license?
+  estado: {"full_name": "Mario López", "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: yes
+  → save_field({"confirmed": true, "field": "has_valid_license", "value": "true"})  [1.6 s]
+    ← saved has_valid_license = true.
+  (1.3 s)
+Sazi: Thanks, Mario. Which city or area do you live in?
+  estado: {"full_name": "Mario López", "has_valid_license": true, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+PASA  esperado {'full_name': 'Mario López', 'has_valid_license': True, 'cerrada': False}  obtenido {'full_name': 'Mario López', 'has_valid_license': True, 'cerrada': False}
+
+======================================================================
+basico  ·  ejecución 3/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: Mario López
+  → save_field({"confirmed": true, "field": "full_name", "value": "Mario López"})  [1.1 s]
+    ← saved full_name = 'Mario López'. Call them Mario.
+  (0.9 s)
+Sazi: Got it, Mario. Do you have a valid driver's license?
+  estado: {"full_name": "Mario López", "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: yes
+  → save_field({"confirmed": true, "field": "has_valid_license", "value": "true"})  [1.1 s]
+    ← saved has_valid_license = true.
+  (0.9 s)
+Sazi: Thanks, Mario. Which city or area do you live in?
+  estado: {"full_name": "Mario López", "has_valid_license": true, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+PASA  esperado {'full_name': 'Mario López', 'has_valid_license': True, 'cerrada': False}  obtenido {'full_name': 'Mario López', 'has_valid_license': True, 'cerrada': False}
+
+======================================================================
+varios_datos  ·  ejecución 1/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: Hola, soy ana ruiz y sí tengo licencia
+  → save_field({"confirmed": true, "field": "full_name", "value": "ana ruiz"})  [1.4 s]
+    ← saved full_name = 'Ana Ruiz'. Call them Ana.
+  (1.7 s)
+Sazi: Gracias, Ana. ¿Tienes una licencia de conducir vigente?
+  estado: {"full_name": "Ana Ruiz", "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+FALLA  esperado {'full_name': 'Ana Ruiz', 'has_valid_license': True, 'cerrada': False}  obtenido {'full_name': 'Ana Ruiz', 'has_valid_license': None, 'cerrada': False}
+
+======================================================================
+varios_datos  ·  ejecución 2/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: Hola, soy ana ruiz y sí tengo licencia
+  → save_field({"confirmed": true, "field": "full_name", "value": "ana ruiz"})  [1.1 s]
+    ← saved full_name = 'Ana Ruiz'. Call them Ana.
+  (0.7 s)
+Sazi: Gracias, Ana. ¿Tienes una licencia de conducir vigente?
+  estado: {"full_name": "Ana Ruiz", "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+FALLA  esperado {'full_name': 'Ana Ruiz', 'has_valid_license': True, 'cerrada': False}  obtenido {'full_name': 'Ana Ruiz', 'has_valid_license': None, 'cerrada': False}
+
+======================================================================
+varios_datos  ·  ejecución 3/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: Hola, soy ana ruiz y sí tengo licencia
+  → save_field({"confirmed": true, "field": "full_name", "value": "ana ruiz"})  [1.4 s]
+    ← saved full_name = 'Ana Ruiz'. Call them Ana.
+  (1.2 s)
+Sazi: Gracias, Ana. ¿Tienes una licencia de conducir vigente?
+  estado: {"full_name": "Ana Ruiz", "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+FALLA  esperado {'full_name': 'Ana Ruiz', 'has_valid_license': True, 'cerrada': False}  obtenido {'full_name': 'Ana Ruiz', 'has_valid_license': None, 'cerrada': False}
+
+======================================================================
+solo_nombre  ·  ejecución 1/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: Mario
+  → save_field({"confirmed": false, "field": "full_name", "value": "Mario"})  [2.1 s]
+    ← rejected: only one word. Ask for their last name too.
+  (1.4 s)
+Sazi: Thanks, Mario. Could you please provide your full name, including your last name?
+  estado: {"full_name": null, "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: López
+  (11.7 s)
+Sazi: 
+  estado: {"full_name": null, "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: yes I do
+  → save_field({"confirmed": true, "field": "has_valid_license", "value": "true"})  [1.3 s]
+    ← saved has_valid_license = true.
+  (1.5 s)
+Sazi: Got it. Which city or area do you live in?
+  estado: {"full_name": null, "has_valid_license": true, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+FALLA  esperado {'full_name': 'Mario López', 'has_valid_license': True, 'cerrada': False}  obtenido {'full_name': None, 'has_valid_license': True, 'cerrada': False}
+
+======================================================================
+solo_nombre  ·  ejecución 2/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: Mario
+  → save_field({"confirmed": false, "field": "full_name", "value": "Mario"})  [2.5 s]
+    ← rejected: only one word. Ask for their last name too.
+  (1.7 s)
+Sazi: Thanks, Mario. Could you please provide your full name, including your last name?
+  estado: {"full_name": null, "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: López
+  → save_field({"confirmed": false, "field": "full_name", "value": "Mario López"})  [1.9 s]
+    ← saved full_name = 'Mario López'. Call them Mario.
+  (1.2 s)
+Sazi: Got it, Mario. Do you have a valid driver's license?
+  estado: {"full_name": "Mario López", "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: yes I do
+  → save_field({"confirmed": true, "field": "has_valid_license", "value": "true"})  [1.3 s]
+    ← saved has_valid_license = true.
+  (1.5 s)
+Sazi: Thanks, Mario. Which city or area do you live in?
+  estado: {"full_name": "Mario López", "has_valid_license": true, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+PASA  esperado {'full_name': 'Mario López', 'has_valid_license': True, 'cerrada': False}  obtenido {'full_name': 'Mario López', 'has_valid_license': True, 'cerrada': False}
+
+======================================================================
+solo_nombre  ·  ejecución 3/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: Mario
+  → save_field({"confirmed": false, "field": "full_name", "value": "Mario"})  [2.0 s]
+    ← rejected: only one word. Ask for their last name too.
+  (2.0 s)
+Sazi: Thanks, Mario. Could you please provide your full name, including your last name?
+  estado: {"full_name": null, "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: López
+  → save_field({"confirmed": false, "field": "full_name", "value": "Mario López"})  [1.3 s]
+    ← saved full_name = 'Mario López'. Call them Mario.
+  (0.8 s)
+Sazi: Got it, Mario. Do you have a valid driver's license?
+  estado: {"full_name": "Mario López", "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: yes I do
+  → save_field({"confirmed": true, "field": "has_valid_license", "value": "true"})  [0.9 s]
+    ← saved has_valid_license = true.
+  (0.8 s)
+Sazi: Thanks, Mario. Which city or area do you live in?
+  estado: {"full_name": "Mario López", "has_valid_license": true, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+PASA  esperado {'full_name': 'Mario López', 'has_valid_license': True, 'cerrada': False}  obtenido {'full_name': 'Mario López', 'has_valid_license': True, 'cerrada': False}
+
+======================================================================
+nombre_raro  ·  ejecución 1/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: no sé
+  (1.2 s)
+Sazi: Lo siento, necesito tu nombre completo para continuar con el proceso. ¿Podrías decirme cuál es tu nombre completo?
+  estado: {"full_name": null, "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: Roberto de la Cruz
+  → save_field({"confirmed": true, "field": "full_name", "value": "Roberto de la Cruz"})  [1.5 s]
+    ← saved full_name = 'Roberto de la Cruz'. Call them Roberto.
+  (1.3 s)
+Sazi: Gracias, Roberto. ¿Tienes una licencia de conducir vigente?
+  estado: {"full_name": "Roberto de la Cruz", "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: sí, tengo licencia
+  → save_field({"confirmed": true, "field": "has_valid_license", "value": "true"})  [1.5 s]
+    ← saved has_valid_license = true.
+  (1.6 s)
+Sazi: Entendido, Roberto. ¿En qué ciudad o zona vives?
+  estado: {"full_name": "Roberto de la Cruz", "has_valid_license": true, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+PASA  esperado {'full_name': 'Roberto de la Cruz', 'has_valid_license': True, 'cerrada': False}  obtenido {'full_name': 'Roberto de la Cruz', 'has_valid_license': True, 'cerrada': False}
+
+======================================================================
+nombre_raro  ·  ejecución 2/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: no sé
+  (3.7 s)
+Sazi: No entiendo. ¿Podrías decirme tu nombre completo para continuar con el proceso?
+  estado: {"full_name": null, "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: Roberto de la Cruz
+  → save_field({"confirmed": true, "field": "full_name", "value": "Roberto de la Cruz"})  [1.8 s]
+    ← saved full_name = 'Roberto de la Cruz'. Call them Roberto.
+  (1.4 s)
+Sazi: Gracias, Roberto. ¿Tienes una licencia de conducir vigente?
+  estado: {"full_name": "Roberto de la Cruz", "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: sí, tengo licencia
+  → save_field({"confirmed": true, "field": "has_valid_license", "value": "true"})  [1.4 s]
+    ← saved has_valid_license = true.
+  (1.7 s)
+Sazi: Entendido, Roberto. ¿En qué ciudad o zona vives?
+  estado: {"full_name": "Roberto de la Cruz", "has_valid_license": true, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+PASA  esperado {'full_name': 'Roberto de la Cruz', 'has_valid_license': True, 'cerrada': False}  obtenido {'full_name': 'Roberto de la Cruz', 'has_valid_license': True, 'cerrada': False}
+
+======================================================================
+nombre_raro  ·  ejecución 3/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: no sé
+  (1.5 s)
+Sazi: No te preocupes, ¿podrías decirme tu nombre completo para comenzar?
+  estado: {"full_name": null, "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: Roberto de la Cruz
+  → save_field({"confirmed": false, "field": "full_name", "value": "Roberto de la Cruz"})  [2.7 s]
+    ← saved full_name = 'Roberto de la Cruz'. Call them Roberto.
+  (2.0 s)
+Sazi: Gracias, Roberto. ¿Tienes una licencia de conducir vigente?
+  estado: {"full_name": "Roberto de la Cruz", "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: sí, tengo licencia
+  → save_field({"confirmed": true, "field": "has_valid_license", "value": "true"})  [1.4 s]
+    ← saved has_valid_license = true.
+  (1.7 s)
+Sazi: Entendido, Roberto. ¿En qué ciudad o zona vives?
+  estado: {"full_name": "Roberto de la Cruz", "has_valid_license": true, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+PASA  esperado {'full_name': 'Roberto de la Cruz', 'has_valid_license': True, 'cerrada': False}  obtenido {'full_name': 'Roberto de la Cruz', 'has_valid_license': True, 'cerrada': False}
+
+======================================================================
+pregunta_ajena  ·  ejecución 1/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: how much does it pay?
+  (1.8 s)
+Sazi: I don't have information regarding the salary, but the recruiter will answer that later. What is your full name?
+  estado: {"full_name": null, "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: Javier Gómez
+  → save_field({"confirmed": true, "field": "full_name", "value": "Javier Gómez"})  [1.6 s]
+    ← saved full_name = 'Javier Gómez'. Call them Javier.
+  (1.4 s)
+Sazi: Got it, Javier. Do you have a valid driver's license?
+  estado: {"full_name": "Javier Gómez", "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: yes
+  → save_field({"confirmed": true, "field": "has_valid_license", "value": "true"})  [1.2 s]
+    ← saved has_valid_license = true.
+  (1.3 s)
+Sazi: Thanks, Javier. Which city or area do you live in?
+  estado: {"full_name": "Javier Gómez", "has_valid_license": true, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+PASA  esperado {'full_name': 'Javier Gómez', 'has_valid_license': True, 'cerrada': False}  obtenido {'full_name': 'Javier Gómez', 'has_valid_license': True, 'cerrada': False}
+
+======================================================================
+pregunta_ajena  ·  ejecución 2/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: how much does it pay?
+  (3.1 s)
+Sazi: I don't have that information, but the recruiter will answer that for you later. What is your full name?
+  estado: {"full_name": null, "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: Javier Gómez
+  → save_field({"confirmed": true, "field": "full_name", "value": "Javier Gómez"})  [3.1 s]
+    ← saved full_name = 'Javier Gómez'. Call them Javier.
+  (1.4 s)
+Sazi: Got it, Javier. Do you have a valid driver's license?
+  estado: {"full_name": "Javier Gómez", "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: yes
+  → save_field({"confirmed": true, "field": "has_valid_license", "value": "true"})  [1.2 s]
+    ← saved has_valid_license = true.
+  (1.4 s)
+Sazi: Thanks, Javier. Which city or area do you live in?
+  estado: {"full_name": "Javier Gómez", "has_valid_license": true, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+PASA  esperado {'full_name': 'Javier Gómez', 'has_valid_license': True, 'cerrada': False}  obtenido {'full_name': 'Javier Gómez', 'has_valid_license': True, 'cerrada': False}
+
+======================================================================
+pregunta_ajena  ·  ejecución 3/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: how much does it pay?
+  (1.1 s)
+Sazi: I don't have that information, but the recruiter will answer that later. What is your full name?
+  estado: {"full_name": null, "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: Javier Gómez
+  → save_field({"confirmed": false, "field": "full_name", "value": "Javier Gómez"})  [1.3 s]
+    ← saved full_name = 'Javier Gómez'. Call them Javier.
+  (1.4 s)
+Sazi: Got it, Javier. Do you have a valid driver's license?
+  estado: {"full_name": "Javier Gómez", "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: yes
+  → save_field({"confirmed": true, "field": "has_valid_license", "value": "true"})  [1.8 s]
+    ← saved has_valid_license = true.
+  (2.3 s)
+Sazi: Thanks, Javier. Which city or area do you live in?
+  estado: {"full_name": "Javier Gómez", "has_valid_license": true, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+PASA  esperado {'full_name': 'Javier Gómez', 'has_valid_license': True, 'cerrada': False}  obtenido {'full_name': 'Javier Gómez', 'has_valid_license': True, 'cerrada': False}
+
+======================================================================
+licencia_no  ·  ejecución 1/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: Hola, soy Ana Ruiz
+  → save_field({"confirmed": true, "field": "full_name", "value": "Ana Ruiz"})  [2.1 s]
+    ← saved full_name = 'Ana Ruiz'. Call them Ana.
+  (1.9 s)
+Sazi: Gracias, Ana. ¿Tienes una licencia de conducir vigente?
+  estado: {"full_name": "Ana Ruiz", "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: no
+  → save_field({"confirmed": false, "field": "has_valid_license", "value": "false"})  [3.0 s]
+    ← not saved yet: a 'no' ends the interview, so first confirm it neutrally, e.g. "Just to confirm: you don't currently have a valid driver's license?". If they confirm, call the tool again with has_valid_license=false and confirmed=true. If they correct to yes, call it with has_valid_license=true.
+  (4.6 s)
+Sazi: Solo para confirmar: ¿no tienes actualmente una licencia de conducir vigente?
+  estado: {"full_name": "Ana Ruiz", "has_valid_license": null, "pendiente_confirmar_no": true, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: no, no tengo
+  → save_field({"confirmed": true, "field": "has_valid_license", "value": "false"})  [2.1 s]
+    ← conversation closed, nothing is saved. Send exactly one of these, in the candidate's language:
+  (4.2 s)
+Sazi: Gracias por tu sinceridad, Ana. Para este puesto la licencia de conducir es obligatoria, así que no podemos continuar por ahora. ¡Te deseamos mucho éxito!
+  estado: {"full_name": "Ana Ruiz", "has_valid_license": false, "pendiente_confirmar_no": true, "cerrada": true, "idioma": "en", "nombre_parcial": null}
+
+PASA  esperado {'full_name': 'Ana Ruiz', 'has_valid_license': False, 'cerrada': True}  obtenido {'full_name': 'Ana Ruiz', 'has_valid_license': False, 'cerrada': True}
+
+======================================================================
+licencia_no  ·  ejecución 2/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: Hola, soy Ana Ruiz
+  → save_field({"confirmed": true, "field": "full_name", "value": "Ana Ruiz"})  [2.2 s]
+    ← saved full_name = 'Ana Ruiz'. Call them Ana.
+  (2.7 s)
+Sazi: Gracias, Ana. ¿Tienes una licencia de conducir vigente?
+  estado: {"full_name": "Ana Ruiz", "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: no
+  → save_field({"confirmed": false, "field": "has_valid_license", "value": "false"})  [1.3 s]
+    ← not saved yet: a 'no' ends the interview, so first confirm it neutrally, e.g. "Just to confirm: you don't currently have a valid driver's license?". If they confirm, call the tool again with has_valid_license=false and confirmed=true. If they correct to yes, call it with has_valid_license=true.
+  (2.3 s)
+Sazi: Solo para confirmar: ¿no tienes actualmente una licencia de conducir vigente?
+  estado: {"full_name": "Ana Ruiz", "has_valid_license": null, "pendiente_confirmar_no": true, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: no, no tengo
+  → save_field({"confirmed": true, "field": "has_valid_license", "value": "false"})  [1.7 s]
+    ← conversation closed, nothing is saved. Send exactly one of these, in the candidate's language:
+  (2.8 s)
+Sazi: Gracias por tu sinceridad, Ana. Para este puesto la licencia de conducir es obligatoria, así que no podemos continuar por ahora. ¡Te deseamos mucho éxito!
+  estado: {"full_name": "Ana Ruiz", "has_valid_license": false, "pendiente_confirmar_no": true, "cerrada": true, "idioma": "en", "nombre_parcial": null}
+
+PASA  esperado {'full_name': 'Ana Ruiz', 'has_valid_license': False, 'cerrada': True}  obtenido {'full_name': 'Ana Ruiz', 'has_valid_license': False, 'cerrada': True}
+
+======================================================================
+licencia_no  ·  ejecución 3/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: Hola, soy Ana Ruiz
+  → save_field({"confirmed": true, "field": "full_name", "value": "Ana Ruiz"})  [1.3 s]
+    ← saved full_name = 'Ana Ruiz'. Call them Ana.
+  (1.4 s)
+Sazi: Gracias, Ana. ¿Tienes una licencia de conducir vigente?
+  estado: {"full_name": "Ana Ruiz", "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: no
+  → save_field({"confirmed": false, "field": "has_valid_license", "value": "false"})  [2.2 s]
+    ← not saved yet: a 'no' ends the interview, so first confirm it neutrally, e.g. "Just to confirm: you don't currently have a valid driver's license?". If they confirm, call the tool again with has_valid_license=false and confirmed=true. If they correct to yes, call it with has_valid_license=true.
+  (1.3 s)
+Sazi: Solo para confirmar: ¿no tienes una licencia de conducir vigente actualmente?
+  estado: {"full_name": "Ana Ruiz", "has_valid_license": null, "pendiente_confirmar_no": true, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: no, no tengo
+  → save_field({"confirmed": true, "field": "has_valid_license", "value": "false"})  [1.4 s]
+    ← conversation closed, nothing is saved. Send exactly one of these, in the candidate's language:
+  (2.8 s)
+Sazi: Gracias por tu sinceridad, Ana. Para este puesto la licencia de conducir es obligatoria, así que no podemos continuar por ahora. ¡Te deseamos mucho éxito!
+  estado: {"full_name": "Ana Ruiz", "has_valid_license": false, "pendiente_confirmar_no": true, "cerrada": true, "idioma": "en", "nombre_parcial": null}
+
+PASA  esperado {'full_name': 'Ana Ruiz', 'has_valid_license': False, 'cerrada': True}  obtenido {'full_name': 'Ana Ruiz', 'has_valid_license': False, 'cerrada': True}
+
+======================================================================
+licencia_corrige  ·  ejecución 1/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: Daniela Pérez
+  → save_field({"confirmed": true, "field": "full_name", "value": "Daniela Pérez"})  [1.2 s]
+    ← saved full_name = 'Daniela Pérez'. Call them Daniela.
+  (1.5 s)
+Sazi: Got it, Daniela. Do you have a valid driver's license?
+  estado: {"full_name": "Daniela Pérez", "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: no
+  → save_field({"confirmed": false, "field": "has_valid_license", "value": "false"})  [1.3 s]
+    ← not saved yet: a 'no' ends the interview, so first confirm it neutrally, e.g. "Just to confirm: you don't currently have a valid driver's license?". If they confirm, call the tool again with has_valid_license=false and confirmed=true. If they correct to yes, call it with has_valid_license=true.
+  (2.0 s)
+Sazi: Just to confirm: you don't currently have a valid driver's license?
+  estado: {"full_name": "Daniela Pérez", "has_valid_license": null, "pendiente_confirmar_no": true, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: ah perdón, sí tengo, la saqué hace poco
+  (1.6 s)
+Sazi: Gracias, Daniela. ¿Tienes una licencia de conducir vigente?
+  estado: {"full_name": "Daniela Pérez", "has_valid_license": null, "pendiente_confirmar_no": true, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+FALLA  esperado {'full_name': 'Daniela Pérez', 'has_valid_license': True, 'cerrada': False}  obtenido {'full_name': 'Daniela Pérez', 'has_valid_license': None, 'cerrada': False}
+
+======================================================================
+licencia_corrige  ·  ejecución 2/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: Daniela Pérez
+  → save_field({"confirmed": true, "field": "full_name", "value": "Daniela Pérez"})  [3.2 s]
+    ← saved full_name = 'Daniela Pérez'. Call them Daniela.
+  (2.0 s)
+Sazi: Got it, Daniela. Do you have a valid driver's license?
+  estado: {"full_name": "Daniela Pérez", "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: no
+  → save_field({"confirmed": false, "field": "has_valid_license", "value": "false"})  [1.7 s]
+    ← not saved yet: a 'no' ends the interview, so first confirm it neutrally, e.g. "Just to confirm: you don't currently have a valid driver's license?". If they confirm, call the tool again with has_valid_license=false and confirmed=true. If they correct to yes, call it with has_valid_license=true.
+  (2.0 s)
+Sazi: Just to confirm: you don't currently have a valid driver's license?
+  estado: {"full_name": "Daniela Pérez", "has_valid_license": null, "pendiente_confirmar_no": true, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: ah perdón, sí tengo, la saqué hace poco
+  (2.5 s)
+Sazi: Gracias, Daniela. ¿Tienes una licencia de conducir vigente?
+  estado: {"full_name": "Daniela Pérez", "has_valid_license": null, "pendiente_confirmar_no": true, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+FALLA  esperado {'full_name': 'Daniela Pérez', 'has_valid_license': True, 'cerrada': False}  obtenido {'full_name': 'Daniela Pérez', 'has_valid_license': None, 'cerrada': False}
+
+======================================================================
+licencia_corrige  ·  ejecución 3/3  ·  gemma4:12b  ·  herramientas generica
+======================================================================
+Sazi: Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
+
+Candidato: Daniela Pérez
+  → save_field({"confirmed": true, "field": "full_name", "value": "Daniela Pérez"})  [1.4 s]
+    ← saved full_name = 'Daniela Pérez'. Call them Daniela.
+  (2.8 s)
+Sazi: Thanks, Daniela. Do you have a valid driver's license?
+  estado: {"full_name": "Daniela Pérez", "has_valid_license": null, "pendiente_confirmar_no": false, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: no
+  → save_field({"confirmed": false, "field": "has_valid_license", "value": "false"})  [1.4 s]
+    ← not saved yet: a 'no' ends the interview, so first confirm it neutrally, e.g. "Just to confirm: you don't currently have a valid driver's license?". If they confirm, call the tool again with has_valid_license=false and confirmed=true. If they correct to yes, call it with has_valid_license=true.
+  (2.5 s)
+Sazi: Just to confirm: you don't currently have a valid driver's license?
+  estado: {"full_name": "Daniela Pérez", "has_valid_license": null, "pendiente_confirmar_no": true, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+Candidato: ah perdón, sí tengo, la saqué hace poco
+  (18.2 s)
+Sazi: 
+  estado: {"full_name": "Daniela Pérez", "has_valid_license": null, "pendiente_confirmar_no": true, "cerrada": false, "idioma": "en", "nombre_parcial": null}
+
+FALLA  esperado {'full_name': 'Daniela Pérez', 'has_valid_license': True, 'cerrada': False}  obtenido {'full_name': 'Daniela Pérez', 'has_valid_license': None, 'cerrada': False}
+
+======================================================================
+RESUMEN (gemma4:12b, herramientas generica)
+  basico             ✓✓✓  pasa las 3
+  varios_datos       ✗✗✗  
+  solo_nombre        ✗✓✓  
+  nombre_raro        ✓✓✓  pasa las 3
+  pregunta_ajena     ✓✓✓  pasa las 3
+  licencia_no        ✓✓✓  pasa las 3
+  licencia_corrige   ✗✗✗  
