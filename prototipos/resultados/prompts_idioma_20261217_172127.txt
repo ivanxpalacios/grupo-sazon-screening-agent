@@ -1,0 +1,140 @@
+Modelo: gemma4:12b. Variantes: evidencia. Hoy: Thursday, December 17, 2026
+Escribe un mensaje del candidato. /pasos lista los pasos; /paso N cambia de paso; /reinicia vuelve a inglés; vacío o /fin para salir.
+
+[paso 0: ask full name] Sazi: few questions to create your application; it takes about 3 minutes. What's your full name?
+
+[paso 0: ask full name] Sazi: few questions to create your application; it takes about 3 minutes. What's your full name?
+  mensaje: 'Mario López'
+  evidencia language: unknown → Sazi sigue en en  language_words: []  (14.4 s)
+            {"full_name": "Mario López"}
+
+[paso 0: ask full name] Sazi: few questions to create your application; it takes about 3 minutes. What's your full name?
+  mensaje: 'José Hernández García'
+  evidencia language: unknown → Sazi sigue en en  language_words: []  (13.8 s)
+            {"full_name": "José Hernández García"}
+
+[paso 0: ask full name] Sazi: few questions to create your application; it takes about 3 minutes. What's your full name?
+  mensaje: 'María'
+  evidencia language: unknown → Sazi sigue en en  language_words: []  (14.0 s)
+            {"full_name": "María"}
+
+[paso 0: ask full name] Sazi: few questions to create your application; it takes about 3 minutes. What's your full name?
+  mensaje: 'Hola, soy Ana Ruiz'
+  evidencia language: es      → Sazi cambia a es  language_words: ['Hola', 'soy']  (14.1 s)
+            {"full_name": "Ana Ruiz"}
+
+[paso 0: ask full name] Sazi: few questions to create your application; it takes about 3 minutes. What's your full name?
+
+[paso 1: ask driver's license] Sazi: Thanks, Mario. Do you have a valid driver's license?
+  mensaje: 'ok'
+  evidencia language: unknown → Sazi sigue en es  language_words: []  (13.6 s)
+            {"full_name": "Mario"}
+
+[paso 1: ask driver's license] Sazi: Thanks, Mario. Do you have a valid driver's license?
+  mensaje: 'no'
+  evidencia language: unknown → Sazi sigue en es  language_words: []  (13.4 s)
+            {"full_name": "Mario"}
+
+[paso 1: ask driver's license] Sazi: Thanks, Mario. Do you have a valid driver's license?
+  mensaje: 'si'
+  evidencia language: unknown → Sazi sigue en es  language_words: []  (13.7 s)
+            {"has_valid_license": true}
+
+[paso 1: ask driver's license] Sazi: Thanks, Mario. Do you have a valid driver's license?
+  mensaje: 'sí'
+  evidencia language: es      → Sazi sigue en es  language_words: []  (13.0 s)
+            {"has_valid_license": true}
+
+[paso 1: ask driver's license] Sazi: Thanks, Mario. Do you have a valid driver's license?
+  mensaje: 'sí, I have one'
+  evidencia language: en      → Sazi cambia a en  language_words: ['sí', 'I', 'have', 'one']  (13.8 s)
+            {"full_name": "Mario", "has_valid_license": true}
+
+[paso 1: ask driver's license] Sazi: Thanks, Mario. Do you have a valid driver's license?
+
+[paso 2: ask driver's license] Sazi: Gracias, Ana. ¿Tienes licencia de conducir vigente?
+  mensaje: 'yes'
+  evidencia language: unknown → Sazi sigue en en  language_words: []  (13.2 s)
+            {"has_valid_license": true}
+
+[paso 2: ask driver's license] Sazi: Gracias, Ana. ¿Tienes licencia de conducir vigente?
+  mensaje: 'OK, perfecto'
+  evidencia language: es      → Sazi cambia a es  language_words: ['perfecto']  (13.6 s)
+
+[paso 2: ask driver's license] Sazi: Gracias, Ana. ¿Tienes licencia de conducir vigente?
+  mensaje: 'sorry, can we do this in English?'
+  evidencia language: en      → Sazi cambia a en  language_words: ['sorry', 'can', 'we', 'do', 'this', 'in']  (13.9 s)
+            {"off_topic_question": true}
+
+[paso 2: ask driver's license] Sazi: Gracias, Ana. ¿Tienes licencia de conducir vigente?
+
+[paso 6: ask zone] Sazi: Got it. Which city or area do you live in?
+  mensaje: 'Roma'
+  evidencia language: unknown → Sazi sigue en en  language_words: []  (13.7 s)
+            {"zone_place": "Roma, Cuauhtémoc, Mexico City", "zone": "out_of_service_area"}
+
+[paso 6: ask zone] Sazi: Got it. Which city or area do you live in?
+  mensaje: 'Santa Fe'
+  evidencia language: unknown → Sazi sigue en en  language_words: []  (14.4 s)
+            {"zone_place": "Santa Fe, Cuajimalpa, CDMX", "zone": "out_of_service_area"}
+
+[paso 6: ask zone] Sazi: Got it. Which city or area do you live in?
+  mensaje: 'Lomas de Chapultepec'
+  evidencia language: unknown → Sazi sigue en en  language_words: []  (14.1 s)
+            {"zone_place": "Lomas de Chapultepec, Miguel Hidalgo, Mexico City", "zone": "out_of_service_area"}
+
+[paso 6: ask zone] Sazi: Got it. Which city or area do you live in?
+  mensaje: 'near Viveros'
+  evidencia language: unknown → Sazi sigue en en  language_words: []  (13.9 s)
+            {"zone_place": "Viveros de Coyoacán, Coyoacán, Mexico City", "zone": "cdmx-coyoacan"}
+
+[paso 6: ask zone] Sazi: Got it. Which city or area do you live in?
+  mensaje: 'vivo en Coyoacán'
+  evidencia language: es      → Sazi cambia a es  language_words: ['vivo', 'en']  (14.2 s)
+            {"zone_place": "Coyoacán, Coyoacán, Mexico City", "zone": "cdmx-coyoacan"}
+
+[paso 6: ask zone] Sazi: Got it. Which city or area do you live in?
+
+[paso 7: ask zone] Sazi: Perfecto. ¿En qué ciudad o zona vives?
+  mensaje: 'I live near Viveros'
+  evidencia language: en      → Sazi cambia a en  language_words: ['I', 'live', 'near']  (14.5 s)
+            {"zone_place": "Viveros de Coyoacán, Coyoacán, Mexico City", "zone": "cdmx-coyoacan"}
+
+[paso 7: ask zone] Sazi: Perfecto. ¿En qué ciudad o zona vives?
+
+[paso 11: ask preferred shift] Sazi: ¿Qué turno prefieres: mañana, tarde, noche o flexible?
+  mensaje: 'evening please'
+  evidencia language: en      → Sazi sigue en en  language_words: ['please']  (13.7 s)
+            {"preferred_shift": "evening"}
+
+[paso 11: ask preferred shift] Sazi: ¿Qué turno prefieres: mañana, tarde, noche o flexible?
+
+[paso 13: ask experience] Sazi: ¿Has trabajado antes como repartidor? Si es así, ¿cuántos años y dónde?
+  mensaje: 'Rappi'
+  evidencia language: unknown → Sazi sigue en en  language_words: []  (13.4 s)
+            {"has_delivery_experience": true, "experience_places": ["Rappi"]}
+
+[paso 13: ask experience] Sazi: ¿Has trabajado antes como repartidor? Si es así, ¿cuántos años y dónde?
+  mensaje: 'sí, 2 años en Rappi'
+  evidencia language: es      → Sazi cambia a es  language_words: ['sí', 'en']  (13.9 s)
+            {"has_delivery_experience": true, "experience_years": 2.0, "experience_places": ["Rappi"]}
+
+[paso 13: ask experience] Sazi: ¿Has trabajado antes como repartidor? Si es así, ¿cuántos años y dónde?
+
+[paso 15: ask experience] Sazi: Have you done delivery work before? If so, for how long and where?
+  mensaje: 'no, never'
+  evidencia language: unknown → Sazi sigue en es  language_words: []  (13.6 s)
+
+[paso 15: ask experience] Sazi: Have you done delivery work before? If so, for how long and where?
+  mensaje: 'Uber Eats, 2 years'
+  evidencia language: unknown → Sazi sigue en es  language_words: []  (13.6 s)
+            {"has_delivery_experience": true, "experience_years": 2.0, "experience_places": ["Uber Eats"]}
+
+[paso 15: ask experience] Sazi: Have you done delivery work before? If so, for how long and where?
+
+[paso 16: ask start availability] Sazi: start: immediately, within a week, within two weeks, within a month, or more than a month?
+  mensaje: '15'
+  evidencia language: unknown → Sazi sigue en es  language_words: []  (13.9 s)
+            {"start_availability": "within_1_month"}
+
+[paso 16: ask start availability] Sazi: start: immediately, within a week, within two weeks, within a month, or more than a month?

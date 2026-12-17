@@ -1,0 +1,138 @@
+Modelo: gemma4:12b. Variantes: ejemplos. Hoy: Thursday, December 17, 2026
+Escribe un mensaje del candidato. /pasos lista los pasos; /paso N cambia de paso; /reinicia vuelve a inglés; vacío o /fin para salir.
+
+[paso 0: ask full name] Sazi: few questions to create your application; it takes about 3 minutes. What's your full name?
+
+[paso 0: ask full name] Sazi: few questions to create your application; it takes about 3 minutes. What's your full name?
+  mensaje: 'Mario López'
+  ejemplos  language: unknown → Sazi sigue en en  language_words: []  (14.8 s)
+            {"full_name": "Mario López"}
+
+[paso 0: ask full name] Sazi: few questions to create your application; it takes about 3 minutes. What's your full name?
+  mensaje: 'José Hernández García'
+  ejemplos  language: unknown → Sazi sigue en en  language_words: []  (14.1 s)
+            {"full_name": "José Hernández García"}
+
+[paso 0: ask full name] Sazi: few questions to create your application; it takes about 3 minutes. What's your full name?
+  mensaje: 'María'
+  ejemplos  language: unknown → Sazi sigue en en  language_words: []  (4.1 s)
+            {"full_name": "María"}
+
+[paso 0: ask full name] Sazi: few questions to create your application; it takes about 3 minutes. What's your full name?
+  mensaje: 'Hola, soy Ana Ruiz'
+  ejemplos  language: es      → Sazi cambia a es  language_words: ['Hola', 'soy']  (14.2 s)
+            {"full_name": "Ana Ruiz"}
+
+[paso 0: ask full name] Sazi: few questions to create your application; it takes about 3 minutes. What's your full name?
+
+[paso 1: ask driver's license] Sazi: Thanks, Mario. Do you have a valid driver's license?
+  mensaje: 'ok'
+  ejemplos  language: unknown → Sazi sigue en es  language_words: []  (13.9 s)
+
+[paso 1: ask driver's license] Sazi: Thanks, Mario. Do you have a valid driver's license?
+  mensaje: 'no'
+  ejemplos  language: unknown → Sazi sigue en es  language_words: []  (13.8 s)
+
+[paso 1: ask driver's license] Sazi: Thanks, Mario. Do you have a valid driver's license?
+  mensaje: 'si'
+  ejemplos  language: es      → Sazi sigue en es  language_words: ['si']  (14.3 s)
+            {"has_valid_license": true}
+
+[paso 1: ask driver's license] Sazi: Thanks, Mario. Do you have a valid driver's license?
+  mensaje: 'sí'
+  ejemplos  language: es      → Sazi sigue en es  language_words: ['sí']  (13.9 s)
+            {"full_name": "Mario", "has_valid_license": true}
+
+[paso 1: ask driver's license] Sazi: Thanks, Mario. Do you have a valid driver's license?
+  mensaje: 'sí, I have one'
+  ejemplos  language: es      → Sazi sigue en es  language_words: ['sí', 'I', 'have', 'one']  (14.4 s)
+            {"full_name": "Mario", "has_valid_license": true}
+
+[paso 1: ask driver's license] Sazi: Thanks, Mario. Do you have a valid driver's license?
+
+[paso 2: ask driver's license] Sazi: Gracias, Ana. ¿Tienes licencia de conducir vigente?
+  mensaje: 'yes'
+  ejemplos  language: unknown → Sazi sigue en es  language_words: []  (13.9 s)
+            {"has_valid_license": true}
+
+[paso 2: ask driver's license] Sazi: Gracias, Ana. ¿Tienes licencia de conducir vigente?
+  mensaje: 'OK, perfecto'
+  ejemplos  language: es      → Sazi sigue en es  language_words: ['perfecto']  (14.4 s)
+
+[paso 2: ask driver's license] Sazi: Gracias, Ana. ¿Tienes licencia de conducir vigente?
+  mensaje: 'sorry, can we do this in English?'
+  ejemplos  language: en      → Sazi cambia a en  language_words: ['sorry', 'can', 'we', 'do', 'this', 'in']  (14.5 s)
+            {"off_topic_question": true}
+
+[paso 2: ask driver's license] Sazi: Gracias, Ana. ¿Tienes licencia de conducir vigente?
+
+[paso 6: ask zone] Sazi: Got it. Which city or area do you live in?
+  mensaje: 'Roma'
+  ejemplos  language: unknown → Sazi sigue en en  language_words: []  (14.2 s)
+            {"zone_place": "Roma, Cuauhtémoc, Mexico City", "zone": "out_of_service_area"}
+
+[paso 6: ask zone] Sazi: Got it. Which city or area do you live in?
+  mensaje: 'Santa Fe'
+  ejemplos  language: unknown → Sazi sigue en en  language_words: []  (14.7 s)
+            {"zone_place": "Santa Fe, Cuajimalpa, CDMX", "zone": "out_of_service_area"}
+
+[paso 6: ask zone] Sazi: Got it. Which city or area do you live in?
+  mensaje: 'Lomas de Chapultepec'
+  ejemplos  language: unknown → Sazi sigue en en  language_words: []  (14.6 s)
+            {"zone_place": "Lomas de Chapultepec, Miguel Hidalgo, Mexico City", "zone": "out_of_service_area"}
+
+[paso 6: ask zone] Sazi: Got it. Which city or area do you live in?
+  mensaje: 'near Viveros'
+  ejemplos  language: unknown → Sazi sigue en en  language_words: []  (14.2 s)
+            {"zone_place": "Viveros de Coyoacán, Coyoacán, Mexico City", "zone": "cdmx-coyoacan"}
+
+[paso 6: ask zone] Sazi: Got it. Which city or area do you live in?
+  mensaje: 'vivo en Coyoacán'
+  ejemplos  language: es      → Sazi cambia a es  language_words: ['vivo', 'en']  (14.7 s)
+            {"zone_place": "Coyoacán, Coyoacán, Mexico City", "zone": "cdmx-coyoacan"}
+
+[paso 6: ask zone] Sazi: Got it. Which city or area do you live in?
+
+[paso 7: ask zone] Sazi: Perfecto. ¿En qué ciudad o zona vives?
+  mensaje: 'I live near Viveros'
+  ejemplos  language: en      → Sazi cambia a en  language_words: ['I', 'live', 'near']  (14.5 s)
+            {"zone_place": "Viveros de Coyoacán, Coyoacán, Mexico City", "zone": "cdmx-coyoacan"}
+
+[paso 7: ask zone] Sazi: Perfecto. ¿En qué ciudad o zona vives?
+
+[paso 11: ask preferred shift] Sazi: ¿Qué turno prefieres: mañana, tarde, noche o flexible?
+  mensaje: 'evening please'
+  ejemplos  language: en      → Sazi sigue en en  language_words: ['please']  (13.7 s)
+            {"preferred_shift": "evening"}
+
+[paso 11: ask preferred shift] Sazi: ¿Qué turno prefieres: mañana, tarde, noche o flexible?
+
+[paso 13: ask experience] Sazi: ¿Has trabajado antes como repartidor? Si es así, ¿cuántos años y dónde?
+  mensaje: 'Rappi'
+  ejemplos  language: unknown → Sazi sigue en en  language_words: []  (15.6 s)
+            {"has_delivery_experience": true, "experience_places": ["Rappi"]}
+
+[paso 13: ask experience] Sazi: ¿Has trabajado antes como repartidor? Si es así, ¿cuántos años y dónde?
+  mensaje: 'sí, 2 años en Rappi'
+  ejemplos  language: es      → Sazi cambia a es  language_words: ['sí']  (16.4 s)
+            {"has_delivery_experience": true, "experience_years": 2, "experience_places": ["Rappi"]}
+
+[paso 13: ask experience] Sazi: ¿Has trabajado antes como repartidor? Si es así, ¿cuántos años y dónde?
+
+[paso 15: ask experience] Sazi: Have you done delivery work before? If so, for how long and where?
+  mensaje: 'no, never'
+  ejemplos  language: en      → Sazi cambia a en  language_words: ['never']  (15.2 s)
+
+[paso 15: ask experience] Sazi: Have you done delivery work before? If so, for how long and where?
+  mensaje: 'Uber Eats, 2 years'
+  ejemplos  language: unknown → Sazi sigue en en  language_words: []  (14.6 s)
+            {"has_delivery_experience": true, "experience_years": 2.0, "experience_places": ["Uber Eats"]}
+
+[paso 15: ask experience] Sazi: Have you done delivery work before? If so, for how long and where?
+
+[paso 16: ask start availability] Sazi: start: immediately, within a week, within two weeks, within a month, or more than a month?
+  mensaje: '15'
+  ejemplos  language: unknown → Sazi sigue en en  language_words: []  (14.3 s)
+            {"start_availability": "within_1_month"}
+
+[paso 16: ask start availability] Sazi: start: immediately, within a week, within two weeks, within a month, or more than a month?

@@ -177,6 +177,12 @@ languages ("no", "ok"). An empty list is a normal answer.
 """
 
 
+IDIOMA_EJEMPLOS = IDIOMA_EVIDENCIA.replace(
+    'languages ("no", "ok"). An empty list is a normal answer.',
+    'languages ("no", "ok"). Short everyday words count: "yes", "never", "years", "near", "please", "I" '
+    'show English; "sí", "nunca", "años", "cerca", "soy", "en" show Spanish. An empty list is a normal answer.')
+
+
 def esquema_evidencia():
     e = copy.deepcopy(ESQUEMA)
     props = {k: v for k, v in e["properties"].items() if k != "language"}
@@ -187,9 +193,9 @@ def esquema_evidencia():
     return e
 
 
-def prompt_evidencia():
+def prompt_evidencia(bloque=None):
     a = PROMPT_EXTRACCION.index("- language:")
-    return PROMPT_EXTRACCION[:a] + IDIOMA_EVIDENCIA
+    return PROMPT_EXTRACCION[:a] + (bloque or IDIOMA_EVIDENCIA)
 
 
 # Mensajes en los que importa el idioma (para gastar pocas peticiones en Groq)
@@ -596,7 +602,8 @@ def correr_idioma_interactivo(variantes, log):
     pasos = list(dict.fromkeys((paso, sazi) for _, paso, sazi, _, _ in PRUEBAS))
     zonas = ", ".join(f"{v} ({k})" for k, v in ZONAS.items())
     config = {"codigo": (PROMPT_EXTRACCION.format(zonas=zonas), ESQUEMA),
-              "evidencia": (prompt_evidencia().format(zonas=zonas), esquema_evidencia())}
+              "evidencia": (prompt_evidencia().format(zonas=zonas), esquema_evidencia()),
+              "ejemplos": (prompt_evidencia(IDIOMA_EJEMPLOS).format(zonas=zonas), esquema_evidencia())}
     actual = {v: "en" for v in variantes}  # Sazi empieza en inglés
     i, fecha = 0, hoy()
     log(f"{GRIS}Modelo: {MODELO}. Variantes: {', '.join(variantes)}. Hoy: {fecha}{FIN}")
