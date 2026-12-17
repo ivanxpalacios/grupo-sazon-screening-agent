@@ -16,6 +16,7 @@ Uso:
     uv run prototipos/PROTOTIPO_prompts.py extraccion --veces 1 --solo zona
     uv run prototipos/PROTOTIPO_prompts.py redaccion             # 15 situaciones x 3 variantes
     uv run prototipos/PROTOTIPO_prompts.py redaccion --variantes A,C --veces 2
+    uv run prototipos/PROTOTIPO_prompts.py idioma            # escribe mensajes y mira el idioma detectado
 
 Variantes de redacción:
     A  resumen de la personalidad en inglés; el código describe el paso en inglés
@@ -588,15 +589,71 @@ def correr_redaccion(variantes, veces, solo, log):
                 log(f"  {v}: {texto}{marca}  {GRIS}({time.time() - t0:.1f} s){FIN}")
 
 
+# ============================================================== IDIOMA, MODO INTERACTIVO
+
+def correr_idioma_interactivo(variantes, log):
+    """Escribe mensajes de candidato y mira qué idioma detecta cada variante y qué idioma seguiría Sazi."""
+    pasos = list(dict.fromkeys((paso, sazi) for _, paso, sazi, _, _ in PRUEBAS))
+    zonas = ", ".join(f"{v} ({k})" for k, v in ZONAS.items())
+    config = {"codigo": (PROMPT_EXTRACCION.format(zonas=zonas), ESQUEMA),
+              "evidencia": (prompt_evidencia().format(zonas=zonas), esquema_evidencia())}
+    actual = {v: "en" for v in variantes}  # Sazi empieza en inglés
+    i, fecha = 0, hoy()
+    log(f"{GRIS}Modelo: {MODELO}. Variantes: {', '.join(variantes)}. Hoy: {fecha}{FIN}")
+    log(f"{GRIS}Escribe un mensaje del candidato. /pasos lista los pasos; /paso N cambia de paso; "
+        f"/reinicia vuelve a inglés; vacío o /fin para salir.{FIN}")
+    while True:
+        paso, sazi = pasos[i]
+        log(f"\n{GRIS}[paso {i}: {paso}] Sazi: {sazi[-90:]}{FIN}")
+        try:
+            candidato = input("Candidato> ").strip()
+        except EOFError:
+            break
+        if candidato in ("", "/fin"):
+            break
+        if candidato == "/pasos":
+            for n, (pa, sa) in enumerate(pasos):
+                log(f"  {n}: {pa}  {GRIS}{sa[-70:]}{FIN}")
+            continue
+        if candidato.startswith("/paso "):
+            i = int(candidato.split()[1]) % len(pasos)
+            continue
+        if candidato == "/reinicia":
+            actual = {v: "en" for v in variantes}
+            continue
+        log(f"  {GRIS}mensaje: {candidato!r}{FIN}")
+        for v in variantes:
+            sistema, esquema = config[v]
+            t0 = time.time()
+            salida = llamar([{"role": "system", "content": sistema},
+                             {"role": "user", "content": CONTEXTO_EXTRACCION.format(hoy=fecha, paso=paso, sazi=sazi, candidato=candidato)}],
+                            formato=esquema, temperatura=0, num_predict=400)
+            try:
+                datos = json.loads(salida)
+            except json.JSONDecodeError:
+                log(f"  {ROJO}{v}: JSON roto{FIN} {GRIS}{salida[:200]}{FIN}")
+                continue
+            idioma = datos.get("language")
+            antes = actual[v]
+            if idioma in ("en", "es"):
+                actual[v] = idioma
+            cambio = f"{AMARILLO}cambia a {actual[v]}{FIN}" if actual[v] != antes else f"sigue en {actual[v]}"
+            palabras = f"  {GRIS}language_words: {datos.get('language_words')}{FIN}" if "language_words" in datos else ""
+            log(f"  {NEGRITA}{v:9}{FIN} language: {idioma:7} → Sazi {cambio}{palabras}  {GRIS}({time.time() - t0:.1f} s){FIN}")
+            otros = {k: x for k, x in datos.items() if k not in ("language", "language_words") and x not in (None, False, [])}
+            if otros:
+                log(f"            {GRIS}{json.dumps(otros, ensure_ascii=False)}{FIN}")
+
+
 # ==============================================================
 
 def main():
     global MODELO
     p = argparse.ArgumentParser()
-    p.add_argument("que", choices=["extraccion", "redaccion"])
+    p.add_argument("que", choices=["extraccion", "redaccion", "idioma"])
     p.add_argument("--veces", type=int, default=3)
     p.add_argument("--solo", help="extracción: etiqueta (nombre, zona...); redacción: R1, R2...")
-    p.add_argument("--variantes", default="A,B,C")
+    p.add_argument("--variantes", help="redacción: A,B,C (por defecto); idioma: codigo,evidencia (por defecto)")
     p.add_argument("--modelo", default=MODELO, help="un nombre con / va a Groq (necesita GROQ_API_KEY)")
     p.add_argument("--idioma", choices=["codigo", "evidencia"], default="codigo",
                    help="evidencia: el modelo copia antes las palabras que delatan el idioma")
@@ -613,8 +670,10 @@ def main():
 
     if a.que == "extraccion":
         correr_extraccion(a.veces, a.solo, log, a.idioma)
+    elif a.que == "idioma":
+        correr_idioma_interactivo((a.variantes or "codigo,evidencia").split(","), log)
     else:
-        correr_redaccion(a.variantes.split(","), a.veces, a.solo, log)
+        correr_redaccion((a.variantes or "A,B,C").split(","), a.veces, a.solo, log)
     print(f"\n{GRIS}Registro: {salida.relative_to(RAIZ)}{FIN}")
 
 

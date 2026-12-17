@@ -1,0 +1,47 @@
+Modelo: gemma4:12b. Variantes: codigo, evidencia. Hoy: Thursday, December 17, 2026
+Escribe un mensaje del candidato. /pasos lista los pasos; /paso N cambia de paso; /reinicia vuelve a inglés; vacío o /fin para salir.
+
+[paso 0: ask full name] Sazi: few questions to create your application; it takes about 3 minutes. What's your full name?
+  0: ask full name  ate your application; it takes about 3 minutes. What's your full name?
+  1: ask driver's license  Thanks, Mario. Do you have a valid driver's license?
+  2: ask driver's license  Gracias, Ana. ¿Tienes licencia de conducir vigente?
+  3: ask driver's license  Gracias, Roberto. ¿Tiene licencia de conducir vigente?
+  4: confirm: no valid license  ra confirmar: ¿ahora mismo no tienes una licencia de conducir vigente?
+  5: confirm: no valid license  Just to confirm: you don't currently have a valid driver's license?
+  6: ask zone  Got it. Which city or area do you live in?
+  7: ask zone  Perfecto. ¿En qué ciudad o zona vives?
+  8: confirm zone = Cuauhtémoc, Mexico City  Just to confirm: Cuauhtémoc, Mexico City?
+  9: confirm zone = Monterrey  Thanks for clarifying. Just to confirm: Monterrey?
+  10: ask availability  ibilidad tienes: tiempo completo, medio tiempo o solo fines de semana?
+  11: ask preferred shift  ¿Qué turno prefieres: mañana, tarde, noche o flexible?
+  12: ask preferred shift  Which shift do you prefer: morning, afternoon, evening, or flexible?
+  13: ask experience  Has trabajado antes como repartidor? Si es así, ¿cuántos años y dónde?
+  14: ask experience  ¿Ha trabajado antes como repartidor? Si es así, ¿cuántos años y dónde?
+  15: ask experience  Have you done delivery work before? If so, for how long and where?
+  16: ask start availability  within a week, within two weeks, within a month, or more than a month?
+  17: ask start availability   menos, en dos semanas o menos, en un mes o menos, o en más de un mes?
+  18: confirm summary  Este es tu resumen: … ¿Está todo correcto?
+  19: confirm summary  Here's your summary: … Is everything correct?
+
+[paso 0: ask full name] Sazi: few questions to create your application; it takes about 3 minutes. What's your full name?
+Candidato> Mario López
+  codigo    language: es      → Sazi cambia a es  (26.3 s)
+            {"full_name": "Mario López"}
+  evidencia language: unknown → Sazi sigue en en  language_words: []  (14.4 s)
+            {"full_name": "Mario López"}
+
+[paso 0: ask full name] Sazi: few questions to create your application; it takes about 3 minutes. What's your full name?
+
+[paso 2: ask driver's license] Sazi: Gracias, Ana. ¿Tienes licencia de conducir vigente?
+Candidato> ok
+  codigo    language: en      → Sazi cambia a en  (13.7 s)
+  evidencia language: unknown → Sazi sigue en en  language_words: []  (14.1 s)
+
+[paso 2: ask driver's license] Sazi: Gracias, Ana. ¿Tienes licencia de conducir vigente?
+Candidato> Roma
+  codigo    language: es      → Sazi cambia a es  (14.2 s)
+            {"zone_place": "Roma, Cuauhtémoc, Mexico City", "zone": "out_of_service_area"}
+  evidencia language: unknown → Sazi sigue en en  language_words: []  (14.2 s)
+            {"zone_place": "Roma, Cuauhtémoc, Mexico City", "zone": "out_of_service_area"}
+
+[paso 2: ask driver's license] Sazi: Gracias, Ana. ¿Tienes licencia de conducir vigente?
