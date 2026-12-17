@@ -1,0 +1,67 @@
+Modelo: openai/gpt-oss-120b. Variantes: evidencia. Hoy: Thursday, December 17, 2026
+Escribe un mensaje del candidato. /pasos lista los pasos; /paso N cambia de paso; /reinicia vuelve a inglés; vacío o /fin para salir.
+
+[paso 0: ask full name] Sazi: few questions to create your application; it takes about 3 minutes. What's your full name?
+
+[paso 0: ask full name] Sazi: few questions to create your application; it takes about 3 minutes. What's your full name?
+  mensaje: 'Mario López'
+  evidencia language: unknown → Sazi sigue en en  language_words: []  (2.2 s)
+            {"full_name": "Mario López"}
+
+[paso 0: ask full name] Sazi: few questions to create your application; it takes about 3 minutes. What's your full name?
+  mensaje: 'Hola, soy Ana Ruiz'
+  evidencia language: es      → Sazi cambia a es  language_words: ['Hola', 'soy']  (1.1 s)
+            {"full_name": "Ana Ruiz"}
+
+[paso 0: ask full name] Sazi: few questions to create your application; it takes about 3 minutes. What's your full name?
+
+[paso 1: ask driver's license] Sazi: Thanks, Mario. Do you have a valid driver's license?
+  mensaje: 'ok'
+  evidencia language: unknown → Sazi sigue en es  language_words: []  (1.3 s)
+
+[paso 1: ask driver's license] Sazi: Thanks, Mario. Do you have a valid driver's license?
+  mensaje: 'sí, I have one'
+  evidencia language: unknown → Sazi sigue en es  language_words: ['sí', 'I', 'have', 'one']  (1.5 s)
+            {"has_valid_license": true}
+
+[paso 1: ask driver's license] Sazi: Thanks, Mario. Do you have a valid driver's license?
+
+[paso 2: ask driver's license] Sazi: Gracias, Ana. ¿Tienes licencia de conducir vigente?
+  mensaje: 'yes'
+  evidencia language: en      → Sazi cambia a en  language_words: ['yes']  (1.4 s)
+            {"has_valid_license": true}
+
+[paso 2: ask driver's license] Sazi: Gracias, Ana. ¿Tienes licencia de conducir vigente?
+  mensaje: 'sorry, can we do this in English?'
+  evidencia language: en      → Sazi sigue en en  language_words: ['sorry', 'can', 'we', 'do', 'this', 'in', 'English']  (1.6 s)
+            {"off_topic_question": true}
+
+[paso 2: ask driver's license] Sazi: Gracias, Ana. ¿Tienes licencia de conducir vigente?
+
+[paso 6: ask zone] Sazi: Got it. Which city or area do you live in?
+  mensaje: 'Roma'
+  evidencia language: unknown → Sazi sigue en en  language_words: []  (1.8 s)
+            {"zone_place": "Roma, Cuauhtémoc, Mexico City", "zone": "out_of_service_area"}
+
+[paso 6: ask zone] Sazi: Got it. Which city or area do you live in?
+  mensaje: 'Lomas de Chapultepec'
+  evidencia language: unknown → Sazi sigue en en  language_words: []  (2.3 s)
+            {"zone_place": "Lomas de Chapultepec, Miguel Hidalgo, Mexico City", "zone": "out_of_service_area"}
+
+[paso 6: ask zone] Sazi: Got it. Which city or area do you live in?
+  mensaje: 'near Viveros'
+  evidencia language: en      → Sazi sigue en en  language_words: ['near']  (1.5 s)
+            {"zone_place": "Viveros, Coyoacán, Mexico City", "zone": "cdmx-coyoacan"}
+
+[paso 6: ask zone] Sazi: Got it. Which city or area do you live in?
+
+[paso 15: ask experience] Sazi: Have you done delivery work before? If so, for how long and where?
+  mensaje: 'no, never'
+  evidencia language: en      → Sazi sigue en en  language_words: ['never']  (1.6 s)
+
+[paso 15: ask experience] Sazi: Have you done delivery work before? If so, for how long and where?
+  mensaje: 'Uber Eats, 2 years'
+  evidencia language: en      → Sazi sigue en en  language_words: ['years']  (2.1 s)
+            {"has_delivery_experience": true, "experience_years": 2, "experience_places": ["Uber Eats"]}
+
+[paso 15: ask experience] Sazi: Have you done delivery work before? If so, for how long and where?
