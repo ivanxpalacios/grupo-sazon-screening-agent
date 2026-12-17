@@ -6,6 +6,7 @@ El modelo de lenguaje (`gemma4:12b` en Ollama) no tiene herramientas ni decide c
 
 - Cada situación nueva necesita una regla en el código; se pierde algo de flexibilidad y naturalidad.
 - Dos llamadas al modelo por turno (unos 4–5 s en un M1 Pro). Toda llamada lleva `num_predict` y tiempo máximo de espera.
+- El proveedor, el modelo y sus parámetros se configuran por separado para la extracción y para la redacción. Hay dos proveedores: Ollama (por defecto, `gemma4:12b` en las dos etapas) y el nivel gratuito de Groq (`gpt-oss-120b`). Ver el issue [#15](https://github.com/ivanxpalacios/grupo-sazon-screening-agent/issues/15).
 - Lo que el modelo no hace (y que alguien podría querer "devolverle"): decidir el orden de las preguntas, decidir si un valor es válido, detectar correcciones (el código compara con lo guardado), llevar el idioma, armar el resumen o poner los datos del sistema.
 - El trato de "usted" sí lo lleva el modelo, desde el prompt de redacción con toda la conversación: no compensa una regla en el código para algo tan menor.
 

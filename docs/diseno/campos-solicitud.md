@@ -134,8 +134,8 @@ Los plazos se cuentan en días naturales desde el día en que se crea la solicit
 | `within_1_month` | Within a month | En un mes o menos | 15 a 30 |
 | `more_than_1_month` | More than a month | En más de un mes | 31 o más |
 
-- **Respuesta que corresponde a la misma opción sea cual sea el día de hoy** ("next Monday", "mañana", "en 10 días"): Sazi asigna esa opción sin confirmarla. El resumen sirve de red de seguridad.
-- **Respuesta cuyo plazo depende del día de hoy** ("a fin de mes", "el 20 de enero", "en enero"): Sazi no la asigna; aclara las opciones y pide elegir una.
+- **Respuesta que corresponde a la misma opción sea cual sea el día de hoy** ("mañana", "en 10 días", "en tres semanas"): Sazi asigna esa opción sin confirmarla. El resumen sirve de red de seguridad.
+- **Respuesta cuyo plazo depende del día de hoy** ("next Monday", "a fin de mes", "el 20 de enero", "en enero"): Sazi no la asigna; aclara las opciones y pide elegir una.
 - **Respuesta ambigua** ("cuando me desocupe"): Sazi aclara las opciones y pide elegir una.
 
 ## Ejemplo
