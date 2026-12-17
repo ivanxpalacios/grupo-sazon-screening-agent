@@ -1,0 +1,2 @@
+Caso 2 | 'Buenas tardes. Sí, cuento con licencia vigente desde hace muchos años.'
+  ERROR: Error code: 401 - Invalid API Key

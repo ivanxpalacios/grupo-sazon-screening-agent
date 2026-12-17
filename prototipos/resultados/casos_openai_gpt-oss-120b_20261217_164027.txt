@@ -1,0 +1,2 @@
+Caso 1 | Sazi: "Thanks, Mario. Do you have a valid driver's license?" | candidato: 'yes'
+  {"has_valid_license": true, "language": "en"}

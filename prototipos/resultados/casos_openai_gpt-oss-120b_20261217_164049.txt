@@ -1,0 +1,10 @@
+Caso 2 | Sazi: 'Gracias, Roberto. ¿Tiene licencia de conducir vigente?' | candidato: 'Buenas tardes. Sí, cuento con licencia vigente desde hace muchos años.'
+  {"has_valid_license": true, "language": "es"}
+Caso 3 | Sazi: "Just to confirm: you don't currently have a valid driver's license?" | candidato: 'wait, yes I do have one'
+  {"has_valid_license": true, "confirmation": "no", "language": "en"}
+Caso 4 | Sazi: 'Solo para confirmar: ¿ahora mismo no tienes una licencia de conducir vigente?' | candidato: 'no, no tengo'
+  {"confirmation": "yes", "language": "es"}
+Caso 5 | Sazi: '¿Cuándo podrías empezar: de inmediato, en una semana o menos, en dos semanas o menos, en un mes o menos, o en más de un mes?' | candidato: 'en 10 días' | sin ejemplos de días
+  {"start_availability": "within_2_weeks", "language": "es"}
+Caso 6 | Sazi: '¿Cuándo podrías empezar: de inmediato, en una semana o menos, en dos semanas o menos, en un mes o menos, o en más de un mes?' | candidato: 'en tres semanas' | sin ejemplos de días
+  {"start_availability": "within_1_month", "language": "es"}
