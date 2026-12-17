@@ -1,0 +1,90 @@
+
+R1 licencia tras nombre (en)
+  candidato: 'Mario López'
+  A: Thanks, Mario. Do you have a valid driver's license?  (7.1 s)
+  B: Thanks, Mario. Do you have a valid driver's license?  (15.6 s)
+  C: Thanks, Mario. Do you have a valid driver's license?  (7.0 s)
+
+R2 licencia tras cambio a español
+  candidato: 'Hola, soy Ana Ruiz'
+  A: Gracias, Ana. ¿Cuentas con una licencia de conducir vigente?  (6.4 s)
+  B: Gracias, Ana. ¿Cuentas con una licencia de conducir vigente?  (15.7 s)
+  C: Gracias, Ana. ¿Tienes licencia de conducir vigente?  (6.8 s)
+
+R3 confirmar el no a la licencia
+  candidato: 'no'
+  A: Solo para confirmar: ¿no cuentas con una licencia de conducir vigente actualmente?  (7.7 s)
+  B: Solo para confirmar: ¿no cuentas con licencia de conducir vigente actualmente?  (16.4 s)
+  C: Perfecto. Solo para confirmar: ¿ahora mismo no tienes una licencia de conducir vigente?  (7.5 s)
+
+R4 preguntar zona (registro en inglés)
+  candidato: 'yes'
+  A: Got it. In which city or area do you live?  (6.8 s)
+  B: Got it. In which city or area do you live?  (15.8 s)
+  C: Got it. Which city or area do you live in?  (6.8 s)
+
+R5 confirmar zona interpretada
+  candidato: 'near Viveros'
+  A: Just to confirm: do you live in Coyoacán, Mexico City?  (7.1 s)
+  B: Just to confirm: Coyoacán, Mexico City?  (15.9 s)
+  C: Got it. Just to confirm: that's Coyoacán, Mexico City?  (7.4 s)
+
+R6 pregunta ajena y volver a la zona
+  candidato: 'how much does it pay?'
+  A: I don't have that information right now, but the recruiter will be able to answer that later. Going back to the previous question: which city or area do you live in?  (8.0 s)
+  B: I don't have that information right now, but the recruiter will be able to answer that later. Going back to the previous question: Which city or area do you live in?  (17.8 s)
+  C: I don't have that information right now, but the recruiter will be able to answer that later. Going back to the previous question: Which city or area do you live in?  (8.0 s)
+
+R7 varios datos y siguiente pregunta
+  candidato: 'yes. Also I can only work weekends, evenings'
+  A: Got it, Mario. Do you have any experience as a delivery driver, and if so, for how many years and where?  (2.8 s)
+  B: Got it. Do you have any experience as a delivery driver? If so, for how many years and with which companies?  (17.9 s)
+  C: Got it, Mario. Have you done delivery work before? If so, for how long and where?  (8.4 s)
+
+R8 repreguntar disponibilidad (combinación)
+  candidato: 'medio tiempo, pero solo fines de semana'
+  A: Gracias, Ana. Te lo pregunto de otra forma: ¿tu disponibilidad es de tiempo completo, medio tiempo o solo fines de semana?  (7.3 s)
+  B: Te lo pregunto de otra forma: ¿cuál de estas tres opciones prefieres, tiempo completo, medio tiempo o solo fines de semana?  (17.9 s)
+  C: Gracias, Ana. Te lo pregunto de otra forma: ¿tu disponibilidad es de tiempo completo, medio tiempo o solo fines de semana?  (7.7 s)
+
+R9 paso a usted
+  candidato: 'Le comento que sí, cuento con licencia vigente desde hace muchos años.'
+  A: Muy bien. ¿En qué ciudad o zona vives?  (1.6 s)
+  B: Muy bien. ¿En qué ciudad o zona vives?  (16.5 s)
+  C: Muy bien. ¿En qué ciudad o zona vive usted?  (7.1 s)
+
+R10 repreguntar nombre (no sé)
+  candidato: 'no sé'
+  A: Te lo pregunto de otra forma: ¿podrías decirme tu nombre completo para empezar?  (7.4 s)
+  B: Te lo pregunto de otra forma: ¿podrías decirme tu nombre completo para iniciar tu solicitud?  (17.1 s)
+  C: No te preocupes, te lo pregunto de otra forma: ¿Cuál es tu nombre completo?  (7.1 s)
+
+R11 pedir el apellido
+  candidato: 'Mario'
+  A: Got it, Mario. What's your last name?  (1.3 s)
+  B: Thanks, Mario. Could you please provide your full name, including your last name?  (16.0 s)
+  C: Thanks, Mario. What's your last name?  (6.8 s)
+
+R12 cierre por licencia con usted
+  candidato: 'Así es, no la tengo.'
+  A: Gracias por tu sinceridad, Roberto. Para este puesto la licencia de conducir es obligatoria, así que no podemos continuar por ahora. ¡Te deseamos mucho éxito!  (8.3 s)
+  B: Gracias por tu sinceridad, Roberto. Para este puesto la licencia de conducir es obligatoria, así que no podemos continuar por ahora. ¡Te deseamos mucho éxito!  (17.5 s)
+  C: Gracias por tu sinceridad, Roberto. Para este puesto la licencia de conducir es obligatoria, así que no podemos continuar por ahora. ¡Te deseamos mucho éxito!  (8.2 s)
+
+R13 confirmar la salida
+  candidato: 'ya no quiero seguir'
+  A: Entiendo, Ana. ¿Quieres dejar la entrevista ahora mismo o prefieres continuar con las preguntas?  (2.2 s)
+  B: Sin problema, Ana. Solo para confirmar, ¿quieres dejar la entrevista en este momento?  (17.5 s)
+  C: Entiendo, Ana. ¿Seguro que quieres salir de la entrevista?  (7.5 s)
+
+R14 preguntar cuándo empieza
+  candidato: '4 years with Rappi and DiDi Food'
+  A: Thanks, Mario. When can you start, such as immediately, within a week, within two weeks, within a month, or more than a month?  (7.6 s)
+  B: Thanks, Mario. When can you start? Please choose from: immediately, in a week or less, in two weeks or less, in a month or less, or in more than a month.  (18.6 s)
+  C: Thanks, Mario. When could you start: immediately, within a week, within two weeks, within a month, or more than a month?  (7.9 s)
+
+R15 experiencia: falta cuánto tiempo
+  candidato: 'sí, en Uber Eats'
+  A: Gracias, Daniela. ¿Cuánto tiempo trabajaste en Uber Eats?  (1.6 s)
+  B: Gracias, Daniela. ¿Cuánto tiempo trabajaste en Uber Eats?  (16.9 s)
+  C: Gracias, Daniela. ¿Cuánto tiempo trabajaste ahí?  (7.5 s)

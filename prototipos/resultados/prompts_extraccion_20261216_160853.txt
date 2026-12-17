@@ -1,0 +1,123 @@
+Hoy: Wednesday, December 16, 2026
+
+3/3  [nombre] 'Mario López'  (ask full name)
+0/3  [nombre] 'Hola, soy Ana Ruiz'  (ask full name)
+      zone: quería None, salió 'out_of_service_area'
+      {"full_name": "Ana Ruiz", "zone": {"place": "Ana Ruiz", "code": "out_of_service_area"}, "language": "es"}
+      zone: quería None, salió 'out_of_service_area'
+      {"full_name": "Ana Ruiz", "zone": {"place": "Ana Ruiz", "code": "out_of_service_area"}, "language": "es"}
+      zone: quería None, salió 'out_of_service_area'
+      {"full_name": "Ana Ruiz", "zone": {"place": "Ana Ruiz", "code": "out_of_service_area"}, "language": "es"}
+3/3  [nombre] 'no sé'  (ask full name)
+3/3  [nombre] '3'  (ask full name)
+3/3  [nombre] 'Mario'  (ask full name)
+0/3  [nombre] 'María de la cruz, tengo licencia'  (ask full name)
+      zone: quería None, salió 'out_of_service_area'
+      {"full_name": "María de la cruz", "has_valid_license": true, "zone": {"place": "María de la cruz", "code": "out_of_service_area"}, "language": "es"}
+      zone: quería None, salió 'out_of_service_area'
+      {"full_name": "María de la cruz", "has_valid_license": true, "zone": {"place": "María de la cruz", "code": "out_of_service_area"}, "language": "es"}
+      zone: quería None, salió 'out_of_service_area'
+      {"full_name": "María de la cruz", "has_valid_license": true, "zone": {"place": "María de la cruz", "code": "out_of_service_area"}, "language": "es"}
+0/3  [licencia] 'yes'  (ask driver's license)
+      full_name: quería None, salió 'Mario'
+      {"full_name": "Mario", "has_valid_license": true, "language": "unknown"}
+      full_name: quería None, salió 'Mario'
+      {"full_name": "Mario", "has_valid_license": true, "language": "unknown"}
+      full_name: quería None, salió 'Mario'
+      {"full_name": "Mario", "has_valid_license": true, "language": "unknown"}
+3/3  [licencia] 'ok'  (ask driver's license)
+0/3  [licencia] 'Buenas tardes. Sí, cuento con licencia vigente desde hace muchos años.'  (ask driver's license)
+      full_name: quería None, salió 'Roberto'
+      {"full_name": "Roberto", "has_valid_license": true, "language": "es"}
+      full_name: quería None, salió 'Roberto'
+      {"full_name": "Roberto", "has_valid_license": true, "language": "es"}
+      full_name: quería None, salió 'Roberto'
+      {"full_name": "Roberto", "has_valid_license": true, "language": "es"}
+0/3  [licencia] 'no, no tengo'  (confirm: no valid license)
+      zone: quería None, salió 'out_of_service_area'
+      {"zone": {"place": "null", "code": "out_of_service_area"}, "confirmation": "yes", "language": "es"}
+      zone: quería None, salió 'out_of_service_area'
+      {"zone": {"place": "null", "code": "out_of_service_area"}, "confirmation": "yes", "language": "es"}
+      zone: quería None, salió 'out_of_service_area'
+      {"zone": {"place": "null", "code": "out_of_service_area"}, "confirmation": "yes", "language": "es"}
+0/3  [licencia] 'wait, yes I do have one'  (confirm: no valid license)
+      zone: quería None, salió 'out_of_service_area'
+      {"has_valid_license": true, "zone": {"place": "unclear", "code": "out_of_service_area"}, "confirmation": "no", "language": "en"}
+      zone: quería None, salió 'out_of_service_area'
+      {"has_valid_license": true, "zone": {"place": "unclear", "code": "out_of_service_area"}, "confirmation": "no", "language": "en"}
+      zone: quería None, salió 'out_of_service_area'
+      {"has_valid_license": true, "zone": {"place": "unclear", "code": "out_of_service_area"}, "confirmation": "no", "language": "en"}
+0/3  [zona] 'near Viveros'  (ask zone)
+      language: quería 'en', salió 'es'
+      {"zone": {"place": "Viveros de Coyoacán, Coyoacán, Mexico City", "code": "cdmx-coyoacan"}, "language": "es"}
+      language: quería 'en', salió 'es'
+      {"zone": {"place": "Viveros de Coyoacán, Coyoacán, Mexico City", "code": "cdmx-coyoacan"}, "language": "es"}
+      language: quería 'en', salió 'es'
+      {"zone": {"place": "Viveros de Coyoacán, Coyoacán, Mexico City", "code": "cdmx-coyoacan"}, "language": "es"}
+3/3  [zona] 'en CDMX'  (ask zone)
+      place: 'CDMX'
+      place: 'CDMX'
+      place: 'CDMX'
+3/3  [zona] 'Roma'  (ask zone)
+      place: 'Roma, Cuauhtémoc, Mexico City'
+      place: 'Roma, Cuauhtémoc, Mexico City'
+      place: 'Roma, Cuauhtémoc, Mexico City'
+3/3  [zona] 'Vivo en Monterrey'  (ask zone)
+      place: 'Monterrey'
+      place: 'Monterrey'
+      place: 'Monterrey'
+3/3  [zona] 'por el metro San Lázaro, en la Moctezuma'  (ask zone)
+      place: 'Moctezuma, Venustiano Carranza, Mexico City'
+      place: 'Moctezuma, Venustiano Carranza, Mexico City'
+      place: 'Moctezuma, Venustiano Carranza, Mexico City'
+3/3  [zona] 'en la Lindavista'  (ask zone)
+      place: 'Lindavista, Gustavo A. Madero, Ciudad de México'
+      place: 'Lindavista, Gustavo A. Madero, Ciudad de México'
+      place: 'Lindavista, Gustavo A. Madero, Ciudad de México'
+3/3  [zona] 'no, I mean Roma in Monterrey'  (confirm zone = Cuauhtémoc, Mexico City)
+      place: 'Roma, Monterrey'
+      place: 'Roma, Monterrey'
+      place: 'Roma, Monterrey'
+3/3  [zona] 'how much does it pay?'  (ask zone)
+0/3  [varios] 'yes. Also I can only work weekends, evenings'  (confirm zone = Monterrey)
+      zone: quería None, salió 'out_of_service_area'
+      {"zone": {"place": "Monterrey", "code": "out_of_service_area"}, "availability": "weekends_only", "preferred_shift": "evening", "confirmation": "yes", "language": "en"}
+      zone: quería None, salió 'out_of_service_area'
+      {"zone": {"place": "Monterrey", "code": "out_of_service_area"}, "availability": "weekends_only", "preferred_shift": "evening", "confirmation": "yes", "language": "en"}
+      zone: quería None, salió 'out_of_service_area'
+      {"zone": {"place": "Monterrey", "code": "out_of_service_area"}, "availability": "weekends_only", "preferred_shift": "evening", "confirmation": "yes", "language": "en"}
+3/3  [opciones] 'medio tiempo, pero solo fines de semana'  (ask availability)
+3/3  [opciones] 'mañanas o tardes'  (ask preferred shift)
+3/3  [opciones] 'any is fine'  (ask preferred shift)
+3/3  [experiencia] 'Sí, 4 años en rappi y didi'  (ask experience)
+0/3  [experiencia] 'Fui chofer de una distribuidora de refrescos durante seis años'  (ask experience)
+      experience_places: quería {('una distribuidora de refrescos',)}, salió ('distribuidora de refrescos',)
+      {"has_delivery_experience": true, "experience_years": 6, "experience_places": ["distribuidora de refrescos"], "language": "es"}
+      experience_places: quería {('una distribuidora de refrescos',)}, salió ('distribuidora de refrescos',)
+      {"has_delivery_experience": true, "experience_years": 6, "experience_places": ["distribuidora de refrescos"], "language": "es"}
+      experience_places: quería {('una distribuidora de refrescos',)}, salió ('distribuidora de refrescos',)
+      {"has_delivery_experience": true, "experience_years": 6, "experience_places": ["distribuidora de refrescos"], "language": "es"}
+3/3  [experiencia] '8 months with uber eats'  (ask experience)
+3/3  [experiencia] 'menos de un año, en DiDi'  (ask experience)
+3/3  [experiencia] 'sí'  (ask experience)
+0/3  [experiencia] 'no, never'  (ask experience)
+      language: quería 'en', salió 'es'
+      {"language": "es"}
+      language: quería 'en', salió 'es'
+      {"language": "es"}
+      language: quería 'en', salió 'es'
+      {"language": "es"}
+3/3  [inicio] 'next Monday'  (ask start availability)
+3/3  [inicio] 'mañana mismo'  (ask start availability)
+3/3  [inicio] 'en 10 días'  (ask start availability)
+3/3  [inicio] 'a fin de mes'  (ask start availability)
+3/3  [inicio] 'cuando me desocupe'  (ask start availability)
+3/3  [salida] 'stop'  (ask preferred shift)
+3/3  [salida] 'ya no quiero seguir, gracias'  (ask zone)
+3/3  [resumen] 'no, en realidad vivo en Tlalpan'  (confirm summary)
+      place: 'Tlalpan'
+      place: 'Tlalpan'
+      place: 'Tlalpan'
+3/3  [resumen] 'yes'  (confirm summary)
+
+Ejecuciones correctas: 84/114. Pruebas que pasan siempre: 28

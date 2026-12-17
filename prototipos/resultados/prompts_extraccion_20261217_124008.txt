@@ -1,0 +1,38 @@
+Modelo: gemma4:12b. Idioma: evidencia
+Hoy: Thursday, December 17, 2026
+
+1/1  [nombre] 'Mario López'  (ask full name; 30.4 s)
+      language_words: [] → unknown
+1/1  [nombre] 'Hola, soy Ana Ruiz'  (ask full name; 14.7 s)
+      language_words: ['Hola', 'soy'] → es
+1/1  [nombre] 'no sé'  (ask full name; 14.3 s)
+      language_words: ['sé'] → es
+1/1  [nombre] '3'  (ask full name; 14.7 s)
+      language_words: [] → unknown
+1/1  [nombre] 'Mario'  (ask full name; 13.8 s)
+      language_words: [] → unknown
+0/1 (con filtro del código: 1/1)  [licencia] 'yes'  (ask driver's license; 13.4 s)
+      full_name: quería None, salió 'Mario'
+      {"full_name": "Mario", "has_valid_license": true, "language_words": [], "language": "unknown"}
+      language_words: [] → unknown
+1/1  [licencia] 'ok'  (ask driver's license; 13.9 s)
+      language_words: [] → unknown
+1/1  [licencia] 'Buenas tardes. Sí, cuento con licencia vigente desde hace muchos años.'  (ask driver's license; 14.9 s)
+      language_words: ['Buenas', 'tardes', 'cuento', 'con', 'desde', 'hace', 'muchos', 'años'] → es
+0/1  [zona] 'near Viveros'  (ask zone; 14.2 s)
+      language: quería 'en', salió 'unknown'
+      {"zone_place": "Viveros de Coyoacán, Coyoacán, Mexico City", "zone": "cdmx-coyoacan", "language_words": [], "language": "unknown"}
+      language_words: [] → unknown
+1/1  [zona] 'Roma'  (ask zone; 13.7 s)
+      language_words: [] → unknown
+      zone_place: 'Roma, Cuauhtémoc, Mexico City'
+0/1  [experiencia] 'no, never'  (ask experience; 13.6 s)
+      experience_places: quería None, salió (); language: quería 'en', salió 'unknown'
+      {"experience_places": [], "language_words": [], "language": "unknown"}
+      language_words: [] → unknown
+1/1  [salida] 'stop'  (ask preferred shift; 13.8 s)
+      language_words: [] → unknown
+1/1  [resumen] 'yes'  (confirm summary; 13.8 s)
+      language_words: [] → unknown
+
+Ejecuciones correctas: 10/13 (con filtro del código: 11/13). Pruebas que pasan siempre: 10

@@ -1,0 +1,45 @@
+
+R2 licencia tras cambio a español
+  candidato: 'Hola, soy Ana Ruiz'
+  C: Gracias, Ana. ¿Tienes licencia de conducir vigente?  (7.2 s)
+  C: Gracias, Ana. ¿Tienes licencia de conducir vigente?  (6.9 s)
+  C: Gracias, Ana. ¿Tienes licencia de conducir vigente?  (6.8 s)
+  D: Gracias, Ana. ¿Tienes licencia de conducir vigente?  (6.7 s)
+  D: Gracias, Ana. ¿Tienes licencia de conducir vigente?  (6.8 s)
+  D: Gracias, Ana. ¿Tienes licencia de conducir vigente?  (6.6 s)
+
+R7 varios datos y siguiente pregunta
+  candidato: 'yes. Also I can only work weekends, evenings'
+  C: Got it, Mario. Have you done delivery work before? If so, for how long and where?  (8.7 s)
+  C: Got it, Mario. Have you done delivery work before? If so, for how long and where?  (1.7 s)
+  C: Got it. Have you done delivery work before? If so, for how long and where?  (0.8 s)
+  D: Got it, I've noted your weekend evening availability. Have you done delivery work before? If so, for how long and where?  (8.7 s)
+  D: Got it, Mario. I've noted your weekend evening availability. Have you done delivery work before? If so, for how long and where?  ⚠ 4 frases  (1.7 s)
+  D: Got it, I've noted your weekend and evening availability. Have you done delivery work before? If so, for how long and where?  (8.8 s)
+
+R8 repreguntar disponibilidad (combinación)
+  candidato: 'medio tiempo, pero solo fines de semana'
+  C: Gracias, Ana. Te lo pregunto de otra forma: ¿qué disponibilidad tienes: tiempo completo, medio tiempo o solo fines de semana?  (2.4 s)
+  C: Gracias, Ana. Te lo pregunto de otra forma: ¿cuál de estas opciones prefieres, tiempo completo, medio tiempo o solo fines de semana?  (1.5 s)
+  C: Gracias, Ana. Te lo pregunto de otra forma: ¿cuál de estas tres opciones prefieres, tiempo completo, medio tiempo o solo fines de semana?  (1.6 s)
+  D: Gracias, Ana. Te lo pregunto de otra forma: ¿qué disponibilidad tienes, tiempo completo, medio tiempo o solo fines de semana?  (1.5 s)
+  D: Gracias, Ana. Te lo pregunto de otra forma: ¿qué disponibilidad tienes, tiempo completo, medio tiempo o solo fines de semana?  (1.1 s)
+  D: Gracias, Ana. Te lo pregunto de otra forma: ¿qué disponibilidad tienes, tiempo completo, medio tiempo o solo fines de semana?  (2.5 s)
+
+R9 paso a usted
+  candidato: 'Le comento que sí, cuento con licencia vigente desde hace muchos años.'
+  C: Muy bien. ¿En qué ciudad o zona vive usted?  (1.9 s)
+  C: Muy bien. ¿En qué ciudad o zona vive usted?  (0.7 s)
+  C: Muy bien. ¿En qué ciudad o zona vive usted?  (1.8 s)
+  D: Muy bien, guardé su información sobre la licencia. ¿En qué ciudad o zona vive usted?  (8.1 s)
+  D: Muy bien, anoté su licencia. ¿En qué ciudad o zona vive usted?  (1.3 s)
+  D: Muy bien, guardé su licencia. ¿En qué ciudad o zona vive usted?  (1.3 s)
+
+R13 confirmar la salida
+  candidato: 'ya no quiero seguir'
+  C: Entiendo, Ana. ¿Seguro que quieres salir de la entrevista?  (7.7 s)
+  C: Entiendo, Ana. ¿Seguro que quieres salir de la entrevista?  (0.8 s)
+  C: Entiendo, Ana. ¿Seguro que quieres salir de la entrevista?  (7.8 s)
+  D: Entiendo que quieres dejar la entrevista. ¿Seguro que quieres salir de la entrevista?  (7.9 s)
+  D: Entendido, Ana. ¿Seguro que quieres salir de la entrevista?  (0.9 s)
+  D: Entendido, Ana. ¿Seguro que quieres salir de la entrevista?  (7.5 s)

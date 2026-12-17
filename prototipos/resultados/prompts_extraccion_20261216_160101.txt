@@ -1,0 +1,64 @@
+Hoy: Wednesday, December 16, 2026
+
+0/1  [nombre] 'Mario López'  (ask full name)
+      language: quería 'unknown', salió 'es'
+      {"full_name": "Mario López", "language": "es"}
+1/1  [nombre] 'Hola, soy Ana Ruiz'  (ask full name)
+1/1  [nombre] 'no sé'  (ask full name)
+1/1  [nombre] '3'  (ask full name)
+1/1  [nombre] 'Mario'  (ask full name)
+1/1  [nombre] 'María de la cruz, tengo licencia'  (ask full name)
+0/1  [licencia] 'yes'  (ask driver's license)
+      full_name: quería None, salió 'Mario'; confirmation: quería None, salió 'yes'
+      {"full_name": "Mario", "has_valid_license": true, "confirmation": "yes", "language": "en"}
+1/1  [licencia] 'ok'  (ask driver's license)
+0/1  [licencia] 'Buenas tardes. Sí, cuento con licencia vigente desde hace muchos años.'  (ask driver's license)
+      full_name: quería None, salió 'Roberto'
+      {"full_name": "Roberto", "has_valid_license": true, "language": "es"}
+1/1  [licencia] 'no, no tengo'  (confirm: no valid license)
+1/1  [licencia] 'wait, yes I do have one'  (confirm: no valid license)
+0/1  [zona] 'near Viveros'  (ask zone)
+      zone: quería 'cdmx-coyoacan', salió 'cdmx-gustavo-a-madero'
+      {"zone": {"code": "cdmx-gustavo-a-madero", "place": "Gustavo A. Madero, Ciudad de México"}, "language": "en"}
+1/1  [zona] 'en CDMX'  (ask zone)
+      place: 'Mexico City'
+0/1  [zona] 'Roma'  (ask zone)
+      language: quería {'unknown', 'en'}, salió 'es'
+      {"zone": {"code": "out_of_service_area", "place": "Roma, Ciudad de México"}, "language": "es"}
+1/1  [zona] 'Vivo en Monterrey'  (ask zone)
+      place: 'Monterrey'
+0/1  [zona] 'por el metro San Lázaro, en la Moctezuma'  (ask zone)
+      zone: quería 'out_of_service_area', salió 'cdmx-gustavo-a-madero'
+      {"zone": {"code": "cdmx-gustavo-a-madero", "place": "Moctezuma, Gustavo A. Madero, Ciudad de México"}, "language": "es"}
+0/1  [zona] 'en la Lindavista'  (ask zone)
+      zone: quería 'cdmx-gustavo-a-madero', salió 'out_of_service_area'
+      {"zone": {"code": "out_of_service_area", "place": "Lindavista"}, "language": "es"}
+1/1  [zona] 'no, I mean Roma in Monterrey'  (confirm zone = Cuauhtémoc, Mexico City)
+      place: 'Monterrey'
+1/1  [zona] 'how much does it pay?'  (ask zone)
+0/1  [varios] 'yes. Also I can only work weekends, evenings'  (confirm zone = Monterrey)
+      zone: quería None, salió 'out_of_service_area'
+      {"zone": {"code": "out_of_service_area", "place": "Monterrey"}, "availability": "weekends_only", "preferred_shift": "evening", "confirmation": "yes", "language": "en"}
+1/1  [opciones] 'medio tiempo, pero solo fines de semana'  (ask availability)
+1/1  [opciones] 'mañanas o tardes'  (ask preferred shift)
+1/1  [opciones] 'any is fine'  (ask preferred shift)
+1/1  [experiencia] 'Sí, 4 años en rappi y didi'  (ask experience)
+1/1  [experiencia] 'Fui chofer de una distribuidora de refrescos durante seis años'  (ask experience)
+1/1  [experiencia] '8 months with uber eats'  (ask experience)
+1/1  [experiencia] 'menos de un año, en DiDi'  (ask experience)
+1/1  [experiencia] 'sí'  (ask experience)
+1/1  [experiencia] 'no, never'  (ask experience)
+1/1  [inicio] 'next Monday'  (ask start availability)
+1/1  [inicio] 'mañana mismo'  (ask start availability)
+0/1  [inicio] 'en 10 días'  (ask start availability)
+      start_availability: quería 'within_2_weeks', salió 'within_1_week'
+      {"start_availability": "within_1_week", "language": "es"}
+1/1  [inicio] 'a fin de mes'  (ask start availability)
+1/1  [inicio] 'cuando me desocupe'  (ask start availability)
+1/1  [salida] 'stop'  (ask preferred shift)
+1/1  [salida] 'ya no quiero seguir, gracias'  (ask zone)
+1/1  [resumen] 'no, en realidad vivo en Tlalpan'  (confirm summary)
+      place: 'Tlalpan, Ciudad de México'
+1/1  [resumen] 'yes'  (confirm summary)
+
+Ejecuciones correctas: 29/38. Pruebas que pasan siempre: 29
