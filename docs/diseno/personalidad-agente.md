@@ -13,7 +13,7 @@ Fuentes: [Google — Conversation Design](../teoria/google-conversation-design.m
 - **Empresa:** Grupo Sazón, cadena de restaurantes en México.
 - **Vacante:** repartidor (Delivery Driver). Siempre la misma.
 - **Canal:** chat web. El candidato llega desde la página de la vacante, casi siempre desde el celular.
-- **Idiomas:** inglés y español (el saludo es en inglés; si el candidato escribe en español, Sazi sigue en español).
+- **Idiomas:** inglés y español (el saludo es en inglés; Sazi sigue el idioma del último mensaje del candidato en el que el idioma esté claro).
 
 ### Perfiles de candidato
 
