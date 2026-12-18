@@ -48,10 +48,16 @@ Un dato que se responde eligiendo exactamente una de unas opciones fijas: dispon
 
 **Caso de desarrollo**:
 Una situación de prueba escrita a mano: qué responde el candidato en cada paso y cómo debe terminar la entrevista.
-_Avoid_: test, escenario
+_Avoid_: test, escenario, guion
 
 **Caso individual**:
 Un caso de desarrollo que pone a prueba una sola situación, partiendo del recorrido sin problemas.
 
 **Caso combinado**:
 Un caso de desarrollo que junta varias situaciones, cada una de las cuales ya tiene su caso individual.
+
+**Transcripción**:
+El registro de una conversación ya hecha, sea de un caso o del chat: cada turno con el paso, los mensajes y lo que se extrajo, y qué modelos se usaron.
+
+**Tanda**:
+Una ejecución de varios casos de desarrollo, cada uno varias veces, que termina en un informe de aciertos.
