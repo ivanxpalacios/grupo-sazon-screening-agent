@@ -17,8 +17,10 @@ flowchart TD
     LICCONF -- "Corrects to Yes" --> ZONE
     LICCONF -- "Confirms No" --> ENDKO(["Polite close: license required<br/>NOTHING SAVED"])
 
-    ZONE["4 · City / zone"] --> ZINT["Interpret zone"]
-    ZINT --> ZCONF{"Confirm interpreted zone?"}
+    ZONE["4 · Colonia and city"] --> ZINT{"Look up zone<br/>in postal catalog"}
+    ZINT -- "Not found / several alcaldías" --> ZCP["Ask postal code<br/>(or alcaldía)"]
+    ZCP --> ZINT
+    ZINT -- "One alcaldía / out of service area" --> ZCONF{"Confirm zone?"}
     ZCONF -- No --> ZONE
     ZCONF -- Yes --> AVAIL
 
@@ -41,7 +43,11 @@ flowchart TD
 
 - **1 · Saludo:** presenta al agente, agradece el interés en la vacante (por su nombre), explica que hará unas preguntas para crear la solicitud y dice cuántos minutos dura. El texto exacto está en [personalidad-agente.md](personalidad-agente.md#6-mensajes-fijos). Pasa directamente a pedir el nombre.
 - **3 · Licencia de conducir:** es la **única pregunta eliminatoria**. Antes de cerrar por un "No", el agente lo confirma, porque esa salida no tiene vuelta atrás.
-- **4 · Ciudad o zona:** el candidato responde con texto libre y el agente lo interpreta como una zona de servicio de la lista de la vacante, o como fuera de la zona de servicio si no coincide con ninguna (la lista está en [campos-solicitud.md](campos-solicitud.md#lista-de-zonas-versión-1)). Si el candidato solo dice la ciudad ("CDMX"), el agente pregunta la alcaldía o la colonia; si dice una ciudad fuera de la lista, queda como fuera de la zona de servicio sin preguntar más. Después confirma con el candidato el lugar que entendió, también cuando queda fuera de la zona de servicio. Estar fuera de las zonas de servicio **no** cambia la conversación: la entrevista sigue igual.
+- **4 · Colonia y ciudad:** el agente pregunta en qué colonia y ciudad vive el candidato. La alcaldía no la deduce el modelo: se busca en el catálogo de códigos postales de Correos de México, que da la alcaldía de cada colonia y de cada código postal. El resultado es una zona de servicio de la lista de la vacante, o fuera de la zona de servicio si no coincide con ninguna (la lista y las reglas de búsqueda están en [campos-solicitud.md](campos-solicitud.md#zona)).
+  - Si el candidato solo dice la ciudad ("CDMX"), el agente pregunta la colonia.
+  - Si la colonia no está en el catálogo (un punto de referencia como "near Viveros", un error de escritura) o su nombre existe en varias alcaldías, el agente pide el código postal y, si el candidato no se lo sabe, la alcaldía. No hay límite de intentos.
+  - Si dice una ciudad o un municipio fuera de la Ciudad de México, queda como fuera de la zona de servicio sin preguntar más.
+  - Después confirma con el candidato el lugar que encontró, también cuando queda fuera de la zona de servicio. Estar fuera de las zonas de servicio **no** cambia la conversación: la entrevista sigue igual.
 - **5 y 6 · Disponibilidad y turno:** el agente dice las opciones dentro de la pregunta. Se elige una sola; una respuesta distinta o una combinación no es válida, así que el agente aclara las opciones y pide elegir. En el turno, quien prefiera varios elige "flexible".
 - **7 · Experiencia previa:** cuenta cualquier trabajo de reparto o de chofer, con o sin aplicación. La pregunta habla solo de reparto (delivery), pero si el candidato menciona trabajo de chofer, también cuenta. El agente pregunta en un solo mensaje si tiene experiencia de reparto, cuántos años y dónde; si el candidato dice que sí sin todos los detalles, pregunta solo lo que falte.
 - **8 · Cuándo puede empezar:** el agente dice las opciones dentro de la pregunta. Si el candidato responde con algo que corresponde claramente a una opción ("next Monday" → en una semana o menos), el agente la asigna sin confirmarla; si la respuesta es ambigua ("cuando me desocupe") o su plazo depende del día de hoy ("a fin de mes"), aclara las opciones y pide elegir. Los plazos de cada opción están en [campos-solicitud.md](campos-solicitud.md#cuándo-puede-empezar).
@@ -65,15 +71,17 @@ flowchart TD
 
 Escritos con la voz de Sazi, definida en [personalidad-agente.md](personalidad-agente.md).
 
-**A. Recorrido sin problemas, con una zona interpretada**
+**A. Recorrido sin problemas, con la zona por código postal**
 
 > **Sazi:** Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
 > **Candidate:** Mario López
 > **Sazi:** Thanks, Mario. Do you have a valid driver's license?
 > **Candidate:** yes
-> **Sazi:** Got it. Which city or area do you live in?
+> **Sazi:** Got it. Which neighborhood (colonia) and city do you live in?
 > **Candidate:** near Viveros
-> **Sazi:** Just to confirm: that's Coyoacán, Mexico City?
+> **Sazi:** Thanks. What's your postal code? If you don't know it, which alcaldía do you live in?
+> **Candidate:** 04100
+> **Sazi:** Just to confirm: Del Carmen, Coyoacán?
 > **Candidate:** yes
 > … *(availability, schedule, experience)* …
 > **Sazi:** When could you start: immediately, within a week, within two weeks, within a month, or more than a month?
@@ -94,9 +102,9 @@ Escritos con la voz de Sazi, definida en [personalidad-agente.md](personalidad-a
 
 **C. Pregunta ajena a la entrevista, zona mal interpretada y varios datos de una vez**
 
-> **Sazi:** Which city or area do you live in?
+> **Sazi:** Which neighborhood (colonia) and city do you live in?
 > **Candidate:** how much does it pay?
-> **Sazi:** I don't have that information right now, but the recruiter will be able to answer that later. Going back to the previous question: which city or area do you live in?
+> **Sazi:** I don't have that information right now, but the recruiter will be able to answer that later. Going back to the previous question: which neighborhood (colonia) and city do you live in?
 > **Candidate:** Roma
 > **Sazi:** Just to confirm: Cuauhtémoc, Mexico City?
 > **Candidate:** no, I mean Roma in Monterrey

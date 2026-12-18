@@ -60,17 +60,24 @@ Sí o no. Un "No" confirmado cierra la conversación sin guardar nada, así que 
 
 `zone` y `zone_raw`
 
-Es el único dato que el agente interpreta: el candidato responde con texto libre y Sazi lo convierte en una zona de la lista o en `out_of_service_area` (fuera de la zona de servicio).
+Es el único dato que se interpreta: el candidato responde con texto libre y se convierte en una zona de la lista o en `out_of_service_area` (fuera de la zona de servicio). El modelo no deduce la alcaldía: solo copia el lugar tal como lo escribió el candidato (colonia, código postal o alcaldía) y dice si es una ciudad o un municipio fuera de la Ciudad de México. La alcaldía la busca el código en el catálogo de códigos postales de Correos de México (ver [Catálogo de códigos postales](#catálogo-de-códigos-postales)).
 
 - **`zone`:** identificador de la zona de la lista, o `out_of_service_area` si el lugar no está en ella.
 - **`zone_raw`:** el texto del mensaje del que salió la zona confirmada. Cada corrección lo sustituye, también la que se hace en el resumen.
 
 Reglas:
 
-- **Colonia, calle o punto de referencia** ("near Viveros"): Sazi lo convierte en su alcaldía.
-- **Solo la ciudad** ("CDMX"): no basta para elegir una zona; Sazi pregunta en qué alcaldía o colonia.
-- **Lugar fuera de la lista** (otra alcaldía u otra ciudad): `out_of_service_area`, sin preguntar más detalle.
-- **Confirmación:** Sazi confirma siempre el lugar que entendió ("Just to confirm: Coyoacán, Mexico City?"), también cuando queda como `out_of_service_area`. Nunca dice que el lugar está fuera de la zona de servicio: la entrevista sigue igual.
+- **Colonia:** se busca por palabras completas, sin distinguir mayúsculas ni acentos y sin artículos ni abreviaturas ("la", "col."). Coinciden las colonias cuyo nombre oficial empieza con lo que escribió el candidato: "Roma" coincide con Roma Norte y Roma Sur. No se toleran errores de escritura.
+  - Todas las coincidencias en una sola alcaldía: esa es la zona ("Roma" → Cuauhtémoc).
+  - Coincidencias en varias alcaldías ("San Miguel" existe en 5): Sazi pide el código postal.
+- **Código postal** (5 cifras): da siempre una sola alcaldía.
+  - Fuera del rango 01000–16999 (la Ciudad de México): `out_of_service_area`.
+  - Dentro del rango pero inexistente en el catálogo: Sazi vuelve a preguntar.
+- **Alcaldía:** se reconocen los nombres de las 16 alcaldías de la Ciudad de México.
+- **Lugar que no está en el catálogo** (un punto de referencia como "near Viveros", un error de escritura, "por el metro"): Sazi pide el código postal y, si el candidato no se lo sabe, la alcaldía ("What's your postal code? If you don't know it, which alcaldía do you live in?").
+- **Solo la ciudad** ("CDMX"): no basta para elegir una zona; Sazi pregunta en qué colonia.
+- **Lugar fuera de la lista** (otra alcaldía de la Ciudad de México, o una ciudad o un municipio fuera de ella, como "Monterrey" o "Ecatepec"): `out_of_service_area`, sin preguntar más detalle.
+- **Confirmación:** Sazi confirma siempre el lugar que encontró, también cuando queda como `out_of_service_area`: la colonia y la alcaldía si es una sola colonia ("Just to confirm: Del Carmen, Coyoacán?"), o solo la alcaldía si el nombre o el código postal abarcan varias ("Just to confirm: Cuauhtémoc, Mexico City?"). Nunca dice que el lugar está fuera de la zona de servicio: la entrevista sigue igual.
 - **Corrección en el resumen:** Sazi actualiza la zona y vuelve a mostrar el resumen, que sirve de confirmación.
 
 ### Lista de zonas (versión 1)
@@ -84,6 +91,14 @@ Las 5 alcaldías de la Ciudad de México con más habitantes (censo INEGI 2020).
 | `cdmx-alvaro-obregon` | Álvaro Obregón |
 | `cdmx-tlalpan` | Tlalpan |
 | `cdmx-coyoacan` | Coyoacán |
+
+### Catálogo de códigos postales
+
+El Catálogo Nacional de Códigos Postales de Correos de México da, para cada código postal, sus colonias y su alcaldía. Basta con la parte de la Ciudad de México: unos 1 100 códigos postales y 1 500 colonias, y cada código postal pertenece a una sola alcaldía.
+
+- **Copia local:** se usa un extracto (código postal, colonia, alcaldía) guardado en el repo pero ignorado por git, porque el aviso del archivo prohíbe distribuirlo a terceros.
+- **Descarga:** un script crea o actualiza la copia a partir del archivo oficial. El agente nunca descarga nada mientras funciona, así que si el archivo oficial cambia de lugar solo se rompe el script.
+- **Sin copia local:** el agente no arranca y explica cómo obtener el catálogo (con el script o descargándolo a mano).
 
 ## Disponibilidad
 
@@ -149,7 +164,7 @@ Los plazos se cuentan en días naturales desde el día en que se crea la solicit
   "full_name": "Mario López",
   "has_valid_license": true,
   "zone": "cdmx-coyoacan",
-  "zone_raw": "near Viveros",
+  "zone_raw": "04100",
   "availability": "full_time",
   "preferred_shift": "evening",
   "has_delivery_experience": true,

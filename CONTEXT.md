@@ -34,7 +34,7 @@ El registro con los datos del candidato que se crea solo cuando confirma el resu
 _Avoid_: aplicación, perfil
 
 **Zona**:
-La alcaldía de la lista de la vacante en la que vive el candidato, interpretada a partir de lo que escribió.
+La alcaldía de la lista de la vacante en la que vive el candidato, buscada en el catálogo de códigos postales a partir de la colonia, el código postal o la alcaldía que escribió.
 _Avoid_: ubicación, dirección
 
 **Fuera de la zona de servicio**:
