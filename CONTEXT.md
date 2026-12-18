@@ -42,7 +42,11 @@ Zona de un candidato que vive en un lugar que no está en la lista de la vacante
 _Avoid_: otra, other
 
 **Opción cerrada**:
-Un dato que se responde eligiendo exactamente una de unas opciones fijas: disponibilidad, turno y cuándo puede empezar.
+Un dato que se responde eligiendo exactamente una de unas opciones fijas: disponibilidad y turno.
+
+**Fecha de inicio**:
+El día a partir del cual el candidato puede empezar a trabajar. Se guarda como una fecha concreta, calculada desde el día de la solicitud; "de inmediato" es ese mismo día.
+_Avoid_: plazo, disponibilidad para empezar (disponibilidad es otro dato)
 
 ### Evaluación
 

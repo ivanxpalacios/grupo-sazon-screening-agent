@@ -30,7 +30,7 @@ flowchart TD
     EXP -- "No / Yes, complete" --> START_DATE
     EXPD --> START_DATE
 
-    START_DATE["8 · Start availability (pick one)<br/>immediately / within 1 week / within 2 weeks /<br/>within 1 month / more than 1 month"] --> SUMMARY
+    START_DATE["8 · Start date (open question)<br/>code computes the date · implicit confirmation"] --> SUMMARY
 
     SUMMARY{"9 · Summary: all correct?"}
     SUMMARY -- "Corrects a field" --> FIX["Update field<br/>(license → No ⇒ go to license confirm)"]
@@ -50,8 +50,8 @@ flowchart TD
   - Después confirma con el candidato el lugar que encontró, también cuando queda fuera de la zona de servicio. Estar fuera de las zonas de servicio **no** cambia la conversación: la entrevista sigue igual.
 - **5 y 6 · Disponibilidad y turno:** el agente dice las opciones dentro de la pregunta. Se elige una sola; una respuesta distinta o una combinación no es válida, así que el agente aclara las opciones y pide elegir. En el turno, quien prefiera varios elige "flexible".
 - **7 · Experiencia previa:** cuenta cualquier trabajo de reparto o de chofer, con o sin aplicación. La pregunta habla solo de reparto (delivery), pero si el candidato menciona trabajo de chofer, también cuenta. El agente pregunta en un solo mensaje si tiene experiencia de reparto, cuántos años y dónde; si el candidato dice que sí sin todos los detalles, pregunta solo lo que falte.
-- **8 · Cuándo puede empezar:** el agente dice las opciones dentro de la pregunta. Si el candidato responde con algo que corresponde claramente a una opción ("next Monday" → en una semana o menos), el agente la asigna sin confirmarla; si la respuesta es ambigua ("cuando me desocupe") o su plazo depende del día de hoy ("a fin de mes"), aclara las opciones y pide elegir. Los plazos de cada opción están en [campos-solicitud.md](campos-solicitud.md#cuándo-puede-empezar).
-- **Qué se confirma:** solo la zona, porque es la única respuesta que el agente **interpreta**. Las demás se aceptan sin preguntar, y el resumen final (etapa 9) hace de red de seguridad.
+- **8 · Cuándo puede empezar:** pregunta abierta, sin opciones. El código calcula una fecha concreta a partir de la respuesta ("next Monday", "a fin de mes", "en enero") y Sazi la repite al pasar al resumen (confirmación implícita), sin esperar un sí. Si la respuesta no tiene forma de fecha ("cuando me desocupe"), es un día ya pasado o está a más de un año, repregunta. Las reglas del cálculo están en [campos-solicitud.md](campos-solicitud.md#cuándo-puede-empezar).
+- **Qué se confirma:** la zona se confirma con una pregunta, porque el agente la **interpreta** y un error cambia la zona de servicio. La fecha de inicio también se interpreta, pero se confirma de forma implícita: Sazi la repite y sigue. Las demás respuestas se aceptan sin preguntar, y el resumen final (etapa 9) hace de red de seguridad.
 - **10 · Crear solicitud:** es la **única salida que guarda datos**. Solo se guarda lo que dijo el candidato. Las etiquetas y el ranking no se calculan en la conversación.
 - **Cierre:** todos los candidatos que llegan al final reciben el mismo mensaje. El candidato nunca ve ninguna evaluación.
 
@@ -84,9 +84,9 @@ Escritos con la voz de Sazi, definida en [personalidad-agente.md](personalidad-a
 > **Sazi:** Just to confirm: Del Carmen, Coyoacán?
 > **Candidate:** yes
 > … *(availability, schedule, experience)* …
-> **Sazi:** When could you start: immediately, within a week, within two weeks, within a month, or more than a month?
+> **Sazi:** From what day could you start?
 > **Candidate:** next Monday
-> **Sazi:** Got it, within a week. Here's your summary: … Is everything correct?
+> **Sazi:** Got it, from Monday, December 21. Here's your summary: … Is everything correct?
 > **Candidate:** yes
 > **Sazi:** Thanks, Mario! Your application has been sent. A recruiter from Grupo Sazón will contact you.
 

@@ -9,7 +9,7 @@ El orden de las preguntas y sus ramas están en [flujo-conversacion.md](flujo-co
 - **Valores en inglés:** las opciones cerradas se guardan como códigos fijos en inglés, en minúsculas y con guion bajo (`full_time`), sea cual sea el idioma de la conversación.
 - **Todo es obligatorio:** la solicitud no tiene campos vacíos. Las únicas excepciones son los detalles de experiencia cuando el candidato no tiene experiencia, que quedan en `null`.
 - **"No sé" no es una respuesta válida:** Sazi vuelve a preguntar, reformulando, sin límite de intentos. Si el candidato no quiere responder, puede salir con "stop".
-- **Preguntas de opción cerrada** (disponibilidad, turno y cuándo puede empezar): Sazi dice las opciones dentro de la pregunta, en una sola frase. Una respuesta que no sea una de las opciones, o una combinación de varias, no es válida: Sazi aclara las opciones y pide elegir una. La única excepción es la asignación directa de [cuándo puede empezar](#cuándo-puede-empezar).
+- **Preguntas de opción cerrada** (disponibilidad y turno): Sazi dice las opciones dentro de la pregunta, en una sola frase. Una respuesta que no sea una de las opciones, o una combinación de varias, no es válida: Sazi aclara las opciones y pide elegir una.
 - **Correcciones:** el valor nuevo sustituye al anterior; no se guarda historial.
 
 ## Resumen
@@ -29,13 +29,13 @@ El orden de las preguntas y sus ramas están en [flujo-conversacion.md](flujo-co
 | `has_delivery_experience` | sí/no | | candidato |
 | `experience_years` | número o `null` | mayor que 0, un decimal como máximo | candidato |
 | `experience_places` | lista de textos o `null` | al menos uno | candidato |
-| `start_availability` | código | `immediately` / `within_1_week` / `within_2_weeks` / `within_1_month` / `more_than_1_month` | candidato |
+| `start_date` | fecha | ISO 8601 sin hora (`2026-12-21`), de hoy a 365 días | agente (calculado) |
 
 ## Datos que pone el sistema
 
 - **`application_id`:** identificador único de la solicitud.
 - **`vacancy_id`:** la vacante desde la que el candidato pulsó **Apply now**.
-- **`created_at`:** momento en que se crea la solicitud. Es la referencia para interpretar `start_availability`.
+- **`created_at`:** momento en que se crea la solicitud.
 - **`language`:** idioma en el que terminó la conversación.
 
 No se guarda la transcripción de la conversación ni el trato (tú o usted).
@@ -60,7 +60,7 @@ Sí o no. Un "No" confirmado cierra la conversación sin guardar nada, así que 
 
 `zone` y `zone_raw`
 
-Es el único dato que se interpreta: el candidato responde con texto libre y se convierte en una zona de la lista o en `out_of_service_area` (fuera de la zona de servicio). El modelo no deduce la alcaldía: solo copia el lugar tal como lo escribió el candidato (colonia, código postal o alcaldía) y dice si es una ciudad o un municipio fuera de la Ciudad de México. La alcaldía la busca el código en el catálogo de códigos postales de Correos de México (ver [Catálogo de códigos postales](#catálogo-de-códigos-postales)).
+Es uno de los dos datos que se interpretan (el otro es [cuándo puede empezar](#cuándo-puede-empezar)), y el único que se confirma con una pregunta: el candidato responde con texto libre y se convierte en una zona de la lista o en `out_of_service_area` (fuera de la zona de servicio). El modelo no deduce la alcaldía: solo copia el lugar tal como lo escribió el candidato (colonia, código postal o alcaldía) y dice si es una ciudad o un municipio fuera de la Ciudad de México. La alcaldía la busca el código en el catálogo de códigos postales de Correos de México (ver [Catálogo de códigos postales](#catálogo-de-códigos-postales)).
 
 - **`zone`:** identificador de la zona de la lista, o `out_of_service_area` si el lugar no está en ella.
 - **`zone_raw`:** el texto del mensaje del que salió la zona confirmada. Cada corrección lo sustituye, también la que se hace en el resumen.
@@ -137,21 +137,30 @@ Se elige uno solo. Si el candidato menciona varios turnos, Sazi le pide elegir u
 
 ## Cuándo puede empezar
 
-`start_availability`
+`start_date`
 
-Los plazos se cuentan en días naturales desde el día en que se crea la solicitud (`created_at`). "Un mes" son siempre 30 días.
+La fecha de inicio: el día a partir del cual el candidato puede empezar. Se guarda como una fecha concreta, sin hora.
 
-| Código | Inglés | Español | Días desde hoy |
-|---|---|---|---|
-| `immediately` | Immediately | De inmediato | 0 o 1 (hoy o mañana) |
-| `within_1_week` | Within a week | En una semana o menos | 2 a 7 |
-| `within_2_weeks` | Within two weeks | En dos semanas o menos | 8 a 14 |
-| `within_1_month` | Within a month | En un mes o menos | 15 a 30 |
-| `more_than_1_month` | More than a month | En más de un mes | 31 o más |
+- **Pregunta abierta, sin opciones:** "¿Desde qué día podrías empezar?". Al repreguntar, Sazi reformula; desde el segundo intento da como máximo tres ejemplos ("por ejemplo: de inmediato, el próximo lunes o el 4 de enero").
+- **Quién la calcula:** el modelo solo copia la forma de la frase (tabla de abajo); el código calcula la fecha. El modelo no recibe la fecha de hoy.
+- **Día de referencia ("hoy"):** el día en que el candidato da la respuesta, en hora de Ciudad de México. La fecha no se recalcula al crear la solicitud, aunque la conversación cruce la medianoche: se guarda la que Sazi confirmó.
+- **Confirmación implícita:** el código escribe la fecha en el reconocimiento ("Perfecto, a partir del lunes 21 de diciembre") y Sazi sigue sin esperar un sí. Si está mal, el candidato la corrige en el resumen.
 
-- **Respuesta que corresponde a la misma opción sea cual sea el día de hoy** ("mañana", "en 10 días", "en tres semanas"): Sazi asigna esa opción sin confirmarla. El resumen sirve de red de seguridad.
-- **Respuesta cuyo plazo depende del día de hoy** ("next Monday", "a fin de mes", "el 20 de enero", "en enero"): Sazi no la asigna; aclara las opciones y pide elegir una.
-- **Respuesta ambigua** ("cuando me desocupe"): Sazi aclara las opciones y pide elegir una.
+| Forma de la frase | Ejemplos | Fecha que pone el código |
+|---|---|---|
+| De inmediato | "ya", "hoy", "right away" | hoy |
+| Mañana | "mañana", "tomorrow" | hoy + 1 día |
+| Cantidad y unidad | "en 10 días", "en dos semanas", "en un mes", "un par de semanas" | hoy + esa cantidad; una semana son 7 días y un mes, 30 |
+| Día de la semana | "el lunes", "este lunes", "next Monday" | el próximo lunes después de hoy; si hoy es lunes, el de la semana que viene |
+| Día y mes | "el 4 de enero" | ese día, en el año en curso |
+| Fin de mes | "a fin de mes" | el último día del mes en curso |
+| Solo el mes | "en enero" | el día 1 de ese mes (el próximo enero) |
+| Ninguna | "cuando me desocupe", "después de las fiestas" | no hay fecha: Sazi repregunta |
+
+- **Expresiones mexicanas:** "de hoy en ocho" es una semana (7 días) y "en quince días" son dos semanas (14 días).
+- **Día y mes ya pasado** ("el 10 de diciembre" cuando hoy es 18 de diciembre): no se pasa al año siguiente; Sazi repregunta.
+- **Más de 365 días después de hoy:** no es válida; Sazi repregunta.
+- **Cómo la escribe Sazi:** en el idioma de la conversación, con día de la semana, día y mes, y el año solo si no es el año en curso ("el lunes 4 de enero de 2027" / "Monday, January 4, 2027"). Si es hoy: "a partir de hoy, viernes 18 de diciembre".
 
 ## Ejemplo
 
@@ -170,6 +179,6 @@ Los plazos se cuentan en días naturales desde el día en que se crea la solicit
   "has_delivery_experience": true,
   "experience_years": 4,
   "experience_places": ["Rappi", "DiDi Food"],
-  "start_availability": "within_1_week"
+  "start_date": "2026-12-21"
 }
 ```
