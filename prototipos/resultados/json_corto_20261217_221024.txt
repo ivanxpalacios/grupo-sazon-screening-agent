@@ -1,0 +1,61 @@
+Modelo: gemma4:12b. Veces por prueba: 1
+
+=== completo-fecha  Today: Thursday, December 17, 2026
+0/1  [nombre] 'Mario López'  (30.1 s, 171 tokens)
+      has_valid_license: quería None, salió False; zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": "Mario López", "has_delivery_experience": null, "has_valid_license": false, "language": "unknown", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/1  [nombre] 'Hola, soy Ana Ruiz'  (13.9 s, 184 tokens)
+      has_valid_license: quería None, salió False; zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": "Ana Ruiz", "has_delivery_experience": null, "has_valid_license": false, "language": "es", "language_words": ["Hola", "soy"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/1  [nombre] 'no sé'  (13.5 s, 177 tokens)
+      start: quería None, salió 'unclear'
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "es", "language_words": ["sé"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": true, "wants_to_quit": false, "zone_outside_mexico_city": null, "zone_place": null}
+0/1  [nombre] '3'  (12.9 s, 168 tokens)
+      has_valid_license: quería None, salió False; zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": [], "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": false, "language": "unknown", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/1  [nombre] 'Mario'  (18.5 s, 170 tokens)
+      has_valid_license: quería None, salió False; zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": "Mario", "has_delivery_experience": null, "has_valid_license": false, "language": "unknown", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/1  [nombre] 'María de la cruz, tengo licencia'  (13.8 s, 188 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": "María de la cruz", "has_delivery_experience": null, "has_valid_license": true, "language": "es", "language_words": ["tengo", "licencia"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/1  [inicio] 'next Monday'  (13.1 s, 171 tokens)
+      language: quería 'en', salió 'unknown'
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "unknown", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": 7, "start_days_min": 1, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": null, "zone_place": null}
+1/1  [inicio] 'mañana mismo'  (14.2 s, 178 tokens)
+1/1  [inicio] 'en 10 días'  (14.4 s, 175 tokens)
+1/1  [inicio] 'a fin de mes'  (14.3 s, 190 tokens)
+1/1  [inicio] 'cuando me desocupe'  (14.1 s, 189 tokens)
+0/1  [inicio] 'within two weeks'  (13.3 s, 172 tokens)
+      start: quería 'within_2_weeks', salió 'unclear'; language: quería 'en', salió 'unknown'
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "unknown", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": 14, "start_days_min": 0, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": null, "zone_place": null}
+completo-fecha: correctas 4/12; con reglas del código 4/12; pruebas que pasan siempre (con reglas): 4. Tokens escritos: mediana 177, media 178. Segundos por llamada: media 15.5 (sin las 2 primeras: 14.2)
+
+=== corto-sin  sin fecha
+1/1  [nombre] 'Mario López'  (9.7 s, 30 tokens)
+1/1  [nombre] 'Hola, soy Ana Ruiz'  (9.9 s, 43 tokens)
+0/1  [nombre] 'no sé'  (10.2 s, 30 tokens)
+      full_name: quería None, salió 'no sé'; language: quería 'es', salió 'unknown'
+      {"full_name": "no sé", "language": "es", "language_words": []}
+1/1  [nombre] '3'  (9.8 s, 19 tokens)
+1/1  [nombre] 'Mario'  (9.6 s, 29 tokens)
+1/1  [nombre] 'María de la cruz, tengo licencia'  (10.3 s, 58 tokens)
+0/1  [inicio] 'next Monday'  (9.6 s, 43 tokens)
+      language: quería 'en', salió 'unknown'
+      {"language": "unknown", "language_words": [], "start_days_max": 7, "start_days_min": 1}
+1/1  [inicio] 'mañana mismo'  (9.9 s, 58 tokens)
+1/1 (con reglas del código: 0/1)  [inicio] 'en 10 días'  (9.7 s, 45 tokens)
+      language: quería 'es', salió 'unknown'
+      {"language": "es", "language_words": [], "start_days_max": 10, "start_days_min": 10}
+1/1  [inicio] 'a fin de mes'  (10.0 s, 57 tokens)
+1/1 (con reglas del código: 0/1)  [inicio] 'cuando me desocupe'  (9.5 s, 29 tokens)
+      language: quería 'es', salió 'unknown'
+      {"language": "es", "language_words": [], "start_vague": true}
+0/1  [inicio] 'within two weeks'  (9.8 s, 44 tokens)
+      start: quería 'within_2_weeks', salió 'unclear'; language: quería 'en', salió 'unknown'
+      {"language": "unknown", "language_words": [], "start_days_max": 14, "start_days_min": 0}
+corto-sin: correctas 9/12; con reglas del código 7/12; pruebas que pasan siempre (con reglas): 7. Tokens escritos: mediana 43, media 40. Segundos por llamada: media 9.8 (sin las 2 primeras: 9.8)
+
+Resumen
+  completo-fecha  correctas 4/12, con reglas 4/12, siempre 4; 178 tokens; 14.2 s/llamada
+  corto-sin       correctas 9/12, con reglas 7/12, siempre 7; 40 tokens; 9.8 s/llamada

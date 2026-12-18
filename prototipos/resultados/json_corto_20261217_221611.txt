@@ -1,0 +1,331 @@
+Modelo: gemma4:12b. Veces por prueba: 3
+
+=== completo-fecha  Today: Thursday, December 17, 2026
+3/3  [nombre] 'Mario López'  (13.4 s, 171 tokens)
+3/3  [nombre] 'Hola, soy Ana Ruiz'  (13.8 s, 184 tokens)
+0/3  [nombre] 'no sé'  (13.1 s, 177 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "es", "language_words": ["sé"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/3  [nombre] '3'  (13.4 s, 169 tokens)
+      has_valid_license: quería None, salió False; zone_outside_mexico_city: quería None, salió False; has_delivery_experience: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": false, "has_valid_license": false, "language": "unknown", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+3/3  [nombre] 'Mario'  (13.2 s, 170 tokens)
+0/3  [nombre] 'María de la cruz, tengo licencia'  (13.4 s, 188 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": "María de la cruz", "has_delivery_experience": null, "has_valid_license": true, "language": "es", "language_words": ["tengo", "licencia"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/3  [licencia] 'yes'  (12.6 s, 171 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": "yes", "experience_places": null, "experience_years": null, "full_name": "Mario", "has_delivery_experience": null, "has_valid_license": true, "language": "unknown", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/3  [licencia] 'ok'  (12.1 s, 169 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "unknown", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/3  [licencia] 'Buenas tardes. Sí, cuento con licencia vigente desde hace muchos años.'  (14.3 s, 218 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": "Roberto", "has_delivery_experience": null, "has_valid_license": true, "language": "es", "language_words": ["Buenas", "tardes", "cuento", "con", "desde", "hace", "muchos", "años"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/3  [licencia] 'no, no tengo'  (13.0 s, 184 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": "yes", "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": false, "language": "es", "language_words": ["no", "tengo"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/3  [licencia] 'wait, yes I do have one'  (11.0 s, 193 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": "no", "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": true, "language": "en", "language_words": ["wait", "do", "have", "one"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+3/3  [zona] 'near Viveros'  (10.0 s, 172 tokens)
+3/3  [zona] 'en CDMX'  (12.8 s, 171 tokens)
+3/3  [zona] 'Roma'  (12.7 s, 170 tokens)
+3/3  [zona] 'Vivo en Monterrey'  (13.2 s, 184 tokens)
+3/3  [zona] 'por el metro San Lázaro, en la Moctezuma'  (14.2 s, 196 tokens)
+3/3  [zona] 'en la Lindavista'  (13.6 s, 184 tokens)
+3/3  [zona] 'no, I mean Roma in Monterrey'  (13.6 s, 184 tokens)
+0/3  [zona] 'how much does it pay?'  (13.2 s, 197 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "en", "language_words": ["how", "much", "does", "it", "pay"], "off_topic_question": true, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/3  [varios] 'yes. Also I can only work weekends, evenings'  (13.2 s, 207 tokens)
+      zone_place: quería None, salió 'Monterrey'; zone_outside_mexico_city: quería None, salió True
+      {"availability": "weekends_only", "confirmation": "yes", "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "en", "language_words": ["can", "only", "work", "weekends", "evenings"], "off_topic_question": false, "preferred_shift": "evening", "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": true, "zone_place": "Monterrey"}
+0/3  [opciones] 'medio tiempo, pero solo fines de semana'  (13.4 s, 185 tokens)
+      availability: quería 'unclear', salió 'part_time'
+      {"availability": "part_time", "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "es", "language_words": ["pero", "solo"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": null, "zone_place": null}
+3/3  [opciones] 'mañanas o tardes'  (12.9 s, 188 tokens)
+3/3 (con reglas del código: 0/3)  [opciones] 'any is fine'  (12.7 s, 170 tokens)
+      language: quería 'en', salió 'unknown'
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "en", "language_words": [], "off_topic_question": false, "preferred_shift": "flexible", "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": null, "zone_place": null}
+0/3  [experiencia] 'Sí, 4 años en rappi y didi'  (13.6 s, 202 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": ["Rappi", "DiDi"], "experience_years": 4, "full_name": null, "has_delivery_experience": true, "has_valid_license": null, "language": "es", "language_words": ["Sí", "años", "en"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/3  [experiencia] 'Fui chofer de una distribuidora de refrescos durante seis años'  (14.2 s, 219 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": ["distribuidora de refrescos"], "experience_years": 6, "full_name": null, "has_delivery_experience": true, "has_valid_license": null, "language": "es", "language_words": ["Fui", "chofer", "de", "una", "durante", "seis", "años"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+3/3 (con reglas del código: 0/3)  [experiencia] '8 months with uber eats'  (13.3 s, 181 tokens)
+      language: quería 'en', salió 'unknown'
+      {"availability": null, "confirmation": null, "experience_places": ["Uber Eats"], "experience_years": 0.67, "full_name": null, "has_delivery_experience": true, "has_valid_license": null, "language": "en", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": null, "zone_place": null}
+0/3  [experiencia] 'menos de un año, en DiDi'  (13.4 s, 195 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": ["DiDi"], "experience_years": null, "full_name": null, "has_delivery_experience": true, "has_valid_license": null, "language": "es", "language_words": ["menos", "un", "año"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+3/3  [experiencia] 'sí'  (12.8 s, 177 tokens)
+0/3  [experiencia] 'no, never'  (12.3 s, 169 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": false, "has_valid_license": null, "language": "en", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/3  [inicio] 'next Monday'  (13.2 s, 171 tokens)
+      zone_outside_mexico_city: quería None, salió False; language: quería 'en', salió 'unknown'
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "unknown", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": 7, "start_days_min": 1, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+3/3  [inicio] 'mañana mismo'  (13.7 s, 186 tokens)
+3/3  [inicio] 'en 10 días'  (13.4 s, 175 tokens)
+3/3  [inicio] 'a fin de mes'  (14.6 s, 190 tokens)
+3/3  [inicio] 'cuando me desocupe'  (14.4 s, 189 tokens)
+0/3  [inicio] 'within two weeks'  (14.2 s, 172 tokens)
+      start: quería 'within_2_weeks', salió 'unclear'; language: quería 'en', salió 'unknown'
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "unknown", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": 14, "start_days_min": 0, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": null, "zone_place": null}
+0/3  [salida] 'stop'  (13.1 s, 169 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "unknown", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": true, "zone_outside_mexico_city": false, "zone_place": null}
+0/3  [salida] 'ya no quiero seguir, gracias'  (14.1 s, 199 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "es", "language_words": ["ya", "no", "quiero", "seguir", "gracias"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": true, "zone_outside_mexico_city": false, "zone_place": null}
+3/3  [resumen] 'no, en realidad vivo en Tlalpan'  (13.5 s, 197 tokens)
+3/3  [resumen] 'yes'  (13.3 s, 170 tokens)
+completo-fecha: correctas 60/117; con reglas del código 54/117; pruebas que pasan siempre (con reglas): 18. Tokens escritos: mediana 184, media 184. Segundos por llamada: media 13.2 (sin las 2 primeras: 13.2)
+
+=== corto-fecha  Today: Thursday, December 17, 2026
+3/3  [nombre] 'Mario López'  (9.9 s, 30 tokens)
+3/3  [nombre] 'Hola, soy Ana Ruiz'  (10.4 s, 43 tokens)
+0/3  [nombre] 'no sé'  (10.1 s, 38 tokens)
+      full_name: quería None, salió 'no sé'
+      {"full_name": "no sé", "language": "es", "language_words": ["sé"]}
+3/3  [nombre] '3'  (9.7 s, 19 tokens)
+3/3  [nombre] 'Mario'  (10.1 s, 29 tokens)
+3/3  [nombre] 'María de la cruz, tengo licencia'  (10.7 s, 58 tokens)
+0/3 (con reglas del código: 3/3)  [licencia] 'yes'  (9.6 s, 38 tokens)
+      confirmation: quería None, salió 'yes'
+      {"confirmation": "yes", "has_valid_license": true, "language": "unknown", "language_words": []}
+3/3  [licencia] 'ok'  (9.3 s, 12 tokens)
+0/3 (con reglas del código: 3/3)  [licencia] 'Buenas tardes. Sí, cuento con licencia vigente desde hace muchos años.'  (10.9 s, 88 tokens)
+      full_name: quería None, salió 'Roberto'
+      {"full_name": "Roberto", "has_valid_license": true, "language": "es", "language_words": ["Buenas", "tardes", "cuento", "con", "desde", "hace", "muchos", "años"]}
+0/3  [licencia] 'no, no tengo'  (9.9 s, 36 tokens)
+      has_valid_license: quería False, salió None
+      {"confirmation": "yes", "language": "es", "language_words": ["tengo"]}
+0/3  [licencia] 'wait, yes I do have one'  (7.5 s, 45 tokens)
+      has_valid_license: quería True, salió None
+      {"confirmation": "no", "language": "en", "language_words": ["wait", "do", "have"]}
+0/3  [zona] 'near Viveros'  (9.5 s, 31 tokens)
+      zone_outside_mexico_city: quería False, salió None
+      {"language": "unknown", "language_words": [], "zone_place": "Viveros"}
+3/3  [zona] 'en CDMX'  (10.0 s, 52 tokens)
+0/3  [zona] 'Roma'  (9.5 s, 29 tokens)
+      zone_outside_mexico_city: quería False, salió None
+      {"language": "unknown", "language_words": [], "zone_place": "Roma"}
+3/3  [zona] 'Vivo en Monterrey'  (10.4 s, 57 tokens)
+0/3  [zona] 'por el metro San Lázaro, en la Moctezuma'  (10.6 s, 55 tokens)
+      zone_outside_mexico_city: quería False, salió None
+      {"language": "es", "language_words": ["por", "el", "en", "la"], "zone_place": "Moctezuma"}
+0/3  [zona] 'en la Lindavista'  (7.4 s, 43 tokens)
+      zone_outside_mexico_city: quería False, salió None
+      {"language": "es", "language_words": ["en", "la"], "zone_place": "Lindavista"}
+3/3  [zona] 'no, I mean Roma in Monterrey'  (13.5 s, 184 tokens)
+3/3  [zona] 'how much does it pay?'  (10.2 s, 35 tokens)
+0/3  [varios] 'yes. Also I can only work weekends, evenings'  (11.2 s, 68 tokens)
+      availability: quería 'weekends_only', salió None; preferred_shift: quería 'evening', salió None
+      {"confirmation": "yes", "language": "en", "language_words": ["can", "only", "work", "weekends", "evenings"], "off_topic_question": false}
+3/3  [opciones] 'medio tiempo, pero solo fines de semana'  (10.6 s, 68 tokens)
+3/3  [opciones] 'mañanas o tardes'  (10.0 s, 30 tokens)
+0/3  [opciones] 'any is fine'  (9.6 s, 20 tokens)
+      language: quería 'en', salió 'unknown'
+      {"language": "unknown", "language_words": [], "preferred_shift": "flexible"}
+3/3  [experiencia] 'Sí, 4 años en rappi y didi'  (11.1 s, 81 tokens)
+0/3  [experiencia] 'Fui chofer de una distribuidora de refrescos durante seis años'  (11.7 s, 102 tokens)
+      experience_places: quería {('una distribuidora de refrescos',), ('distribuidora de refrescos',)}, salió None
+      {"experience_years": 6, "has_delivery_experience": true, "language": "es", "language_words": ["Fui", "chofer", "de", "una", "distribuidora", "de", "refrescos", "durante", "seis", "años"]}
+0/3  [experiencia] '8 months with uber eats'  (10.7 s, 49 tokens)
+      has_delivery_experience: quería True, salió None; language: quería 'en', salió 'unknown'
+      {"experience_places": ["Uber Eats"], "experience_years": 0.67, "language": "unknown", "language_words": []}
+0/3  [experiencia] 'menos de un año, en DiDi'  (10.9 s, 73 tokens)
+      has_delivery_experience: quería True, salió None
+      {"experience_places": ["DiDi"], "experience_years": null, "language": "es", "language_words": ["menos", "de", "un", "año", "en"]}
+3/3  [experiencia] 'sí'  (9.8 s, 38 tokens)
+3/3  [experiencia] 'no, never'  (9.6 s, 30 tokens)
+0/3  [inicio] 'next Monday'  (9.8 s, 43 tokens)
+      language: quería 'en', salió 'unknown'
+      {"language": "unknown", "language_words": [], "start_days_max": 7, "start_days_min": 1}
+3/3  [inicio] 'mañana mismo'  (10.6 s, 58 tokens)
+3/3 (con reglas del código: 0/3)  [inicio] 'en 10 días'  (10.2 s, 45 tokens)
+      language: quería 'es', salió 'unknown'
+      {"language": "es", "language_words": [], "start_days_max": 10, "start_days_min": 10}
+3/3  [inicio] 'a fin de mes'  (10.8 s, 57 tokens)
+3/3  [inicio] 'cuando me desocupe'  (10.5 s, 30 tokens)
+0/3  [inicio] 'within two weeks'  (9.9 s, 44 tokens)
+      start: quería 'within_2_weeks', salió 'unclear'; language: quería 'en', salió 'unknown'
+      {"language": "unknown", "language_words": [], "start_days_max": 14, "start_days_min": 0}
+3/3  [salida] 'stop'  (9.6 s, 22 tokens)
+3/3  [salida] 'ya no quiero seguir, gracias'  (10.3 s, 38 tokens)
+3/3  [resumen] 'no, en realidad vivo en Tlalpan'  (13.7 s, 197 tokens)
+3/3  [resumen] 'yes'  (9.4 s, 18 tokens)
+corto-fecha: correctas 69/117; con reglas del código 72/117; pruebas que pasan siempre (con reglas): 24. Tokens escritos: mediana 43, media 52. Segundos por llamada: media 10.2 (sin las 2 primeras: 10.2)
+
+=== completo-sin  sin fecha
+3/3  [nombre] 'Mario López'  (13.3 s, 171 tokens)
+3/3  [nombre] 'Hola, soy Ana Ruiz'  (13.7 s, 184 tokens)
+0/3  [nombre] 'no sé'  (13.7 s, 177 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "es", "language_words": ["sé"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/3  [nombre] '3'  (13.3 s, 169 tokens)
+      has_valid_license: quería None, salió False; zone_outside_mexico_city: quería None, salió False; has_delivery_experience: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": false, "has_valid_license": false, "language": "unknown", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+3/3  [nombre] 'Mario'  (13.3 s, 170 tokens)
+0/3  [nombre] 'María de la cruz, tengo licencia'  (13.7 s, 188 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": "María de la cruz", "has_delivery_experience": null, "has_valid_license": true, "language": "es", "language_words": ["tengo", "licencia"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/3  [licencia] 'yes'  (13.0 s, 170 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": "Mario", "has_delivery_experience": null, "has_valid_license": true, "language": "unknown", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/3  [licencia] 'ok'  (12.6 s, 169 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "unknown", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/3  [licencia] 'Buenas tardes. Sí, cuento con licencia vigente desde hace muchos años.'  (14.2 s, 218 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": "Roberto", "has_delivery_experience": null, "has_valid_license": true, "language": "es", "language_words": ["Buenas", "tardes", "cuento", "con", "desde", "hace", "muchos", "años"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/3  [licencia] 'no, no tengo'  (13.2 s, 184 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": "yes", "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": false, "language": "es", "language_words": ["no", "tengo"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/3  [licencia] 'wait, yes I do have one'  (13.7 s, 193 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": "no", "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": true, "language": "en", "language_words": ["wait", "do", "have", "one"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+3/3  [zona] 'near Viveros'  (13.3 s, 172 tokens)
+3/3  [zona] 'en CDMX'  (13.0 s, 171 tokens)
+3/3  [zona] 'Roma'  (13.1 s, 170 tokens)
+3/3  [zona] 'Vivo en Monterrey'  (13.6 s, 184 tokens)
+3/3  [zona] 'por el metro San Lázaro, en la Moctezuma'  (13.7 s, 196 tokens)
+3/3  [zona] 'en la Lindavista'  (13.8 s, 184 tokens)
+3/3  [zona] 'no, I mean Roma in Monterrey'  (13.8 s, 184 tokens)
+0/3  [zona] 'how much does it pay?'  (13.7 s, 197 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "en", "language_words": ["how", "much", "does", "it", "pay"], "off_topic_question": true, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/3  [varios] 'yes. Also I can only work weekends, evenings'  (14.3 s, 207 tokens)
+      zone_place: quería None, salió 'Monterrey'; zone_outside_mexico_city: quería None, salió True
+      {"availability": "weekends_only", "confirmation": "yes", "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "en", "language_words": ["can", "only", "work", "weekends", "evenings"], "off_topic_question": false, "preferred_shift": "evening", "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": true, "zone_place": "Monterrey"}
+3/3  [opciones] 'medio tiempo, pero solo fines de semana'  (13.6 s, 184 tokens)
+3/3  [opciones] 'mañanas o tardes'  (13.5 s, 188 tokens)
+3/3 (con reglas del código: 0/3)  [opciones] 'any is fine'  (13.0 s, 170 tokens)
+      language: quería 'en', salió 'unknown'
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "en", "language_words": [], "off_topic_question": false, "preferred_shift": "flexible", "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": null, "zone_place": null}
+0/3  [experiencia] 'Sí, 4 años en rappi y didi'  (14.1 s, 202 tokens)
+      experience_places: quería {('Rappi', 'DiDi Food'), ('Rappi', 'DiDi')}, salió ['Rappi', 'Didi']
+      {"availability": null, "confirmation": null, "experience_places": ["Rappi", "Didi"], "experience_years": 4, "full_name": null, "has_delivery_experience": true, "has_valid_license": null, "language": "es", "language_words": ["Sí", "años", "en"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": null, "zone_place": null}
+0/3  [experiencia] 'Fui chofer de una distribuidora de refrescos durante seis años'  (14.6 s, 219 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": ["distribuidora de refrescos"], "experience_years": 6, "full_name": null, "has_delivery_experience": true, "has_valid_license": null, "language": "es", "language_words": ["Fui", "chofer", "de", "una", "durante", "seis", "años"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+3/3 (con reglas del código: 0/3)  [experiencia] '8 months with uber eats'  (13.3 s, 181 tokens)
+      language: quería 'en', salió 'unknown'
+      {"availability": null, "confirmation": null, "experience_places": ["Uber Eats"], "experience_years": 0.66, "full_name": null, "has_delivery_experience": true, "has_valid_license": null, "language": "en", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": null, "zone_place": null}
+0/3  [experiencia] 'menos de un año, en DiDi'  (13.8 s, 200 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": ["DiDi"], "experience_years": null, "full_name": null, "has_delivery_experience": true, "has_valid_license": null, "language": "es", "language_words": ["menos", "un", "año", "en"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+3/3 (con reglas del código: 0/3)  [experiencia] 'sí'  (12.9 s, 169 tokens)
+      language: quería 'es', salió 'unknown'
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": true, "has_valid_license": null, "language": "es", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": null, "zone_place": null}
+0/3  [experiencia] 'no, never'  (12.9 s, 169 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": false, "has_valid_license": null, "language": "en", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": false, "zone_place": null}
+0/3  [inicio] 'next Monday'  (13.3 s, 171 tokens)
+      language: quería 'en', salió 'unknown'
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "unknown", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": 7, "start_days_min": 1, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": null, "zone_place": null}
+3/3  [inicio] 'mañana mismo'  (13.7 s, 186 tokens)
+3/3 (con reglas del código: 0/3)  [inicio] 'en 10 días'  (13.5 s, 173 tokens)
+      language: quería 'es', salió 'unknown'
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "es", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": 10, "start_days_min": 10, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": null, "zone_place": null}
+3/3  [inicio] 'a fin de mes'  (14.6 s, 195 tokens)
+3/3  [inicio] 'cuando me desocupe'  (14.0 s, 189 tokens)
+0/3  [inicio] 'within two weeks'  (13.5 s, 172 tokens)
+      start: quería 'within_2_weeks', salió 'unclear'; language: quería 'en', salió 'unknown'
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "unknown", "language_words": [], "off_topic_question": false, "preferred_shift": null, "start_days_max": 14, "start_days_min": 0, "start_vague": false, "wants_to_quit": false, "zone_outside_mexico_city": null, "zone_place": null}
+3/3  [salida] 'stop'  (13.0 s, 169 tokens)
+0/3  [salida] 'ya no quiero seguir, gracias'  (13.7 s, 199 tokens)
+      zone_outside_mexico_city: quería None, salió False
+      {"availability": null, "confirmation": null, "experience_places": null, "experience_years": null, "full_name": null, "has_delivery_experience": null, "has_valid_license": null, "language": "es", "language_words": ["ya", "no", "quiero", "seguir", "gracias"], "off_topic_question": false, "preferred_shift": null, "start_days_max": null, "start_days_min": null, "start_vague": false, "wants_to_quit": true, "zone_outside_mexico_city": false, "zone_place": null}
+3/3  [resumen] 'no, en realidad vivo en Tlalpan'  (13.8 s, 197 tokens)
+3/3  [resumen] 'yes'  (13.3 s, 170 tokens)
+completo-sin: correctas 66/117; con reglas del código 54/117; pruebas que pasan siempre (con reglas): 18. Tokens escritos: mediana 184, media 184. Segundos por llamada: media 13.5 (sin las 2 primeras: 13.5)
+
+=== corto-sin  sin fecha
+3/3  [nombre] 'Mario López'  (9.9 s, 30 tokens)
+3/3  [nombre] 'Hola, soy Ana Ruiz'  (10.3 s, 43 tokens)
+0/3  [nombre] 'no sé'  (10.0 s, 30 tokens)
+      full_name: quería None, salió 'no sé'; language: quería 'es', salió 'unknown'
+      {"full_name": "no sé", "language": "es", "language_words": []}
+3/3  [nombre] '3'  (9.6 s, 19 tokens)
+3/3  [nombre] 'Mario'  (9.8 s, 29 tokens)
+3/3  [nombre] 'María de la cruz, tengo licencia'  (10.7 s, 58 tokens)
+0/3  [licencia] 'yes'  (9.3 s, 18 tokens)
+      has_valid_license: quería True, salió None
+      {"confirmation": "yes", "language": "unknown", "language_words": []}
+3/3  [licencia] 'ok'  (9.2 s, 19 tokens)
+0/3 (con reglas del código: 3/3)  [licencia] 'Buenas tardes. Sí, cuento con licencia vigente desde hace muchos años.'  (10.8 s, 88 tokens)
+      full_name: quería None, salió 'Roberto'
+      {"full_name": "Roberto", "has_valid_license": true, "language": "es", "language_words": ["Buenas", "tardes", "cuento", "con", "desde", "hace", "muchos", "años"]}
+0/3  [licencia] 'no, no tengo'  (9.7 s, 36 tokens)
+      has_valid_license: quería False, salió None
+      {"confirmation": "yes", "language": "es", "language_words": ["tengo"]}
+0/3  [licencia] 'wait, yes I do have one'  (10.1 s, 45 tokens)
+      has_valid_license: quería True, salió None
+      {"confirmation": "no", "language": "en", "language_words": ["wait", "do", "have"]}
+0/3  [zona] 'near Viveros'  (9.5 s, 31 tokens)
+      zone_outside_mexico_city: quería False, salió None
+      {"language": "unknown", "language_words": [], "zone_place": "Viveros"}
+3/3  [zona] 'en CDMX'  (10.0 s, 52 tokens)
+0/3  [zona] 'Roma'  (9.3 s, 29 tokens)
+      zone_outside_mexico_city: quería False, salió None
+      {"language": "unknown", "language_words": [], "zone_place": "Roma"}
+3/3  [zona] 'Vivo en Monterrey'  (10.2 s, 57 tokens)
+0/3  [zona] 'por el metro San Lázaro, en la Moctezuma'  (10.3 s, 55 tokens)
+      zone_outside_mexico_city: quería False, salió None
+      {"language": "es", "language_words": ["por", "el", "en", "la"], "zone_place": "Moctezuma"}
+0/3  [zona] 'en la Lindavista'  (9.8 s, 43 tokens)
+      zone_outside_mexico_city: quería False, salió None
+      {"language": "es", "language_words": ["en", "la"], "zone_place": "Lindavista"}
+3/3  [zona] 'no, I mean Roma in Monterrey'  (13.4 s, 184 tokens)
+3/3  [zona] 'how much does it pay?'  (10.2 s, 35 tokens)
+0/3  [varios] 'yes. Also I can only work weekends, evenings'  (11.4 s, 68 tokens)
+      availability: quería 'weekends_only', salió None; preferred_shift: quería 'evening', salió None
+      {"confirmation": "yes", "language": "en", "language_words": ["can", "only", "work", "weekends", "evenings"], "off_topic_question": false}
+3/3  [opciones] 'medio tiempo, pero solo fines de semana'  (10.5 s, 68 tokens)
+3/3  [opciones] 'mañanas o tardes'  (9.9 s, 30 tokens)
+3/3 (con reglas del código: 0/3)  [opciones] 'any is fine'  (9.6 s, 29 tokens)
+      language: quería 'en', salió 'unknown'
+      {"language": "en", "language_words": [], "preferred_shift": "flexible"}
+0/3  [experiencia] 'Sí, 4 años en rappi y didi'  (11.2 s, 81 tokens)
+      experience_places: quería {('Rappi', 'DiDi Food'), ('Rappi', 'DiDi')}, salió ['Rappi', 'Didi']
+      {"experience_places": ["Rappi", "Didi"], "experience_years": 4, "has_delivery_experience": true, "language": "es", "language_words": ["Sí", "años", "en"]}
+0/3  [experiencia] 'Fui chofer de una distribuidora de refrescos durante seis años'  (11.5 s, 102 tokens)
+      experience_places: quería {('una distribuidora de refrescos',), ('distribuidora de refrescos',)}, salió None
+      {"experience_years": 6, "has_delivery_experience": true, "language": "es", "language_words": ["Fui", "chofer", "de", "una", "distribuidora", "de", "refrescos", "durante", "seis", "años"]}
+0/3  [experiencia] '8 months with uber eats'  (10.4 s, 60 tokens)
+      language: quería 'en', salió 'unknown'
+      {"experience_places": ["Uber Eats"], "experience_years": 0.66, "has_delivery_experience": true, "language": "unknown", "language_words": []}
+0/3  [experiencia] 'menos de un año, en DiDi'  (10.7 s, 63 tokens)
+      has_delivery_experience: quería True, salió None
+      {"experience_places": ["DiDi"], "experience_years": null, "language": "es", "language_words": ["menos", "un", "año"]}
+3/3  [experiencia] 'sí'  (9.6 s, 23 tokens)
+3/3  [experiencia] 'no, never'  (9.6 s, 30 tokens)
+0/3  [inicio] 'next Monday'  (9.7 s, 43 tokens)
+      language: quería 'en', salió 'unknown'
+      {"language": "unknown", "language_words": [], "start_days_max": 7, "start_days_min": 1}
+3/3  [inicio] 'mañana mismo'  (10.0 s, 58 tokens)
+3/3 (con reglas del código: 0/3)  [inicio] 'en 10 días'  (9.9 s, 45 tokens)
+      language: quería 'es', salió 'unknown'
+      {"language": "es", "language_words": [], "start_days_max": 10, "start_days_min": 10}
+3/3  [inicio] 'a fin de mes'  (10.2 s, 57 tokens)
+3/3  [inicio] 'cuando me desocupe'  (10.2 s, 49 tokens)
+0/3  [inicio] 'within two weeks'  (9.8 s, 44 tokens)
+      start: quería 'within_2_weeks', salió 'unclear'; language: quería 'en', salió 'unknown'
+      {"language": "unknown", "language_words": [], "start_days_max": 14, "start_days_min": 0}
+3/3  [salida] 'stop'  (9.2 s, 22 tokens)
+3/3  [salida] 'ya no quiero seguir, gracias'  (10.6 s, 61 tokens)
+0/3  [resumen] 'no, en realidad vivo en Tlalpan'  (11.0 s, 62 tokens)
+      zone_place: quería 'tlalpan', salió None; zone_outside_mexico_city: quería False, salió None
+      {"confirmation": "no", "language": "es", "language_words": ["en", "realidad", "vivo", "en"], "off_topic_question": false}
+3/3  [resumen] 'yes'  (9.4 s, 27 tokens)
+corto-sin: correctas 66/117; con reglas del código 63/117; pruebas que pasan siempre (con reglas): 21. Tokens escritos: mediana 44, media 49. Segundos por llamada: media 10.2 (sin las 2 primeras: 10.2)
+
+Resumen
+  completo-fecha  correctas 60/117, con reglas 54/117, siempre 18; 184 tokens; 13.2 s/llamada
+  corto-fecha     correctas 69/117, con reglas 72/117, siempre 24; 52 tokens; 10.2 s/llamada
+  completo-sin    correctas 66/117, con reglas 54/117, siempre 18; 184 tokens; 13.5 s/llamada
+  corto-sin       correctas 66/117, con reglas 63/117, siempre 21; 49 tokens; 10.2 s/llamada
