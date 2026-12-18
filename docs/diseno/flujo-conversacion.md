@@ -59,7 +59,7 @@ flowchart TD
 
 | Situación | Qué hace el agente |
 |---|---|
-| El candidato escribe en español | El saludo es en inglés; si el candidato escribe en español, el agente cambia a español. Después sigue el idioma del último mensaje del candidato en el que el idioma esté claro, en los dos sentidos. Un mensaje sin palabras que muestren el idioma (un nombre suelto, un lugar, un número, "ok") no lo cambia. |
+| El candidato escribe en español | El saludo es en inglés; si el candidato escribe en español, el agente cambia a español. Después sigue el idioma del último mensaje del candidato en el que el idioma esté claro, en los dos sentidos. Un mensaje sin palabras que muestren el idioma (un nombre suelto, un lugar, un número, "ok") no lo cambia. Si el modelo no encuentra ninguna palabra que muestre el idioma, el mensaje cuenta como sin idioma claro aunque el modelo diga un idioma. |
 | La respuesta no es válida o no se entiende | Vuelve a preguntar, reformulando la pregunta, hasta obtener una respuesta válida. No hay límite de intentos. Qué cuenta como válido en cada dato está en [campos-solicitud.md](campos-solicitud.md). |
 | El candidato da varios datos de una vez | Los guarda todos y solo pregunta lo que falta, siguiendo el orden del mapa. |
 | El candidato pregunta algo ajeno a la entrevista (versión 1) | Aclara que no tiene esa información y vuelve a la pregunta pendiente. |
