@@ -17,8 +17,10 @@ flowchart TD
     LICCONF -- "Corrects to Yes" --> ZONE
     LICCONF -- "Confirms No" --> ENDKO(["Polite close: license required<br/>NOTHING SAVED"])
 
-    ZONE["4 · City / zone"] --> ZINT["Interpret zone"]
-    ZINT --> ZCONF{"Confirm interpreted zone?"}
+    ZONE["4 · Colonia and city"] --> ZINT{"Look up zone<br/>in postal catalog"}
+    ZINT -- "Not found / several alcaldías" --> ZCP["Ask postal code<br/>(or alcaldía)"]
+    ZCP --> ZINT
+    ZINT -- "One alcaldía / out of service area" --> ZCONF{"Confirm zone?"}
     ZCONF -- No --> ZONE
     ZCONF -- Yes --> AVAIL
 
@@ -28,7 +30,7 @@ flowchart TD
     EXP -- "No / Yes, complete" --> START_DATE
     EXPD --> START_DATE
 
-    START_DATE["8 · Start availability (pick one)<br/>immediately / within 1 week / within 2 weeks /<br/>within 1 month / more than 1 month"] --> SUMMARY
+    START_DATE["8 · Start date (open question)<br/>code computes the date · implicit confirmation"] --> SUMMARY
 
     SUMMARY{"9 · Summary: all correct?"}
     SUMMARY -- "Corrects a field" --> FIX["Update field<br/>(license → No ⇒ go to license confirm)"]
@@ -41,11 +43,15 @@ flowchart TD
 
 - **1 · Saludo:** presenta al agente, agradece el interés en la vacante (por su nombre), explica que hará unas preguntas para crear la solicitud y dice cuántos minutos dura. El texto exacto está en [personalidad-agente.md](personalidad-agente.md#6-mensajes-fijos). Pasa directamente a pedir el nombre.
 - **3 · Licencia de conducir:** es la **única pregunta eliminatoria**. Antes de cerrar por un "No", el agente lo confirma, porque esa salida no tiene vuelta atrás.
-- **4 · Ciudad o zona:** el candidato responde con texto libre y el agente lo interpreta como una zona de servicio de la lista de la vacante, o como fuera de la zona de servicio si no coincide con ninguna (la lista está en [campos-solicitud.md](campos-solicitud.md#lista-de-zonas-versión-1)). Si el candidato solo dice la ciudad ("CDMX"), el agente pregunta la alcaldía o la colonia; si dice una ciudad fuera de la lista, queda como fuera de la zona de servicio sin preguntar más. Después confirma con el candidato el lugar que entendió, también cuando queda fuera de la zona de servicio. Estar fuera de las zonas de servicio **no** cambia la conversación: la entrevista sigue igual.
+- **4 · Colonia y ciudad:** el agente pregunta en qué colonia y ciudad vive el candidato. La alcaldía no la deduce el modelo: se busca en el catálogo de códigos postales de Correos de México, que da la alcaldía de cada colonia y de cada código postal. El resultado es una zona de servicio de la lista de la vacante, o fuera de la zona de servicio si no coincide con ninguna (la lista y las reglas de búsqueda están en [campos-solicitud.md](campos-solicitud.md#zona)).
+  - Si el candidato solo dice la ciudad ("CDMX"), el agente pregunta la colonia.
+  - Si la colonia no está en el catálogo (un punto de referencia como "near Viveros", un error de escritura) o su nombre existe en varias alcaldías, el agente pide el código postal y, si el candidato no se lo sabe, la alcaldía. No hay límite de intentos.
+  - Si dice una ciudad o un municipio fuera de la Ciudad de México, queda como fuera de la zona de servicio sin preguntar más.
+  - Después confirma con el candidato el lugar que encontró, también cuando queda fuera de la zona de servicio. Estar fuera de las zonas de servicio **no** cambia la conversación: la entrevista sigue igual.
 - **5 y 6 · Disponibilidad y turno:** el agente dice las opciones dentro de la pregunta. Se elige una sola; una respuesta distinta o una combinación no es válida, así que el agente aclara las opciones y pide elegir. En el turno, quien prefiera varios elige "flexible".
 - **7 · Experiencia previa:** cuenta cualquier trabajo de reparto o de chofer, con o sin aplicación. La pregunta habla solo de reparto (delivery), pero si el candidato menciona trabajo de chofer, también cuenta. El agente pregunta en un solo mensaje si tiene experiencia de reparto, cuántos años y dónde; si el candidato dice que sí sin todos los detalles, pregunta solo lo que falte.
-- **8 · Cuándo puede empezar:** el agente dice las opciones dentro de la pregunta. Si el candidato responde con algo que corresponde claramente a una opción ("next Monday" → en una semana o menos), el agente la asigna sin confirmarla; si la respuesta es ambigua ("cuando me desocupe") o su plazo depende del día de hoy ("a fin de mes"), aclara las opciones y pide elegir. Los plazos de cada opción están en [campos-solicitud.md](campos-solicitud.md#cuándo-puede-empezar).
-- **Qué se confirma:** solo la zona, porque es la única respuesta que el agente **interpreta**. Las demás se aceptan sin preguntar, y el resumen final (etapa 9) hace de red de seguridad.
+- **8 · Cuándo puede empezar:** pregunta abierta, sin opciones. El código calcula una fecha concreta a partir de la respuesta ("next Monday", "a fin de mes", "en enero") y Sazi la repite al pasar al resumen (confirmación implícita), sin esperar un sí. Si la respuesta no tiene forma de fecha ("cuando me desocupe"), es un día ya pasado o está a más de un año, repregunta. Las reglas del cálculo están en [campos-solicitud.md](campos-solicitud.md#cuándo-puede-empezar).
+- **Qué se confirma:** la zona se confirma con una pregunta, porque el agente la **interpreta** y un error cambia la zona de servicio. La fecha de inicio también se interpreta, pero se confirma de forma implícita: Sazi la repite y sigue. Las demás respuestas se aceptan sin preguntar, y el resumen final (etapa 9) hace de red de seguridad.
 - **10 · Crear solicitud:** es la **única salida que guarda datos**. Solo se guarda lo que dijo el candidato. Las etiquetas y el ranking no se calculan en la conversación.
 - **Cierre:** todos los candidatos que llegan al final reciben el mismo mensaje. El candidato nunca ve ninguna evaluación.
 
@@ -53,7 +59,7 @@ flowchart TD
 
 | Situación | Qué hace el agente |
 |---|---|
-| El candidato escribe en español | El saludo es en inglés; si el candidato escribe en español, el agente cambia a español durante el resto de la conversación. |
+| El candidato escribe en español | El saludo es en inglés; si el candidato escribe en español, el agente cambia a español. Después sigue el idioma del último mensaje del candidato en el que el idioma esté claro, en los dos sentidos. Un mensaje sin palabras que muestren el idioma (un nombre suelto, un lugar, un número, "ok") no lo cambia. |
 | La respuesta no es válida o no se entiende | Vuelve a preguntar, reformulando la pregunta, hasta obtener una respuesta válida. No hay límite de intentos. Qué cuenta como válido en cada dato está en [campos-solicitud.md](campos-solicitud.md). |
 | El candidato da varios datos de una vez | Los guarda todos y solo pregunta lo que falta, siguiendo el orden del mapa. |
 | El candidato pregunta algo ajeno a la entrevista (versión 1) | Aclara que no tiene esa información y vuelve a la pregunta pendiente. |
@@ -65,20 +71,22 @@ flowchart TD
 
 Escritos con la voz de Sazi, definida en [personalidad-agente.md](personalidad-agente.md).
 
-**A. Recorrido sin problemas, con una zona interpretada**
+**A. Recorrido sin problemas, con la zona por código postal**
 
 > **Sazi:** Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?
 > **Candidate:** Mario López
 > **Sazi:** Thanks, Mario. Do you have a valid driver's license?
 > **Candidate:** yes
-> **Sazi:** Got it. Which city or area do you live in?
+> **Sazi:** Got it. Which neighborhood (colonia) and city do you live in?
 > **Candidate:** near Viveros
-> **Sazi:** Just to confirm: that's Coyoacán, Mexico City?
+> **Sazi:** Thanks. What's your postal code? If you don't know it, which alcaldía do you live in?
+> **Candidate:** 04100
+> **Sazi:** Just to confirm: Del Carmen, Coyoacán?
 > **Candidate:** yes
 > … *(availability, schedule, experience)* …
-> **Sazi:** When could you start: immediately, within a week, within two weeks, within a month, or more than a month?
+> **Sazi:** From what day could you start?
 > **Candidate:** next Monday
-> **Sazi:** Got it, within a week. Here's your summary: … Is everything correct?
+> **Sazi:** Got it, from Monday, December 21. Here's your summary: … Is everything correct?
 > **Candidate:** yes
 > **Sazi:** Thanks, Mario! Your application has been sent. A recruiter from Grupo Sazón will contact you.
 
@@ -94,9 +102,9 @@ Escritos con la voz de Sazi, definida en [personalidad-agente.md](personalidad-a
 
 **C. Pregunta ajena a la entrevista, zona mal interpretada y varios datos de una vez**
 
-> **Sazi:** Which city or area do you live in?
+> **Sazi:** Which neighborhood (colonia) and city do you live in?
 > **Candidate:** how much does it pay?
-> **Sazi:** I don't have that information right now, but the recruiter will be able to answer that later. Going back to the previous question: which city or area do you live in?
+> **Sazi:** I don't have that information right now, but the recruiter will be able to answer that later. Going back to the previous question: which neighborhood (colonia) and city do you live in?
 > **Candidate:** Roma
 > **Sazi:** Just to confirm: Cuauhtémoc, Mexico City?
 > **Candidate:** no, I mean Roma in Monterrey

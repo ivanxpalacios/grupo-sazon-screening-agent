@@ -34,7 +34,7 @@ El registro con los datos del candidato que se crea solo cuando confirma el resu
 _Avoid_: aplicación, perfil
 
 **Zona**:
-La alcaldía de la lista de la vacante en la que vive el candidato, interpretada a partir de lo que escribió.
+La alcaldía de la lista de la vacante en la que vive el candidato, buscada en el catálogo de códigos postales a partir de la colonia, el código postal o la alcaldía que escribió.
 _Avoid_: ubicación, dirección
 
 **Fuera de la zona de servicio**:
@@ -42,16 +42,26 @@ Zona de un candidato que vive en un lugar que no está en la lista de la vacante
 _Avoid_: otra, other
 
 **Opción cerrada**:
-Un dato que se responde eligiendo exactamente una de unas opciones fijas: disponibilidad, turno y cuándo puede empezar.
+Un dato que se responde eligiendo exactamente una de unas opciones fijas: disponibilidad y turno.
+
+**Fecha de inicio**:
+El día a partir del cual el candidato puede empezar a trabajar. Se guarda como una fecha concreta, calculada desde el día de la solicitud; "de inmediato" es ese mismo día.
+_Avoid_: plazo, disponibilidad para empezar (disponibilidad es otro dato)
 
 ### Evaluación
 
 **Caso de desarrollo**:
 Una situación de prueba escrita a mano: qué responde el candidato en cada paso y cómo debe terminar la entrevista.
-_Avoid_: test, escenario
+_Avoid_: test, escenario, guion
 
 **Caso individual**:
 Un caso de desarrollo que pone a prueba una sola situación, partiendo del recorrido sin problemas.
 
 **Caso combinado**:
 Un caso de desarrollo que junta varias situaciones, cada una de las cuales ya tiene su caso individual.
+
+**Transcripción**:
+El registro de una conversación ya hecha, sea de un caso o del chat: cada turno con el paso, los mensajes y lo que se extrajo, y qué modelos se usaron.
+
+**Tanda**:
+Una ejecución de varios casos de desarrollo, cada uno varias veces, que termina en un informe de aciertos.
