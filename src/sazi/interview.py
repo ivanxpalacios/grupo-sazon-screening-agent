@@ -6,6 +6,7 @@ El modelo solo extrae y redacta; este módulo valida, guarda, lleva el estado y 
 import json
 import re
 import time
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -142,9 +143,12 @@ class Interview:
         """Aplica el dato del nombre y devuelve la situación que tiene que redactar Sazi."""
         not_a_name: Situation = "ask_last_name_again" if self._partial_name else "ask_name_again"
         name = data.get("full_name")
-        if not isinstance(name, str) or not _looks_like_a_name(name):
+        if not isinstance(name, str):
             return not_a_name
-        words = _format_name(name).split()
+        name = _normalize(name).strip(_EDGE_PUNCTUATION)
+        if not _looks_like_a_name(name):
+            return not_a_name
+        words = name.split()
         if self._partial_name is not None:
             if words[0].casefold() == self._partial_name.casefold():
                 new_words = words[1:]  # el modelo repitió el nombre de pila que ya teníamos
@@ -155,6 +159,8 @@ class Interview:
         # Un nombre que el candidato no escribió (sacado del mensaje de Sazi) no vale.
         if new_words and not _appears_in(new_words[0], message):
             return not_a_name
+        # El formato va sobre el nombre ya unido, para que las partículas queden bien en medio.
+        words = _format_name(" ".join(words)).split()
         if len(words) == 1:
             self._partial_name = words[0]
             accepted["partial_name"] = self._partial_name
@@ -228,7 +234,16 @@ def _timed_complete(
     return text, round(time.perf_counter() - start, 3)
 
 
-_NAME_SYMBOLS = frozenset(" -'’")
+def _normalize(text: str) -> str:
+    """Una sola forma de escribir lo mismo: acentos compuestos («é» como un carácter, no «e» más
+    el acento) y el apóstrofo recto en lugar del curvo."""
+    return unicodedata.normalize("NFC", text).replace("’", "'")
+
+
+# Puntuación que puede rodear el nombre en el mensaje («Mario López.», «¡Mario!»).
+_EDGE_PUNCTUATION = " .,;:!?¡¿\"«»“”()"
+
+_NAME_SYMBOLS = frozenset(" -'")
 
 
 def _looks_like_a_name(name: str) -> bool:
@@ -238,7 +253,8 @@ def _looks_like_a_name(name: str) -> bool:
 
 def _appears_in(word: str, message: str) -> bool:
     """Si la palabra aparece como palabra completa en el mensaje, sin distinguir mayúsculas."""
-    return word.casefold() in {w.casefold() for w in re.findall(r"[\w'’-]+", message)}
+    words = re.findall(r"[\w'-]+", _normalize(message))
+    return word.casefold() in {w.casefold() for w in words}
 
 
 _PARTICLES = frozenset({"de", "del", "la", "y"})

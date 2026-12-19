@@ -5,6 +5,7 @@ y lo que recibe cada modelo.
 """
 
 import json
+import unicodedata
 from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -185,6 +186,57 @@ def test_after_a_partial_name_the_model_may_echo_the_first_name_from_context() -
 
     assert reply.step == "ask_license"
     assert reply.turn.accepted == {"full_name": "Mario López García"}
+
+
+def test_a_last_name_given_after_a_partial_name_is_formatted_with_the_whole_name() -> None:
+    interview, _, _ = make(extraction(full_name="maría"), extraction(full_name="de la cruz"))
+    interview.start()
+    interview.respond("maría")
+
+    reply = interview.respond("de la cruz")
+
+    assert reply.turn.accepted == {"full_name": "María de la Cruz"}
+
+
+def test_the_same_name_written_with_different_accent_encodings_is_accepted() -> None:
+    decomposed = unicodedata.normalize("NFD", "José López")
+    interview, _, writer = make(extraction(full_name="José López"))
+    interview.start()
+
+    reply = interview.respond(decomposed)
+
+    assert reply.turn.accepted == {"full_name": "José López"}
+    assert "first name: José." in writer.last_instruction
+
+
+def test_a_name_from_the_model_with_decomposed_accents_is_stored_composed() -> None:
+    decomposed = unicodedata.normalize("NFD", "José López")
+    interview, _, _ = make(extraction(full_name=decomposed))
+    interview.start()
+
+    reply = interview.respond("José López")
+
+    assert reply.turn.accepted == {"full_name": "José López"}
+
+
+def test_curly_and_straight_apostrophes_count_as_the_same() -> None:
+    interview, _, _ = make(extraction(full_name="D'Angelo Ruiz"))
+    interview.start()
+
+    reply = interview.respond("D’Angelo Ruiz")
+
+    assert reply.turn.accepted == {"full_name": "D'Angelo Ruiz"}
+
+
+@pytest.mark.parametrize("written", ["Mario López.", "¡Mario López!", "Mario López,", '"Mario López"'])
+def test_punctuation_around_the_name_is_ignored(written: str) -> None:
+    interview, _, _ = make(extraction(full_name=written))
+    interview.start()
+
+    reply = interview.respond(written)
+
+    assert reply.step == "ask_license"
+    assert reply.turn.accepted == {"full_name": "Mario López"}
 
 
 def test_something_that_is_not_a_name_makes_sazi_ask_again_rephrasing() -> None:
