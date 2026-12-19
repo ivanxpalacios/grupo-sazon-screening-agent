@@ -122,7 +122,8 @@ Signals:
 ("Just to confirm: ...?", "Solo para confirmar: ¿...?", "Is everything correct?", or whether \
 they want to stop). "yes" if the candidate says what Sazi stated is right, "no" if it is wrong. \
 Careful with negative statements: if Sazi asks "Just to confirm: you don't have a valid license?" \
-and the candidate answers "no, I don't", what Sazi stated is right, so confirmation is "yes".
+and the candidate answers "no, I don't", what Sazi stated is right, so confirmation is "yes". \
+null if Sazi's last message did not ask for a confirmation.
 - wants_to_quit: true if the candidate wants to stop the interview ("stop", "ya no quiero").
 - off_topic_question: true if the candidate asks something that is not an answer to the interview \
 (pay, benefits, the company...).

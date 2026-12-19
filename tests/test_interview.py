@@ -67,7 +67,7 @@ class FakeWriter:
         return f"[sazi {len(self.calls)}]"
 
     @property
-    def last_step(self) -> str:
+    def last_instruction(self) -> str:
         """El mensaje de sistema que el código pone al final, con el paso."""
         last = self.calls[-1][-1]
         assert last["role"] == "system"
@@ -107,10 +107,10 @@ def test_a_full_name_moves_on_to_the_license_question() -> None:
     assert reply.step == "ask_license"
     assert reply.message == "[sazi 1]"
     assert reply.turn.accepted == {"full_name": "Mario López"}
-    assert "ask_license" in writer.last_step
-    assert "first name: Mario." in writer.last_step
-    assert "Write in English." in writer.last_step
-    assert "Do you have a valid driver's license?" in writer.last_step
+    assert "ask_license" in writer.last_instruction
+    assert "first name: Mario." in writer.last_instruction
+    assert "Write in English." in writer.last_instruction
+    assert "Do you have a valid driver's license?" in writer.last_instruction
 
 
 def test_extraction_gets_the_schema_and_only_the_last_exchange_never_today() -> None:
@@ -157,8 +157,8 @@ def test_a_single_word_is_kept_as_a_partial_name_and_joined_with_the_last_name()
 
     assert first.step == "ask_name"
     assert first.turn.accepted == {"partial_name": "Mario"}
-    assert "first name: Mario." in writer.last_step
-    assert "What's your last name?" in writer.last_step
+    assert "first name: Mario." in writer.last_instruction
+    assert "What's your last name?" in writer.last_instruction
 
     second = interview.respond("López")
 
@@ -200,8 +200,8 @@ def test_something_that_is_not_a_name_makes_sazi_ask_again_rephrasing() -> None:
 
         assert reply.step == "ask_name"
         assert reply.turn.accepted == {}
-        assert "rephrasing" in writer.last_step
-        assert "Never say the answer was wrong" in writer.last_step
+        assert "rephrasing" in writer.last_instruction
+        assert "Never say the answer was wrong" in writer.last_instruction
 
 
 def test_the_full_name_is_formatted_with_particles_in_lowercase_in_the_middle() -> None:
@@ -220,7 +220,7 @@ def test_the_full_name_is_formatted_with_particles_in_lowercase_in_the_middle() 
         reply = interview.respond(written)
 
         assert reply.turn.accepted == {"full_name": formatted}
-        assert f"first name: {formatted.split()[0]}." in writer.last_step
+        assert f"first name: {formatted.split()[0]}." in writer.last_instruction
 
 
 def test_a_full_name_whose_first_word_is_not_in_the_message_is_discarded() -> None:
@@ -231,7 +231,7 @@ def test_a_full_name_whose_first_word_is_not_in_the_message_is_discarded() -> No
 
     assert reply.step == "ask_name"
     assert reply.turn.accepted == {}
-    assert "rephrasing" in writer.last_step
+    assert "rephrasing" in writer.last_instruction
 
 
 def test_the_first_word_check_ignores_case_and_accepts_a_name_inside_a_sentence() -> None:
@@ -261,8 +261,8 @@ def test_sazi_switches_to_spanish_when_the_candidate_writes_in_spanish() -> None
     reply = interview.respond("Hola, soy Ana Ruiz")
 
     assert reply.turn.language == "es"
-    assert "Write in Spanish." in writer.last_step
-    assert "¿Tienes licencia de conducir vigente?" in writer.last_step
+    assert "Write in Spanish." in writer.last_instruction
+    assert "¿Tienes licencia de conducir vigente?" in writer.last_instruction
 
 
 def test_a_message_without_language_words_keeps_the_language() -> None:
@@ -276,7 +276,7 @@ def test_a_message_without_language_words_keeps_the_language() -> None:
     reply = interview.respond("Ruiz")
 
     assert reply.turn.language == "es"
-    assert "Write in Spanish." in writer.last_step
+    assert "Write in Spanish." in writer.last_instruction
 
 
 def test_language_words_are_required_for_the_language_to_change() -> None:
@@ -286,7 +286,7 @@ def test_language_words_are_required_for_the_language_to_change() -> None:
     reply = interview.respond("José Hernández")
 
     assert reply.turn.language == "en"
-    assert "Write in English." in writer.last_step
+    assert "Write in English." in writer.last_instruction
 
 
 def test_each_turn_carries_what_the_transcript_needs() -> None:
@@ -310,3 +310,26 @@ def test_broken_json_from_the_extraction_is_a_provider_error() -> None:
     with pytest.raises(ProviderError):
         interview.respond("Mario López")
     assert writer.calls == []
+
+
+def test_after_a_partial_name_something_that_is_not_a_name_asks_again_only_for_the_last_name() -> None:
+    interview, _, writer = make(extraction(full_name="Mario"), extraction(full_name=None))
+    interview.start()
+    interview.respond("Mario")
+
+    reply = interview.respond("no sé")
+
+    assert reply.step == "ask_name"
+    assert reply.turn.accepted == {}
+    assert "first name: Mario." in writer.last_instruction
+    assert "What's your last name?" in writer.last_instruction
+    assert "rephrasing" in writer.last_instruction
+
+
+def test_each_turn_keeps_the_instruction_the_writing_received() -> None:
+    interview, _, writer = make(extraction(full_name="Mario López"))
+    interview.start()
+
+    reply = interview.respond("Mario López")
+
+    assert reply.turn.writing_instruction == writer.last_instruction

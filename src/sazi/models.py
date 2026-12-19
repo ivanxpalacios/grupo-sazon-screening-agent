@@ -7,11 +7,10 @@ Cada cliente está atado a una etapa (extracción o redacción) y a sus parámet
 import tomllib
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
+from collections.abc import Callable
 from typing import Any, Protocol
 
 Message = dict[str, str]
-
-PROVIDERS = ("ollama",)
 
 
 class ModelError(Exception):
@@ -80,12 +79,14 @@ def load_models_config(
         if override is not None:
             provider, model = _parse_provider_model(override)
             stage = replace(stage, provider=provider, model=model)
-        if stage.provider not in PROVIDERS:
+        if stage.provider not in _PROVIDERS:
             raise ConfigError(
                 f"Proveedor desconocido en la etapa {name}: {stage.provider!r}. "
-                f"Disponibles: {', '.join(PROVIDERS)}."
+                f"Disponibles: {', '.join(_PROVIDERS)}."
             )
         stages[name] = stage
+    if stages["extraction"].temperature != 0:
+        raise ConfigError("La extracción va siempre con temperatura 0 (ADR 0001).")
     return ModelsConfig(**stages)
 
 
@@ -98,9 +99,7 @@ def _parse_provider_model(value: str) -> tuple[str, str]:
 
 
 def make_client(stage: StageConfig) -> ModelClient:
-    if stage.provider == "ollama":
-        return OllamaClient(stage)
-    raise ConfigError(f"Proveedor desconocido: {stage.provider!r}.")
+    return _PROVIDERS[stage.provider](stage)
 
 
 class OllamaClient:
@@ -138,3 +137,6 @@ class OllamaClient:
         except (ConnectionError, httpx.HTTPError) as e:
             raise ProviderError(f"No se pudo hablar con Ollama: {e}") from e
         return response.message.content or ""
+
+
+_PROVIDERS: dict[str, Callable[[StageConfig], ModelClient]] = {"ollama": OllamaClient}

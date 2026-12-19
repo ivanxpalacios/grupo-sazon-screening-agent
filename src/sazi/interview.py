@@ -29,6 +29,7 @@ class Turn:
     extraction_raw: str
     accepted: dict[str, Any]
     language: str
+    writing_instruction: str
     seconds: dict[str, float]
 
 
@@ -89,13 +90,15 @@ class Interview:
         self._take_language(data)
         situation = self._take_name(data, message, accepted)
 
-        text = self._write(situation, seconds)
+        instruction = self._instruction(situation)
+        text = self._write(instruction, seconds)
         self._conversation.append({"role": "assistant", "content": text})
         turn = Turn(
             pending_step=pending,
             extraction_raw=raw,
             accepted=accepted,
             language=self._language,
+            writing_instruction=instruction,
             seconds=seconds,
         )
         return TurnReply(message=text, step=self._step, turn=turn)
@@ -113,9 +116,10 @@ class Interview:
 
     def _take_name(self, data: dict[str, Any], message: str, accepted: dict[str, Any]) -> str:
         """Aplica el dato del nombre y devuelve la situación que tiene que redactar Sazi."""
+        not_a_name = "ask_last_name_again" if self._partial_name else "ask_name_again"
         name = data.get("full_name")
         if not isinstance(name, str) or not _looks_like_a_name(name):
-            return "ask_name_again"
+            return not_a_name
         words = _format_name(name).split()
         if self._partial_name is not None:
             if words[0].casefold() == self._partial_name.casefold():
@@ -126,7 +130,7 @@ class Interview:
             new_words = words
         # Un nombre que el candidato no escribió (sacado del mensaje de Sazi) no vale.
         if new_words and not _appears_in(new_words[0], message):
-            return "ask_name_again"
+            return not_a_name
         if len(words) == 1:
             self._partial_name = words[0]
             accepted["partial_name"] = self._partial_name
@@ -167,16 +171,20 @@ class Interview:
             raise ProviderError(f"La extracción no devolvió un objeto JSON: {raw[:200]!r}")
         return raw, data
 
-    def _write(self, situation: str, seconds: dict[str, float]) -> str:
-        instruction, reference = _SITUATIONS[situation]
+    def _instruction(self, situation: str) -> str:
+        """El mensaje de sistema final de la redacción: paso, nombre de pila, idioma y pregunta
+        de referencia."""
+        what_to_do, reference = _SITUATIONS[situation]
         name = self._full_name or self._partial_name
-        instruction = prompts.WRITING_STEP.format(
+        return prompts.WRITING_STEP.format(
             step=self._step,
-            instruction=instruction,
+            instruction=what_to_do,
             first_name=name.split()[0] if name else "unknown",
             language=prompts.LANGUAGE_NAMES[self._language],
             reference=prompts.REFERENCE_QUESTIONS[reference][self._language],
         )
+
+    def _write(self, instruction: str, seconds: dict[str, float]) -> str:
         messages: list[Message] = [
             {"role": "system", "content": prompts.WRITING_SYSTEM},
             {"role": "assistant", "content": prompts.GREETING},
@@ -226,6 +234,11 @@ _SITUATIONS: dict[str, tuple[str, str]] = {
         "full_name",
     ),
     "ask_last_name": ("You only have their first name. Ask for their last name.", "last_name"),
+    "ask_last_name_again": (
+        "You only have their first name, and what they wrote is not their last name. Ask again "
+        "for their last name, rephrasing the question. Never say the answer was wrong.",
+        "last_name",
+    ),
     "ask_license": (
         "Thank them by their first name, then ask whether they have a valid driver's license.",
         "license",
