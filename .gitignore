@@ -5,3 +5,6 @@ __pycache__/
 
 # Transcripciones del chat
 results/chat/
+
+# Notas de aprendizaje personales (explain-ticket)
+docs/aprendizaje/
