@@ -14,7 +14,7 @@ from typing import Any, Literal
 
 from sazi import prompts
 from sazi.models import Message, ModelClient, ProviderError
-from sazi.prompts import Language, Reference
+from sazi.prompts import Language, Situation
 from sazi.zones import ZoneCatalog
 
 Clock = Callable[[], datetime]
@@ -36,9 +36,6 @@ Step = Literal[
     "show_summary",
 ]
 End = Literal["application_created", "closed_no_license", "closed_withdrawal"]
-
-# Lo que tiene que redactar Sazi; varias situaciones comparten paso (pedir el apellido es ask_name).
-Situation = Literal["ask_name_again", "ask_last_name", "ask_last_name_again", "ask_license"]
 
 # Por ahora solo funciona el paso del nombre; el resto del recorrido llega en el ticket siguiente.
 IMPLEMENTED_STEPS: frozenset[Step] = frozenset({"ask_name"})
@@ -91,8 +88,8 @@ class Interview:
         self._vacancy_id = vacancy_id
         self._step: Step = "ask_name"
         self._language: Language = "en"
-        self._full_name: str | None = None
-        self._partial_name: str | None = None
+        # Vacía: sin nombre; una palabra: nombre a medias; dos o más: nombre completo.
+        self._name_words: list[str] = []
         self._conversation: list[Message] = []
 
     def start(self) -> Reply:
@@ -105,16 +102,13 @@ class Interview:
         if pending not in IMPLEMENTED_STEPS:
             raise NotImplementedError(f"El paso {pending} aún no está implementado.")
         self._conversation.append({"role": "user", "content": message})
-        seconds: dict[str, float] = {}
 
-        raw, data = self._extract(message, seconds)
-        accepted: dict[str, Any] = {}
-
+        raw, data, extraction_seconds = self._extract(message)
         self._take_language(data)
-        situation = self._take_name(data, message, accepted)
+        accepted = self._take_name(data, message)
 
-        instruction = self._instruction(situation)
-        text = self._write(instruction, seconds)
+        instruction = self._instruction(self._situation(accepted))
+        text, writing_seconds = self._write(instruction)
         self._conversation.append({"role": "assistant", "content": text})
         turn = Turn(
             pending_step=pending,
@@ -122,7 +116,7 @@ class Interview:
             accepted=accepted,
             language=self._language,
             writing_instruction=instruction,
-            seconds=seconds,
+            seconds={"extraction": extraction_seconds, "writing": writing_seconds},
         )
         return TurnReply(message=text, step=self._step, turn=turn)
 
@@ -137,39 +131,34 @@ class Interview:
 
     # ------------------------------------------------------------ nombre
 
-    def _take_name(
-        self, data: dict[str, Any], message: str, accepted: dict[str, Any]
-    ) -> Situation:
-        """Aplica el dato del nombre y devuelve la situación que tiene que redactar Sazi."""
-        not_a_name: Situation = "ask_last_name_again" if self._partial_name else "ask_name_again"
+    def _take_name(self, data: dict[str, Any], message: str) -> dict[str, Any]:
+        """Aplica el dato del nombre y devuelve lo aceptado; vacío si no hay un nombre válido."""
         name = data.get("full_name")
         if not isinstance(name, str):
-            return not_a_name
+            return {}
         name = _normalize(name).strip(_EDGE_PUNCTUATION)
         if not _looks_like_a_name(name):
-            return not_a_name
-        words = name.split()
-        if self._partial_name is not None:
-            if words[0].casefold() == self._partial_name.casefold():
-                new_words = words[1:]  # el modelo repitió el nombre de pila que ya teníamos
-            else:
-                new_words, words = words, [self._partial_name, *words]
-        else:
-            new_words = words
+            return {}
+        known, words = self._name_words, name.split()
+        if known and words[0].casefold() == known[0].casefold():
+            words = words[1:]  # el modelo repitió el nombre de pila que ya teníamos
         # Un nombre que el candidato no escribió (sacado del mensaje de Sazi) no vale.
-        if new_words and not _appears_in(new_words[0], message):
-            return not_a_name
+        if words and not _appears_in(words[0], message):
+            return {}
         # El formato va sobre el nombre ya unido, para que las partículas queden bien en medio.
-        words = _format_name(" ".join(words)).split()
-        if len(words) == 1:
-            self._partial_name = words[0]
-            accepted["partial_name"] = self._partial_name
-            return "ask_last_name"
-        self._full_name = " ".join(words)
-        self._partial_name = None
-        accepted["full_name"] = self._full_name
+        self._name_words = _format_name(" ".join([*known, *words])).split()
+        if len(self._name_words) == 1:
+            return {"partial_name": self._name_words[0]}
         self._step = "ask_license"
-        return "ask_license"
+        return {"full_name": " ".join(self._name_words)}
+
+    def _situation(self, accepted: dict[str, Any]) -> Situation:
+        """Lo que tiene que redactar Sazi, según el nombre que ya hay y lo aceptado en el turno."""
+        if len(self._name_words) >= 2:
+            return "ask_license"
+        if not accepted:
+            return "ask_last_name_again" if self._name_words else "ask_name_again"
+        return "ask_last_name"
 
     # ------------------------------------------------------------ modelo
 
@@ -179,13 +168,15 @@ class Interview:
                 return m["content"]
         return prompts.GREETING
 
-    def _extract(self, message: str, seconds: dict[str, float]) -> tuple[str, dict[str, Any]]:
+    def _extract(self, message: str) -> tuple[str, dict[str, Any], float]:
+        """Devuelve el JSON crudo, ese mismo JSON convertido en diccionario y los segundos que
+        tardó la llamada."""
         user = prompts.EXTRACTION_USER.format(
-            pending="ask last name" if self._partial_name else "ask full name",
+            pending=prompts.PENDING_LAST_NAME if self._name_words else prompts.PENDING_FULL_NAME,
             last_sazi=self._last_sazi(),
             candidate=message,
         )
-        raw, seconds["extraction"] = _timed_complete(
+        raw, seconds = _timed_complete(
             self._extraction,
             [
                 {"role": "system", "content": prompts.EXTRACTION_SYSTEM},
@@ -199,30 +190,30 @@ class Interview:
             raise ProviderError(f"La extracción no devolvió un JSON válido: {raw[:200]!r}") from e
         if not isinstance(data, dict):
             raise ProviderError(f"La extracción no devolvió un objeto JSON: {raw[:200]!r}")
-        return raw, data
+        return raw, data, seconds
 
     def _instruction(self, situation: Situation) -> str:
         """El mensaje de sistema final de la redacción: paso, nombre de pila, idioma y pregunta
         de referencia."""
-        what_to_do, reference = _SITUATIONS[situation]
-        name = self._full_name or self._partial_name
+        what_to_do, reference = prompts.SITUATIONS[situation]
         return prompts.WRITING_STEP.format(
             step=self._step,
             instruction=what_to_do,
-            first_name=name.split()[0] if name else "unknown",
+            first_name=self._name_words[0] if self._name_words else "unknown",
             language=prompts.LANGUAGE_NAMES[self._language],
             reference=prompts.REFERENCE_QUESTIONS[reference][self._language],
         )
 
-    def _write(self, instruction: str, seconds: dict[str, float]) -> str:
+    def _write(self, instruction: str) -> tuple[str, float]:
+        """Devuelve el mensaje de Sazi y los segundos que tardó la llamada."""
         messages: list[Message] = [
             {"role": "system", "content": prompts.WRITING_SYSTEM},
             {"role": "assistant", "content": prompts.GREETING},
             *self._conversation,
             {"role": "system", "content": instruction},
         ]
-        text, seconds["writing"] = _timed_complete(self._writing, messages)
-        return text.strip()
+        text, seconds = _timed_complete(self._writing, messages)
+        return text.strip(), seconds
 
 
 def _timed_complete(
@@ -272,22 +263,3 @@ def _format_name(name: str) -> str:
             formatted.append(re.sub(r"[^\W\d_]+", lambda m: m.group().capitalize(), word))
     return " ".join(formatted)
 
-
-# Qué tiene que hacer el mensaje de Sazi en cada situación, y su pregunta de referencia.
-_SITUATIONS: dict[Situation, tuple[str, Reference]] = {
-    "ask_name_again": (
-        "What they wrote is not their full name. Ask again for their full name, rephrasing the "
-        "question. Never say the answer was wrong.",
-        "full_name",
-    ),
-    "ask_last_name": ("You only have their first name. Ask for their last name.", "last_name"),
-    "ask_last_name_again": (
-        "You only have their first name, and what they wrote is not their last name. Ask again "
-        "for their last name, rephrasing the question. Never say the answer was wrong.",
-        "last_name",
-    ),
-    "ask_license": (
-        "Thank them by their first name, then ask whether they have a valid driver's license.",
-        "license",
-    ),
-}

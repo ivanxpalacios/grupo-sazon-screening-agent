@@ -13,6 +13,9 @@ Language = Literal["en", "es"]
 # Preguntas de referencia que el código entrega a la redacción.
 Reference = Literal["full_name", "last_name", "license"]
 
+# Lo que tiene que redactar Sazi; varias situaciones comparten paso (pedir el apellido es ask_name).
+Situation = Literal["ask_name_again", "ask_last_name", "ask_last_name_again", "ask_license"]
+
 # ---------------------------------------------------------------- mensajes fijos
 
 GREETING = (
@@ -139,6 +142,10 @@ languages ("no", "ok"). An empty list is a normal answer.
 - language: then, "en" or "es" according to language_words. If language_words is empty, "unknown".
 """
 
+# Qué está pidiendo Sazi, para que la extracción entienda las respuestas cortas.
+PENDING_FULL_NAME = "ask full name"
+PENDING_LAST_NAME = "ask last name"
+
 # La extracción nunca recibe la fecha de hoy ni la conversación entera.
 EXTRACTION_USER = """\
 Pending step: {pending}
@@ -195,6 +202,25 @@ Write in {language}.
 Reference wording for the question: "{reference}" Use it almost as is; you may add a short \
 acknowledgement before it and adapt it to the conversation ("usted", context).
 Write only Sazi's next message."""
+
+# Qué tiene que hacer el mensaje de Sazi en cada situación, y su pregunta de referencia.
+SITUATIONS: dict[Situation, tuple[str, Reference]] = {
+    "ask_name_again": (
+        "What they wrote is not their full name. Ask again for their full name, rephrasing the "
+        "question. Never say the answer was wrong.",
+        "full_name",
+    ),
+    "ask_last_name": ("You only have their first name. Ask for their last name.", "last_name"),
+    "ask_last_name_again": (
+        "You only have their first name, and what they wrote is not their last name. Ask again "
+        "for their last name, rephrasing the question. Never say the answer was wrong.",
+        "last_name",
+    ),
+    "ask_license": (
+        "Thank them by their first name, then ask whether they have a valid driver's license.",
+        "license",
+    ),
+}
 
 # Preguntas de referencia, en el idioma de la conversación (salen de los documentos de diseño).
 REFERENCE_QUESTIONS: dict[Reference, dict[Language, str]] = {
