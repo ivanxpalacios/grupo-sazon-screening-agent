@@ -42,6 +42,11 @@ class StageConfig:
     think: bool
     num_ctx: int
 
+    @property
+    def label(self) -> str:
+        """`proveedor:modelo`, como en la línea de comandos: `ollama:gemma4:12b`."""
+        return f"{self.provider}:{self.model}"
+
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
 

@@ -51,8 +51,7 @@ def chat(extraction: ModelClient, writing: ModelClient) -> int:
         vacancy_id=VACANCY_ID,
     )
     transcript = Transcript(started_at=started_at, extraction=extraction.stage, writing=writing.stage)
-    print(f"{GREY}Extracción: {extraction.stage.provider}:{extraction.stage.model} · "
-          f"redacción: {writing.stage.provider}:{writing.stage.model}. "
+    print(f"{GREY}Extracción: {extraction.stage.label} · redacción: {writing.stage.label}. "
           f"Línea vacía o Ctrl-D para salir.{END}\n")
 
     greeting = interview.start()

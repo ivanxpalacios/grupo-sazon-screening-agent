@@ -5,7 +5,13 @@ el prototipo de la rama prototype/prompts, con los cambios de #12 (idioma), #14 
 completo y sin fecha de hoy) y #19 (forma de la frase de la fecha de inicio).
 """
 
-from typing import Any
+from typing import Any, Literal
+
+# Idioma de la conversación; el saludo es siempre en inglés.
+Language = Literal["en", "es"]
+
+# Preguntas de referencia que el código entrega a la redacción.
+Reference = Literal["full_name", "last_name", "license"]
 
 # ---------------------------------------------------------------- mensajes fijos
 
@@ -180,7 +186,7 @@ allowed: in Spanish, if the candidate uses "usted", switch it to "usted" ("conti
 "tu solicitud" → "su solicitud", "Que te vaya bien" → "Que le vaya bien").
 """
 
-LANGUAGE_NAMES = {"en": "English", "es": "Spanish"}
+LANGUAGE_NAMES: dict[Language, str] = {"en": "English", "es": "Spanish"}
 
 WRITING_STEP = """\
 Step ({step}): {instruction}
@@ -191,7 +197,7 @@ acknowledgement before it and adapt it to the conversation ("usted", context).
 Write only Sazi's next message."""
 
 # Preguntas de referencia, en el idioma de la conversación (salen de los documentos de diseño).
-REFERENCE_QUESTIONS: dict[str, dict[str, str]] = {
+REFERENCE_QUESTIONS: dict[Reference, dict[Language, str]] = {
     "full_name": {"en": "What's your full name?", "es": "¿Cuál es tu nombre completo?"},
     "last_name": {"en": "What's your last name?", "es": "¿Cuál es tu apellido?"},
     "license": {

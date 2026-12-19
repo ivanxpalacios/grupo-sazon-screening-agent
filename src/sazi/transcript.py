@@ -11,6 +11,7 @@ from sazi.models import StageConfig
 
 class Transcript:
     def __init__(self, *, started_at: datetime, extraction: StageConfig, writing: StageConfig) -> None:
+        self._stages = {"extraction": extraction, "writing": writing}
         self._data: dict[str, Any] = {
             "started_at": started_at.isoformat(timespec="seconds"),
             "stages": {"extraction": extraction.as_dict(), "writing": writing.as_dict()},
@@ -55,9 +56,11 @@ class Transcript:
     def _markdown(self) -> str:
         d = self._data
         lines = [f"# Transcripción del {d['started_at']}", "", "## Modelos", ""]
-        for name, stage in d["stages"].items():
-            params = ", ".join(f"{k}={v}" for k, v in stage.items() if k not in ("provider", "model"))
-            lines.append(f"- **{name}:** {stage['provider']}:{stage['model']} ({params})")
+        for name, stage in self._stages.items():
+            params = ", ".join(
+                f"{k}={v}" for k, v in stage.as_dict().items() if k not in ("provider", "model")
+            )
+            lines.append(f"- **{name}:** {stage.label} ({params})")
         lines += ["", "## Conversación", ""]
         if d["greeting"]:
             lines += [f"**Sazi:** {d['greeting']}", ""]
