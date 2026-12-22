@@ -20,7 +20,10 @@ class FakeSazi implements Sazi {
     this.replies = replies
   }
 
+  startFails = false
+
   async start(): Promise<StartReply> {
+    if (this.startFails) throw { error: 'model_failed' } satisfies ErrorReply
     return { conversation_id: 'conversation-1', message: GREETING, quick_replies: [], end: null }
   }
 
@@ -145,5 +148,14 @@ describe('the chat with Sazi', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     // The failed number was never answered, so the next message takes it.
     expect(fake.sent.map((m) => m.message_number)).toEqual([1, 1])
+  })
+
+  it('offers no answer field when the conversation could not be created', async () => {
+    const fake = new FakeSazi()
+    fake.startFails = true
+    await openChat(fake)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("Sazi couldn't reply.")
+    expect(screen.queryByPlaceholderText('Type your answer…')).not.toBeInTheDocument()
   })
 })

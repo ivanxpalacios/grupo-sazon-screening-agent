@@ -94,7 +94,7 @@ export default function Chat({ sazi, started }: { sazi: Sazi; started: Promise<S
         )}
       </ol>
       {failed && <p role="alert">Sazi couldn't reply.</p>}
-      {conversation?.end == null && (
+      {conversation !== null && conversation.end === null && (
         <form onSubmit={send}>
           <input
             aria-label="Your answer"

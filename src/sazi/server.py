@@ -40,7 +40,7 @@ class ErrorReply(BaseModel):
     error: ErrorKind
 
 
-class _Failed(Exception):
+class _ErrorResponse(Exception):
     """Ends a request with an HTTP status and an ErrorReply body."""
 
     def __init__(self, status: int, kind: ErrorKind) -> None:
@@ -52,9 +52,11 @@ def create_app(new_interview: Callable[[], Interview]) -> FastAPI:
     app = FastAPI(title="Sazi")
     # Lost when the server restarts: acceptable for the demo.
     conversations: dict[str, Interview] = {}
+    # Conversations that already ended: no message is expected any more.
+    ended: set[str] = set()
 
-    @app.exception_handler(_Failed)
-    def failed(request: Request, e: _Failed) -> JSONResponse:
+    @app.exception_handler(_ErrorResponse)
+    def error_response(request: Request, e: _ErrorResponse) -> JSONResponse:
         return JSONResponse(status_code=e.status, content=ErrorReply(error=e.kind).model_dump())
 
     @app.post("/conversations")
@@ -70,16 +72,20 @@ def create_app(new_interview: Callable[[], Interview]) -> FastAPI:
     # other conversations.
     @app.post(
         "/conversations/{conversation_id}/messages",
-        responses={404: {"model": ErrorReply}, 502: {"model": ErrorReply}},
+        responses={code: {"model": ErrorReply} for code in (404, 409, 502)},
     )
     def respond(conversation_id: str, message: CandidateMessage) -> SaziReply:
         interview = conversations.get(conversation_id)
         if interview is None:
-            raise _Failed(404, "conversation_not_found")
+            raise _ErrorResponse(404, "conversation_not_found")
+        if conversation_id in ended:
+            raise _ErrorResponse(409, "message_out_of_order")
         try:
             reply = interview.respond(message.text)
         except ModelError as e:
-            raise _Failed(502, "model_failed") from e
+            raise _ErrorResponse(502, "model_failed") from e
+        if reply.end is not None:
+            ended.add(conversation_id)
         return SaziReply(message=reply.message, quick_replies=[], end=reply.end)
 
     return app
