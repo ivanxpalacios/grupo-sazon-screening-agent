@@ -21,6 +21,10 @@ _Avoid_: estado, turno (turno es un dato de la solicitud)
 **Confirmación pendiente**:
 Algo que Sazi preguntó si es correcto y espera un sí o un no: la zona interpretada, el "no" a la licencia, la salida voluntaria o el resumen.
 
+**Botón de respuesta rápida**:
+Un botón bajo la pregunta de Sazi que el candidato pulsa en lugar de escribir; envía su texto como si el candidato lo hubiera escrito.
+_Avoid_: opción (una opción es uno de los valores de una opción cerrada), sugerencia
+
 **Resumen**:
 La lista de todos los datos que Sazi muestra al final para que el candidato los confirme o los corrija.
 

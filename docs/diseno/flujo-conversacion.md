@@ -34,6 +34,8 @@ flowchart TD
 
     SUMMARY{"9 · Summary: all correct?"}
     SUMMARY -- "Corrects a field" --> FIX["Update field<br/>(license → No ⇒ go to license confirm)"]
+    SUMMARY -- "No, without saying what" --> WHAT["Ask which detail to change"]
+    WHAT --> FIX
     FIX --> SUMMARY
     SUMMARY -- Confirms --> CREATE[["10 · Create application (structured JSON)"]]
     CREATE --> CLOSE(["Same closing for everyone:<br/>application sent, a recruiter will contact you"])
@@ -51,10 +53,11 @@ flowchart TD
   - Si la colonia no está en el catálogo (un punto de referencia como "near Viveros", un error de escritura) o su nombre existe en varias alcaldías, el agente pide el código postal y, si el candidato no se lo sabe, la alcaldía. No hay límite de intentos.
   - Si dice una ciudad o un municipio fuera de la Ciudad de México, queda como fuera de la zona de servicio sin preguntar más.
   - Después confirma con el candidato el lugar que encontró, también cuando queda fuera de la zona de servicio. Estar fuera de las zonas de servicio **no** cambia la conversación: la entrevista sigue igual.
-- **5 y 6 · Disponibilidad y turno:** el agente dice las opciones dentro de la pregunta. Se elige una sola; una respuesta distinta o una combinación no es válida, así que el agente aclara las opciones y pide elegir. En el turno, quien prefiera varios elige "flexible".
+- **5 y 6 · Disponibilidad y turno:** el agente dice las opciones dentro de la pregunta, aunque el chat las muestre también como [botones de respuesta rápida](#botones-de-respuesta-rápida). Se elige una sola; una respuesta distinta o una combinación no es válida, así que el agente aclara las opciones y pide elegir. En el turno, quien prefiera varios elige "flexible".
 - **7 · Experiencia previa:** cuenta cualquier trabajo de reparto o de chofer, con o sin aplicación. La pregunta habla solo de reparto (delivery), pero si el candidato menciona trabajo de chofer, también cuenta. El agente pregunta en un solo mensaje si tiene experiencia de reparto, cuántos años y dónde; si el candidato dice que sí sin todos los detalles, pregunta solo lo que falte.
 - **8 · Cuándo puede empezar:** pregunta abierta, sin opciones. El código calcula una fecha concreta a partir de la respuesta ("next Monday", "a fin de mes", "en enero") y Sazi la repite al pasar al resumen (confirmación implícita), sin esperar un sí. Si la respuesta no tiene forma de fecha ("cuando me desocupe"), es un día ya pasado, es solo el mes en curso ("en enero" en enero) o está a más de un año, repregunta. Las reglas del cálculo están en [campos-solicitud.md](campos-solicitud.md#cuándo-puede-empezar).
 - **Qué se confirma:** la zona se confirma con una pregunta, porque el agente la **interpreta** y un error cambia la zona de servicio. La fecha de inicio también se interpreta, pero se confirma de forma implícita: Sazi la repite y sigue. Las demás respuestas se aceptan sin preguntar, y el resumen final (etapa 9) hace de red de seguridad.
+- **9 · Resumen:** si el candidato dice que algo está mal sin decir qué (un "no" o el botón "I need to change something"), Sazi pregunta qué dato quiere cambiar ("Which detail would you like to change?" / "¿Qué dato quieres cambiar?") y, con la respuesta, actualiza el dato y vuelve a mostrar el resumen.
 - **10 · Crear solicitud:** es la **única salida que guarda datos**. Solo se guarda lo que dijo el candidato. Las etiquetas y el ranking no se calculan en la conversación.
 - **Cierre:** todos los candidatos que llegan al final reciben el mismo mensaje. El candidato nunca ve ninguna evaluación.
 
@@ -69,6 +72,18 @@ flowchart TD
 | El candidato corrige un dato | Lo actualiza y vuelve a la pregunta en la que estaba. Corregir la licencia a "No" lleva a la confirmación de la etapa 3. |
 | El candidato dice "stop" o "ya no quiero" | Le pregunta si de verdad quiere salir. Si lo confirma, cierra **sin guardar nada**. |
 | El candidato cierra la pestaña | No se guarda nada. |
+
+## Botones de respuesta rápida
+
+En el chat web, bajo algunas preguntas de Sazi aparecen botones que el candidato puede pulsar en lugar de escribir. Son un atajo: no cambian el flujo ni lo que Sazi dice.
+
+- **Dónde hay botones:** solo en las preguntas con un conjunto fijo y corto de respuestas: la licencia, la disponibilidad, el turno y las cuatro confirmaciones pendientes (la zona, el "no" a la licencia, la salida voluntaria y el resumen). El nombre, la colonia, la experiencia y la fecha de inicio van sin botones.
+- **Qué botones:** son fijos para cada paso pendiente y los define el código; el modelo nunca los escribe. Los textos están en [personalidad-agente.md](personalidad-agente.md#textos-de-los-botones).
+- **Idioma:** el de la conversación en ese momento. Pulsar un botón no cambia el idioma.
+- **Escribir sigue siendo posible:** el campo de texto está siempre activo, así que valen las reglas de arriba (corregir un dato, una pregunta ajena, "stop", varios datos de una vez).
+- **Qué recibe Sazi:** el texto visible del botón, como si el candidato lo hubiera escrito. Pasa por la extracción igual que cualquier otro mensaje.
+- **En pantalla:** los botones se muestran solo bajo el último mensaje de Sazi y desaparecen en cuanto el candidato responde, pulsando o escribiendo. El botón pulsado aparece como un mensaje del candidato.
+- **Sazi no depende de los botones:** sigue diciendo las opciones dentro de la pregunta, para que la conversación funcione igual sin ellos (en la línea de comandos, en los casos de desarrollo o si no llegan a mostrarse).
 
 ## Diálogos de muestra
 
