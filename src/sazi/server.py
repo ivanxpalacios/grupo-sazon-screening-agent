@@ -53,6 +53,8 @@ class _ErrorResponse(Exception):
 
 @dataclass
 class _Conversation:
+    """One Interview and what decides what to do with each message number."""
+
     interview: Interview
     answered: int = 0
     """The last message number answered; 0 before the first."""
@@ -62,6 +64,28 @@ class _Conversation:
     """True while message `answered + 1` is with the models."""
     lock: threading.Lock = field(default_factory=threading.Lock)
     """Guards the fields above: requests run in worker threads."""
+
+    def claim(self, number: int) -> SaziReply | None:
+        """The saved reply if `number` was already answered; otherwise takes `number` for
+        processing, or raises busy or message_out_of_order."""
+        with self.lock:
+            last = self.last_reply
+            if number == self.answered and last is not None:
+                return last
+            if self.processing and number == self.answered + 1:
+                raise _ErrorResponse(409, "busy")
+            # After the end no message is expected any more.
+            if number != self.answered + 1 or (last is not None and last.end is not None):
+                raise _ErrorResponse(409, "message_out_of_order")
+            self.processing = True
+            return None
+
+    def settle(self, number: int, reply: SaziReply | None) -> None:
+        """Ends the processing of `number`: answered with `reply`, or failed if None."""
+        with self.lock:
+            self.processing = False
+            if reply is not None:
+                self.answered, self.last_reply = number, reply
 
 
 def create_app(new_interview: Callable[[], Interview]) -> FastAPI:
@@ -98,31 +122,21 @@ def create_app(new_interview: Callable[[], Interview]) -> FastAPI:
         if conversation is None:
             raise _ErrorResponse(404, "conversation_not_found")
         number = message.message_number
-        with conversation.lock:
-            last = conversation.last_reply
-            if number == conversation.answered and last is not None:
-                return last
-            if conversation.processing and number == conversation.answered + 1:
-                raise _ErrorResponse(409, "busy")
-            # After the end no message is expected any more.
-            if number != conversation.answered + 1 or (last is not None and last.end is not None):
-                raise _ErrorResponse(409, "message_out_of_order")
-            conversation.processing = True
+        saved = conversation.claim(number)
+        if saved is not None:
+            return saved
         try:
             reply = conversation.interview.respond(message.text)
         except Exception as e:
             # Any failure, the model's or a step the interview can't handle, leaves the
             # interview as it was (#56): the same number can be sent again.
             logger.exception("Conversation %s, message %d failed.", conversation_id, number)
-            with conversation.lock:
-                conversation.processing = False
+            conversation.settle(number, None)
             raise _ErrorResponse(502, "model_failed") from e
         sazi_reply = SaziReply(
             message=reply.message, quick_replies=conversation.interview.quick_replies, end=reply.end
         )
-        with conversation.lock:
-            conversation.answered, conversation.last_reply = number, sazi_reply
-            conversation.processing = False
+        conversation.settle(number, sazi_reply)
         return sazi_reply
 
     return app

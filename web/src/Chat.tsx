@@ -44,8 +44,9 @@ export default function Chat({
   const [unanswered, setUnanswered] = useState<string | null>(null)
   // The timers of the reply on its way, cleared when it arrives or the chat closes.
   const timers = useRef<number[]>([])
-  // Counts the tries: a reply that comes after its try gave up (the time limit, leaving) is ignored.
-  const tries = useRef(0)
+  // Which try is still listening for its reply. A try that gave up (the time limit, leaving
+  // the chat) no longer matches, so a reply that comes after that is ignored.
+  const currentTry = useRef(0)
   const [text, setText] = useState('')
   const [askingToLeave, setAskingToLeave] = useState(false)
   const body = useRef<HTMLElement>(null)
@@ -65,7 +66,7 @@ export default function Chat({
   }
   useEffect(
     () => () => {
-      tries.current += 1
+      currentTry.current += 1
       clearTimers()
     },
     [],
@@ -128,17 +129,18 @@ export default function Chat({
       quickReplies: [],
     })
     setUnanswered(message)
-    ask(conversation, message)
+    sendUnanswered(conversation, message)
     return true
   }
 
   /** Sends the unanswered message, the first time or again with Try again: same number. */
-  function ask(conversation: Conversation, message: string) {
+  function sendUnanswered(conversation: Conversation, message: string) {
     const number = conversation.nextNumber
-    const thisTry = ++tries.current
-    const finish = (failure: Failure | null) => {
-      if (thisTry !== tries.current) return false
-      tries.current += 1
+    const thisTry = ++currentTry.current
+    // Stops waiting, with a failure or none; false if this try had already given up.
+    const stopWaiting = (failure: Failure | null) => {
+      if (thisTry !== currentTry.current) return false
+      currentTry.current += 1
       clearTimers()
       setWaiting(false)
       setSlow(false)
@@ -150,11 +152,11 @@ export default function Chat({
     clearTimers()
     timers.current.push(
       window.setTimeout(() => setSlow(true), SLOW_NOTICE_MS),
-      window.setTimeout(() => finish('retry'), TIME_LIMIT_MS),
+      window.setTimeout(() => stopWaiting('retry'), TIME_LIMIT_MS),
     )
     sazi.send({ conversation_id: conversation.id, message_number: number, text: message }).then(
       (reply) => {
-        if (!finish(null)) return
+        if (!stopWaiting(null)) return
         setUnanswered(null)
         // Only an answered number is used up.
         setConversation(
@@ -170,13 +172,13 @@ export default function Chat({
       },
       (error: unknown) => {
         const kind = (error as Partial<ErrorReply> | null)?.error
-        finish(kind === 'conversation_not_found' ? 'gone' : 'retry')
+        stopWaiting(kind === 'conversation_not_found' ? 'gone' : 'retry')
       },
     )
   }
 
   function tryAgain() {
-    if (conversation !== null && unanswered !== null) ask(conversation, unanswered)
+    if (conversation !== null && unanswered !== null) sendUnanswered(conversation, unanswered)
   }
 
   return (
@@ -206,20 +208,23 @@ export default function Chat({
         <p className="chat-day">Today</p>
         <MessageList messages={conversation?.messages ?? []} waiting={waiting} />
         {waiting && slow && <p className="chat-slow">This is taking a little longer than usual…</p>}
-        {failed === 'retry' && (
+        {failed !== null && (
           <div className="chat-error" role="alert">
-            <p>Sazi couldn't reply. Your message wasn't lost.</p>
-            <button type="button" onClick={tryAgain}>
-              ↻ Try again
-            </button>
-          </div>
-        )}
-        {failed === 'gone' && (
-          <div className="chat-error" role="alert">
-            <p>Sazi couldn't reply.</p>
-            <button type="button" onClick={onBack}>
-              Back to the job
-            </button>
+            {failed === 'retry' ? (
+              <>
+                <p>Sazi couldn't reply. Your message wasn't lost.</p>
+                <button type="button" onClick={tryAgain}>
+                  ↻ Try again
+                </button>
+              </>
+            ) : (
+              <>
+                <p>Sazi couldn't reply.</p>
+                <button type="button" onClick={onBack}>
+                  Back to the job
+                </button>
+              </>
+            )}
           </div>
         )}
         {!waiting && <QuickReplies replies={conversation?.quickReplies ?? []} onPress={say} />}

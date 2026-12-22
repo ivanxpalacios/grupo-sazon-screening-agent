@@ -1,6 +1,7 @@
 """HTTP tests of the server, with FastAPI's test client, fake model clients and a fixed clock.
 
-They send requests like the chat's and only check the responses.
+They send requests like the chat's and check the responses; the retry tests also count the
+calls to the fake models, because «without calling the models again» is what they promise.
 """
 
 import threading
