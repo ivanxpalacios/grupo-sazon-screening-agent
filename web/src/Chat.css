@@ -225,3 +225,71 @@
     max-width: 70%;
   }
 }
+
+.chat-ended {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.chat-ended p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.chat-ended-back {
+  flex: none;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--clay);
+  color: var(--white);
+  font-weight: 600;
+}
+
+.leave-backdrop {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(43 29 20 / 45%);
+}
+
+.leave-dialog {
+  width: 100%;
+  max-width: 340px;
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.leave-dialog p {
+  margin: 0 0 18px;
+}
+
+.leave-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.leave-actions button {
+  flex: 1;
+  padding: 11px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.leave-stay {
+  border: 0;
+  background: var(--clay);
+  color: var(--white);
+}
+
+.leave-leave {
+  border: 1.5px solid var(--clay);
+  background: none;
+  color: var(--clay-dark);
+}
