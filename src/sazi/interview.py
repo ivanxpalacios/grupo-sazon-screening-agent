@@ -1,8 +1,3 @@
-"""La entrevista: el estado y las reglas de Sazi (ADR 0001).
-
-El modelo solo extrae y redacta; este módulo valida, guarda, lleva el estado y elige el paso.
-"""
-
 import json
 import re
 import time
@@ -19,7 +14,7 @@ from sazi.zones import ZoneCatalog
 
 Clock = Callable[[], datetime]
 
-# Los nombres de los pasos y de los finales son parte del formato de los casos de desarrollo.
+# Step and end names are part of the development cases' format.
 Step = Literal[
     "ask_name",
     "ask_license",
@@ -37,13 +32,12 @@ Step = Literal[
 ]
 End = Literal["application_created", "closed_no_license", "closed_withdrawal"]
 
-# Por ahora solo funciona el paso del nombre; el resto del recorrido llega en el ticket siguiente.
 IMPLEMENTED_STEPS: frozenset[Step] = frozenset({"ask_name"})
 
 
 @dataclass(frozen=True)
 class Turn:
-    """Lo que la transcripción necesita de un turno."""
+    """What the transcript needs from a turn."""
 
     pending_step: Step
     extraction_raw: str
@@ -55,8 +49,7 @@ class Turn:
 
 @dataclass(frozen=True, kw_only=True)
 class Reply:
-    """Lo que devuelve la entrevista: el mensaje de Sazi, el paso pendiente y, si lo hubo, el
-    final y la solicitud."""
+    """Sazi's message and the pending step; end and application only once the interview ends."""
 
     message: str
     step: Step
@@ -66,7 +59,7 @@ class Reply:
 
 @dataclass(frozen=True, kw_only=True)
 class TurnReply(Reply):
-    """La respuesta a un mensaje del candidato, con lo que necesita la transcripción."""
+    """The reply to a candidate's message, plus what the transcript needs."""
 
     turn: Turn
 
@@ -88,16 +81,16 @@ class Interview:
         self._vacancy_id = vacancy_id
         self._step: Step = "ask_name"
         self._language: Language = "en"
-        # Vacía: sin nombre; una palabra: nombre a medias; dos o más: nombre completo.
+        # Empty: no name; one word: first name only; two or more: full name.
         self._name_words: list[str] = []
         self._conversation: list[Message] = []
 
     def start(self) -> Reply:
-        """El saludo fijo, en inglés, enviado tal cual sin pasar por el modelo."""
+        """The fixed greeting, in English, sent as is without going through the model."""
         return Reply(message=prompts.GREETING, step=self._step)
 
     def respond(self, message: str) -> TurnReply:
-        """Procesa un mensaje del candidato: extrae, aplica las reglas y redacta la respuesta."""
+        """Extracts, applies the rules and writes Sazi's reply."""
         pending = self._step
         if pending not in IMPLEMENTED_STEPS:
             raise NotImplementedError(f"El paso {pending} aún no está implementado.")
@@ -120,19 +113,19 @@ class Interview:
         )
         return TurnReply(message=text, step=self._step, turn=turn)
 
-    # ------------------------------------------------------------ idioma
+    # ------------------------------------------------------------ language
 
     def _take_language(self, data: dict[str, Any]) -> None:
-        """Sigue al último mensaje con idioma claro. Sin palabras que lo muestren, es `unknown`
-        diga lo que diga el modelo, y `unknown` no cambia el idioma."""
+        """Follows the last message with a clear language. With no words that show it, the language
+        is `unknown` whatever the model says, and `unknown` doesn't change it."""
         language = data.get("language")
         if data.get("language_words") and language in ("en", "es"):
             self._language = language
 
-    # ------------------------------------------------------------ nombre
+    # ------------------------------------------------------------ name
 
     def _take_name(self, data: dict[str, Any], message: str) -> dict[str, Any]:
-        """Aplica el dato del nombre y devuelve lo aceptado; vacío si no hay un nombre válido."""
+        """Applies the name and returns what was accepted; empty if there is no valid name."""
         name = data.get("full_name")
         if not isinstance(name, str):
             return {}
@@ -141,11 +134,11 @@ class Interview:
             return {}
         known, words = self._name_words, name.split()
         if known and words[0].casefold() == known[0].casefold():
-            words = words[1:]  # el modelo repitió el nombre de pila que ya teníamos
-        # Un nombre que el candidato no escribió (sacado del mensaje de Sazi) no vale.
+            words = words[1:]  # the model repeated the first name we already had
+        # A name the candidate didn't write (taken from Sazi's message) doesn't count.
         if words and not _appears_in(words[0], message):
             return {}
-        # El formato va sobre el nombre ya unido, para que las partículas queden bien en medio.
+        # Format the joined name, so particles in the middle come out right.
         self._name_words = _format_name(" ".join([*known, *words])).split()
         if len(self._name_words) == 1:
             return {"partial_name": self._name_words[0]}
@@ -153,14 +146,14 @@ class Interview:
         return {"full_name": " ".join(self._name_words)}
 
     def _situation(self, accepted: dict[str, Any]) -> Situation:
-        """Lo que tiene que redactar Sazi, según el nombre que ya hay y lo aceptado en el turno."""
+        """What Sazi must write, given the name so far and what this turn accepted."""
         if len(self._name_words) >= 2:
             return "ask_license"
         if not accepted:
             return "ask_last_name_again" if self._name_words else "ask_name_again"
         return "ask_last_name"
 
-    # ------------------------------------------------------------ modelo
+    # ------------------------------------------------------------ model
 
     def _last_sazi(self) -> str:
         for m in reversed(self._conversation):
@@ -169,8 +162,7 @@ class Interview:
         return prompts.GREETING
 
     def _extract(self, message: str) -> tuple[str, dict[str, Any], float]:
-        """Devuelve el JSON crudo, ese mismo JSON convertido en diccionario y los segundos que
-        tardó la llamada."""
+        """Returns the raw JSON, the same JSON as a dict, and the seconds the call took."""
         user = prompts.EXTRACTION_USER.format(
             pending=prompts.PENDING_LAST_NAME if self._name_words else prompts.PENDING_FULL_NAME,
             last_sazi=self._last_sazi(),
@@ -193,8 +185,8 @@ class Interview:
         return raw, data, seconds
 
     def _instruction(self, situation: Situation) -> str:
-        """El mensaje de sistema final de la redacción: paso, nombre de pila, idioma y pregunta
-        de referencia."""
+        """The writing call's final system message: step, first name, language and reference
+        question."""
         what_to_do, reference = prompts.SITUATIONS[situation]
         return prompts.WRITING_STEP.format(
             step=self._step,
@@ -205,7 +197,7 @@ class Interview:
         )
 
     def _write(self, instruction: str) -> tuple[str, float]:
-        """Devuelve el mensaje de Sazi y los segundos que tardó la llamada."""
+        """Returns Sazi's message and the seconds the call took."""
         messages: list[Message] = [
             {"role": "system", "content": prompts.WRITING_SYSTEM},
             {"role": "assistant", "content": prompts.GREETING},
@@ -219,31 +211,28 @@ class Interview:
 def _timed_complete(
     client: ModelClient, messages: list[Message], schema: dict[str, Any] | None = None
 ) -> tuple[str, float]:
-    """Llama al modelo y devuelve el texto y los segundos que tardó."""
     start = time.perf_counter()
     text = client.complete(messages, schema)
     return text, round(time.perf_counter() - start, 3)
 
 
 def _normalize(text: str) -> str:
-    """Una sola forma de escribir lo mismo: acentos compuestos («é» como un carácter, no «e» más
-    el acento) y el apóstrofo recto en lugar del curvo."""
     return unicodedata.normalize("NFC", text).replace("’", "'")
 
 
-# Puntuación que puede rodear el nombre en el mensaje («Mario López.», «¡Mario!»).
+# Punctuation that can surround the name in the message ("Mario López.", "¡Mario!").
 _EDGE_PUNCTUATION = " .,;:!?¡¿\"«»“”()"
 
 _NAME_SYMBOLS = frozenset(" -'")
 
 
 def _looks_like_a_name(name: str) -> bool:
-    """Letras (con acentos y ñ), guiones, apóstrofos y espacios, con al menos una letra."""
+    """Letters (accents and ñ included), hyphens, apostrophes and spaces, with at least one letter."""
     return any(c.isalpha() for c in name) and all(c.isalpha() or c in _NAME_SYMBOLS for c in name)
 
 
 def _appears_in(word: str, message: str) -> bool:
-    """Si la palabra aparece como palabra completa en el mensaje, sin distinguir mayúsculas."""
+    """Whether the word appears as a whole word in the message, ignoring case."""
     words = re.findall(r"[\w'-]+", _normalize(message))
     return word.casefold() in {w.casefold() for w in words}
 
@@ -252,8 +241,8 @@ _PARTICLES = frozenset({"de", "del", "la", "y"})
 
 
 def _format_name(name: str) -> str:
-    """Mayúscula inicial en cada palabra (también tras guion o apóstrofo), salvo las partículas
-    «de», «del», «la» e «y» en medio del nombre: «María de la Cruz»."""
+    """Capitalizes each word (also after a hyphen or apostrophe), except the particles "de",
+    "del", "la" and "y" in the middle of the name: "María de la Cruz"."""
     words = name.split()
     formatted = []
     for i, word in enumerate(words):
