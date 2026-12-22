@@ -1303,8 +1303,7 @@ def test_after_the_license_closing_the_interview_takes_no_more_messages() -> Non
     assert len(extractor.calls) == calls
 
 
-def test_back_from_the_summary_the_confirmation_does_not_replace_data_already_given() -> None:
-    # Corrections in the summary are another rule: here only the license changes.
+def test_back_from_the_summary_the_corrections_with_the_yes_to_the_license_are_saved() -> None:
     back_to_yes = extraction(has_valid_license=True, zone_place="Roma", availability="part_time")
     interview, _, _ = walk(8, extraction(has_valid_license=False), back_to_yes)
     interview.respond("I don't have a license")
@@ -1312,8 +1311,11 @@ def test_back_from_the_summary_the_confirmation_does_not_replace_data_already_gi
     reply = interview.respond("I do have one, and I moved to Roma, part time")
 
     assert reply.step == "show_summary"
-    assert reply.turn.accepted == {"has_valid_license": True}
-    assert reply.message == SUMMARY.format(start="Thursday, January 14")
+    assert reply.turn.accepted == {
+        "has_valid_license": True, "zone": "out_of_service_area",
+        "zone_raw": "I do have one, and I moved to Roma, part time", "availability": "part_time",
+    }
+    assert "- Zone: Cuauhtémoc, Mexico City\n- Availability: Part-time\n" in reply.message
 
 
 # ------------------------------------------------------------ withdrawal
@@ -1507,3 +1509,399 @@ def test_the_withdrawal_in_spanish_uses_the_spanish_question_and_closing() -> No
     assert reply.end == "closed_withdrawal"
     assert '"Sin problema, Mario. ¡Que te vaya bien!"' in writer.last_instruction
     assert "Write in Spanish." in writer.last_instruction
+
+
+# ------------------------------------------------------------ several pieces of data in one message
+
+
+def test_data_given_without_being_asked_is_saved_and_only_what_is_missing_is_asked() -> None:
+    both = extraction(confirmation="yes", availability="weekends_only", preferred_shift="evening")
+    interview, _, writer = walk(3, both)
+
+    reply = interview.respond("yes. Also I can only work weekends, evenings")
+
+    assert reply.step == "ask_experience"
+    assert reply.turn.accepted == {
+        "zone": "cdmx-coyoacan",
+        "zone_raw": "I live in Coyoacán",
+        "availability": "weekends_only",
+        "preferred_shift": "evening",
+    }
+    assert "Have you done delivery work before?" in writer.last_instruction
+
+
+def test_the_code_writes_the_acknowledgement_of_the_data_given_without_being_asked() -> None:
+    both = extraction(confirmation="yes", availability="weekends_only", preferred_shift="evening")
+    interview, _, writer = walk(3, both)
+
+    interview.respond("yes. Also I can only work weekends, evenings")
+
+    assert (
+        '"Very good. Availability: weekends only. Preferred shift: evening."' in writer.last_instruction
+    )
+
+
+def test_the_acknowledgement_uses_the_summary_labels_in_spanish() -> None:
+    both = extraction(
+        confirmation="yes", availability="weekends_only", preferred_shift="evening",
+        language_words=["sí", "solo"], language="es",
+    )
+    interview, _, writer = walk_in_spanish(3, both)
+
+    interview.respond("sí. Solo puedo fines de semana, en la noche")
+
+    assert (
+        '"Muy bien. Disponibilidad: solo fines de semana. Turno de preferencia: noche."'
+        in writer.last_instruction
+    )
+
+
+def test_without_data_given_unasked_there_is_no_fixed_acknowledgement() -> None:
+    interview, _, writer = walk(4, extraction(availability="full_time"))
+
+    interview.respond("full-time")
+
+    assert "Very good." not in writer.last_instruction
+    assert "acknowledgement, exactly" not in writer.last_instruction
+
+
+def test_the_name_and_the_license_can_come_in_the_first_message() -> None:
+    first = extraction(full_name="Mario López", has_valid_license=True, availability="part_time")
+    interview, _, writer = make(first)
+    interview.start()
+
+    reply = interview.respond("I'm Mario López, I have my license and I want part-time")
+
+    assert reply.step == "ask_zone"
+    assert reply.turn.accepted == {
+        "full_name": "Mario López", "has_valid_license": True, "availability": "part_time",
+    }
+    assert '"Very good. Driver\'s license: yes. Availability: part-time."' in writer.last_instruction
+
+
+def test_a_start_date_given_early_is_acknowledged_with_the_date_and_not_asked_again() -> None:
+    early = extraction(availability="full_time", start_form="tomorrow")
+    path = [*HAPPY_PATH[:4], ("full-time, and I can start tomorrow", early), *HAPPY_PATH[5:7]]
+    interview, _, writer = make(*(e for _, e in path), extraction(confirmation="yes"))
+    interview.start()
+    replies = [interview.respond(m) for m, _ in path]
+
+    assert replies[4].turn.accepted == {"availability": "full_time", "start_date": "2027-01-14"}
+    assert "Start date: Thursday, January 14." in writer.calls[4][-1]["content"]
+    assert replies[-1].step == "show_summary"
+    assert interview.respond("yes").end == "application_created"
+
+
+def test_a_zone_given_with_another_answer_is_confirmed_before_the_first_missing_data() -> None:
+    early = extraction(full_name="Mario López", zone_place="Coyoacán", zone_outside_mexico_city=False)
+    interview, _, writer = make(early, extraction(confirmation="yes"))
+    interview.start()
+
+    reply = interview.respond("Mario López, from Coyoacán")
+
+    assert reply.step == "confirm_zone"
+    assert "Just to confirm: Coyoacán, Mexico City?" in writer.last_instruction
+    assert interview.respond("yes").step == "ask_license"
+
+
+def test_experience_given_early_is_saved_and_its_details_asked_when_missing() -> None:
+    early = extraction(confirmation="yes", has_delivery_experience=True, experience_years=2)
+    interview, _, _ = walk(3, early, extraction(availability="full_time"), extraction(preferred_shift="evening"))
+    interview.respond("yes, and I did deliveries for 2 years")
+    interview.respond("full-time")
+
+    reply = interview.respond("evenings")
+
+    assert reply.step == "ask_experience_details"
+
+
+# ------------------------------------------------------------ corrections
+
+
+def test_a_different_value_given_midway_replaces_the_saved_one_and_is_acknowledged() -> None:
+    interview, _, writer = walk(6, extraction(availability="part_time"))
+
+    reply = interview.respond("sorry, I meant part-time")
+
+    assert reply.step == "ask_experience"
+    assert reply.turn.accepted == {"availability": "part_time"}
+    assert '"Very good. Availability: part-time."' in writer.last_instruction
+    assert "rephrasing" not in writer.last_instruction
+
+
+def test_the_same_value_given_again_is_not_a_correction() -> None:
+    interview, _, writer = walk(6, extraction(availability="full_time"))
+
+    reply = interview.respond("full-time, as I said")
+
+    assert reply.turn.accepted == {}
+    assert "Very good." not in writer.last_instruction
+
+
+def test_a_different_full_name_given_midway_replaces_it() -> None:
+    interview, _, writer = walk(4, extraction(full_name="Mario López García", availability="full_time"))
+
+    reply = interview.respond("full-time. And my full name is Mario López García")
+
+    assert reply.turn.accepted == {"availability": "full_time", "full_name": "Mario López García"}
+    assert '"Very good. Name: Mario López García."' in writer.last_instruction
+
+
+def test_a_new_zone_given_midway_is_confirmed_and_then_the_interview_goes_on() -> None:
+    moved = extraction(preferred_shift="evening", zone_place="Tlalpan", zone_outside_mexico_city=False)
+    interview, _, writer = walk(5, moved, extraction(confirmation="yes"))
+
+    asked = interview.respond("evenings. Oh, and I live in Tlalpan now")
+    reply = interview.respond("yes")
+
+    assert asked.step == "confirm_zone"
+    assert "Just to confirm: Tlalpan, Mexico City?" in writer.calls[-2][-1]["content"]
+    assert reply.step == "ask_experience"
+    assert reply.turn.accepted == {"zone": "cdmx-tlalpan", "zone_raw": "evenings. Oh, and I live in Tlalpan now"}
+
+
+def test_midway_a_value_that_is_not_valid_keeps_the_saved_one() -> None:
+    interview, _, _ = walk(
+        6, extraction(availability="unclear", full_name="Mario", zone_place="CDMX", zone_outside_mexico_city=False)
+    )
+
+    reply = interview.respond("Mario, CDMX, any time")
+
+    assert reply.step == "ask_experience"
+    assert reply.turn.accepted == {}
+
+
+# ------------------------------------------------------------ corrections in the summary
+
+
+def test_a_correction_in_the_summary_shows_the_summary_again_updated_without_the_model() -> None:
+    interview, _, writer = walk(8, extraction(confirmation="no", preferred_shift="morning"))
+    calls = len(writer.calls)
+
+    reply = interview.respond("no, I prefer mornings")
+
+    assert reply.step == "show_summary"
+    assert reply.turn.accepted == {"preferred_shift": "morning"}
+    assert reply.message == SUMMARY.format(start="Thursday, January 14").replace(
+        "Preferred shift: Evening", "Preferred shift: Morning"
+    )
+    assert len(writer.calls) == calls
+
+
+def test_a_yes_with_a_correction_in_the_summary_creates_nothing_and_shows_it_again() -> None:
+    interview, _, _ = walk(8, extraction(confirmation="yes", availability="part_time"), extraction(confirmation="yes"))
+
+    reply = interview.respond("yes, but part-time")
+
+    assert reply.end is None and reply.application is None
+    assert "- Availability: Part-time\n" in reply.message
+    final = interview.respond("yes")
+    assert final.application is not None and final.application["availability"] == "part_time"
+
+
+def test_a_zone_corrected_in_the_summary_is_saved_without_confirming_it_apart() -> None:
+    moved = extraction(confirmation="no", zone_place="04100", zone_outside_mexico_city=False)
+    interview, _, _ = walk(8, moved, extraction(confirmation="yes"))
+
+    reply = interview.respond("no, my postal code is 04100")
+
+    assert reply.step == "show_summary"
+    assert reply.turn.accepted == {"zone": "cdmx-coyoacan", "zone_raw": "no, my postal code is 04100"}
+    assert "- Zone: Del Carmen, Coyoacán\n" in reply.message
+    application = interview.respond("yes").application
+    assert application is not None and application["zone_raw"] == "no, my postal code is 04100"
+
+
+def test_a_corrected_start_date_in_the_summary_is_acknowledged_with_the_summary() -> None:
+    later = extraction(confirmation="no", start_form="weekday", start_weekday="monday")
+    interview, _, _ = walk(8, later)
+
+    reply = interview.respond("no, I can start next Monday")
+
+    assert reply.message.startswith("Got it, from Monday, January 18. Here's your summary:")
+
+
+def test_an_unclear_option_in_the_summary_asks_only_for_it_and_goes_back_to_the_summary() -> None:
+    interview, _, writer = walk(
+        8, extraction(confirmation="no", availability="unclear"), extraction(availability="part_time")
+    )
+
+    asked = interview.respond("no, it's part-time and weekends")
+
+    assert asked.step == "ask_availability"
+    assert "pick only one" in writer.last_instruction
+    reply = interview.respond("part-time")
+    assert reply.step == "show_summary"
+    assert "- Availability: Part-time\n" in reply.message
+
+
+def test_a_one_word_name_in_the_summary_asks_only_for_the_name_and_goes_back_to_the_summary() -> None:
+    interview, _, writer = walk(
+        8, extraction(confirmation="no", full_name="Pérez"), extraction(full_name="Mario Pérez")
+    )
+
+    asked = interview.respond("no, it's Pérez")
+
+    assert asked.step == "ask_name"
+    assert "What's your full name?" in writer.last_instruction
+    reply = interview.respond("Mario Pérez")
+    assert reply.step == "show_summary"
+    assert "- Name: Mario Pérez\n" in reply.message
+
+
+def test_only_the_city_in_the_summary_asks_for_the_colonia_and_saves_it_without_confirming() -> None:
+    interview, _, writer = walk(
+        8,
+        extraction(confirmation="no", zone_place="CDMX", zone_outside_mexico_city=False),
+        extraction(zone_place="Roma", zone_outside_mexico_city=False),
+    )
+
+    asked = interview.respond("no, I live in CDMX")
+
+    assert asked.step == "ask_zone"
+    assert "Which neighborhood (colonia) do you live in?" in writer.last_instruction
+    reply = interview.respond("Roma")
+    assert reply.step == "show_summary"
+    assert reply.turn.accepted == {"zone": "out_of_service_area", "zone_raw": "Roma"}
+    assert "- Zone: Cuauhtémoc, Mexico City\n" in reply.message
+
+
+def test_a_no_to_the_summary_without_saying_what_to_change_asks_which_data() -> None:
+    interview, extractor, writer = walk(
+        8, extraction(confirmation="no"), extraction(preferred_shift="morning")
+    )
+
+    asked = interview.respond("no")
+
+    assert asked.step == "show_summary"
+    assert asked.end is None
+    assert "Which information would you like to correct?" in writer.last_instruction
+    calls = len(writer.calls)
+    reply = interview.respond("the shift, mornings")
+    assert extractor.calls[-1][0][-1]["content"].startswith("Pending step: ask which data to correct\n")
+    assert reply.step == "show_summary"
+    assert "- Preferred shift: Morning\n" in reply.message
+    assert len(writer.calls) == calls
+
+
+def test_after_asking_which_data_an_answer_without_data_shows_the_summary_again() -> None:
+    interview, _, _ = walk(8, extraction(confirmation="no"), extraction())
+    interview.respond("no")
+
+    reply = interview.respond("nothing, it's fine")
+
+    assert reply.message == SUMMARY.format(start="Thursday, January 14")
+
+
+# ------------------------------------------------------------ off-topic questions
+
+
+def test_an_off_topic_question_is_answered_before_the_pending_question_in_the_same_message() -> None:
+    interview, _, writer = walk(2, extraction(off_topic_question=True))
+
+    reply = interview.respond("how much does it pay?")
+
+    assert reply.step == "ask_zone"
+    assert reply.end is None
+    instruction = writer.last_instruction
+    assert "don't have that information" in instruction
+    assert instruction.index("don't have that information") < instruction.index("Going back to the previous question:")
+    assert "Which neighborhood (colonia) and city do you live in?" in instruction
+    assert "rephrasing" not in instruction
+
+
+def test_an_off_topic_question_with_the_answer_moves_on_without_going_back() -> None:
+    asked = extraction(off_topic_question=True, zone_place="Coyoacán", zone_outside_mexico_city=False)
+    interview, _, writer = walk(2, asked)
+
+    reply = interview.respond("Coyoacán. Do you give a motorcycle?")
+
+    assert reply.step == "confirm_zone"
+    assert "don't have that information" in writer.last_instruction
+    assert "Going back to the previous question" not in writer.last_instruction
+
+
+def test_an_off_topic_question_in_spanish_goes_back_with_the_spanish_phrase() -> None:
+    asked = extraction(off_topic_question=True, language_words=["cuánto", "pagan"], language="es")
+    interview, _, writer = walk_in_spanish(2, asked)
+
+    interview.respond("¿cuánto pagan?")
+
+    assert "Volviendo a la pregunta anterior:" in writer.last_instruction
+    assert "Write in Spanish." in writer.last_instruction
+
+
+def test_an_off_topic_question_in_the_summary_is_answered_by_the_code_before_the_summary() -> None:
+    interview, _, writer = walk(8, extraction(off_topic_question=True))
+    calls = len(writer.calls)
+
+    reply = interview.respond("when do I get paid?")
+
+    assert reply.message == (
+        "I don't have that information right now, but the recruiter will be able to answer that "
+        "later. " + SUMMARY.format(start="Thursday, January 14")
+    )
+    assert len(writer.calls) == calls
+
+
+def test_wanting_to_quit_comes_before_an_off_topic_question() -> None:
+    interview, _, writer = walk(2, extraction(wants_to_quit=True, off_topic_question=True))
+
+    reply = interview.respond("how much does it pay? never mind, stop")
+
+    assert reply.step == "confirm_withdrawal"
+    assert "don't have that information" not in writer.last_instruction
+
+
+def test_a_no_to_the_license_comes_before_an_off_topic_question_that_is_still_answered() -> None:
+    interview, _, writer = walk(1, extraction(has_valid_license=False, off_topic_question=True))
+
+    reply = interview.respond("no, is a license required?")
+
+    assert reply.step == "confirm_no_license"
+    assert "don't have that information" in writer.last_instruction
+    assert "Just to confirm: you don't have a valid driver's license right now?" in writer.last_instruction
+
+
+def test_an_off_topic_question_with_a_closing_gets_only_the_closing() -> None:
+    interview, _, writer = walk(8, extraction(confirmation="yes", off_topic_question=True))
+
+    reply = interview.respond("yes. When will they call me?")
+
+    assert reply.end == "application_created"
+    assert "don't have that information" not in writer.last_instruction
+
+
+# ------------------------------------------------------------ priority
+
+
+def test_a_no_to_the_license_is_confirmed_before_a_zone_given_in_the_same_message() -> None:
+    first = extraction(
+        full_name="Mario López", has_valid_license=False, zone_place="Coyoacán", zone_outside_mexico_city=False,
+    )
+    interview, _, _ = make(first, extraction(confirmation="no"))
+    interview.start()
+
+    asked = interview.respond("Mario López, no license, I live in Coyoacán")
+    reply = interview.respond("no, I do have one")
+
+    assert asked.step == "confirm_no_license"
+    assert asked.turn.accepted == {
+        "full_name": "Mario López", "has_valid_license": False, "zone_to_confirm": "cdmx-coyoacan",
+    }
+    assert reply.step == "confirm_zone"
+
+
+def test_a_no_to_the_license_before_the_name_closes_with_the_license_text_without_a_name() -> None:
+    interview, _, writer = make(extraction(has_valid_license=False), extraction(confirmation="yes"))
+    interview.start()
+    interview.respond("I don't have a driver's license, is that a problem?")
+
+    reply = interview.respond("yes")
+
+    assert reply.end == "closed_no_license"
+    closing = (
+        "Thanks for being upfront. A valid driver's license is required for this position, so we "
+        "can't continue for now. We wish you the best!"
+    )
+    assert f'"{closing}"' in writer.last_instruction

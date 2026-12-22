@@ -4,12 +4,12 @@ Language = Literal["en", "es"]
 Reference = Literal[
     "full_name", "last_name", "license", "confirm_no_license", "zone", "colonia", "postal_code",
     "confirm_zone", "availability", "shift", "experience", "experience_years", "experience_places",
-    "experience_details", "start", "confirm_withdrawal",
+    "experience_details", "start", "confirm_withdrawal", "correction",
 ]
 Situation = Literal[
     "ask_name", "ask_last_name", "ask_license", "confirm_no_license", "ask_zone", "ask_colonia",
     "ask_postal_code", "confirm_zone", "ask_availability", "ask_schedule", "ask_experience",
-    "ask_experience_details", "ask_start", "confirm_withdrawal",
+    "ask_experience_details", "ask_start", "confirm_withdrawal", "ask_correction",
 ]
 
 # ---------------------------------------------------------------- fixed messages
@@ -75,7 +75,9 @@ The candidate is applying for a Delivery Driver job at Grupo Sazón (a restauran
 and is chatting with Sazi, a virtual hiring assistant. The candidate writes in English or Spanish.
 
 Rules:
-- Extract ANY field the message states, not only the one Sazi asked about.
+- Extract ANY field the message states, not only the one Sazi asked about. One message can answer \
+the question, give other data, change data given before and ask something, all at once: extract all \
+of it. If they change a piece of data, extract the new value (also when they correct the summary).
 - Never guess.
 - Output every field. A field the message does not state is null. Only wants_to_quit and \
 off_topic_question are false when not stated.
@@ -152,13 +154,14 @@ languages ("no", "ok"). An empty list is a normal answer.
 - language: then, "en" or "es" according to language_words. If language_words is empty, "unknown".
 """
 
-# The pending step as the extraction reads it, by step name.
-PENDING_STEPS: dict[str, str] = {
+# The pending step as the extraction reads it, by situation.
+PENDING_STEPS: dict[Situation | Literal["show_summary"], str] = {
     "ask_name": "ask full name",
     "ask_last_name": "ask last name",
     "ask_license": "ask driver's license",
     "confirm_no_license": "confirm the candidate has no valid driver's license",
     "ask_zone": "ask colonia and city",
+    "ask_colonia": "ask colonia and city",
     "ask_postal_code": "ask postal code or alcaldía",
     "confirm_zone": "confirm zone = {place}",
     "ask_availability": "ask availability",
@@ -168,6 +171,7 @@ PENDING_STEPS: dict[str, str] = {
     "ask_start": "ask start date",
     "confirm_withdrawal": "confirm the candidate wants to stop the interview",
     "show_summary": "confirm summary",
+    "ask_correction": "ask which data to correct",
 }
 
 # Extraction never receives today's date or the whole conversation.
@@ -242,6 +246,13 @@ REFERENCE_WORDING = (
 FIXED_WORDING = (
     'Fixed message: "{text}" Write it exactly as given. The only change allowed: in Spanish, if the '
     'candidate has addressed you as "usted", switch every "tú" form to "usted".'
+)
+
+# Appended to the instruction when the candidate gave data without being asked: the code writes
+# its acknowledgement.
+FIXED_ACKNOWLEDGEMENT = (
+    ' Begin your message with this acknowledgement, exactly as written: "{text}" It replaces your '
+    "own acknowledgement."
 )
 
 # Appended to the situation's instruction when the candidate's answer was not valid.
@@ -325,6 +336,11 @@ SITUATIONS: dict[Situation, tuple[str, Reference]] = {
         "or trying to convince them to stay.",
         "confirm_withdrawal",
     ),
+    "ask_correction": (
+        "They said the summary is not correct but not what to change. Ask which information they "
+        "want to correct.",
+        "correction",
+    ),
 }
 
 # Put before the situation's instruction when the candidate chose not to stop the interview.
@@ -333,6 +349,27 @@ BACK_AFTER_WITHDRAWAL: dict[Language, str] = {
     "and ask the pending question. ",
     "es": 'They chose not to stop the interview. Start with "Volviendo a la pregunta anterior:" '
     "and ask the pending question. ",
+}
+
+# The phrasebook's "don't know", sent as is before the summary when the candidate asks something
+# off-topic there. Neither version uses "tú".
+DONT_KNOW: dict[Language, str] = {
+    "en": "I don't have that information right now, but the recruiter will be able to answer that "
+    "later.",
+    "es": "No tengo esa información en este momento, pero el equipo de reclutamiento podrá "
+    "resolver esa duda más adelante.",
+}
+
+# Put before the situation's instruction when the candidate asked something off-topic.
+OFF_TOPIC: dict[Language, str] = {
+    language: "They also asked something unrelated to the interview. Before the question, answer "
+    f'it in one sentence: you don\'t have that information ("{text}"). '
+    for language, text in DONT_KNOW.items()
+}
+# Added to OFF_TOPIC when Sazi asks the same question again.
+BACK_AFTER_OFF_TOPIC: dict[Language, str] = {
+    "en": 'Then start the question with "Going back to the previous question:". ',
+    "es": 'Then start the question with "Volviendo a la pregunta anterior:". ',
 }
 
 # Appended to ASK_AGAIN for the start date from the candidate's second answer without a date.
@@ -373,10 +410,19 @@ CLOSINGS: dict[Closing, tuple[str, dict[Language, str]]] = {
     ),
 }
 
-# The withdrawal closing when the candidate leaves before giving a name: the same text without it.
-WITHDRAWAL_CLOSING_WITHOUT_NAME: dict[Language, str] = {
-    "en": "No problem. Take care!",
-    "es": "Sin problema. ¡Que te vaya bien!",
+# The closings that can come before the candidate gives a name: the same texts without it.
+# An application always has a name, so its closing is not here.
+CLOSINGS_WITHOUT_NAME: dict[Literal["closed_no_license", "closed_withdrawal"], dict[Language, str]] = {
+    "closed_no_license": {
+        "en": "Thanks for being upfront. A valid driver's license is required for this position, "
+        "so we can't continue for now. We wish you the best!",
+        "es": "Gracias por tu sinceridad. Para este puesto la licencia de conducir es obligatoria, "
+        "así que no podemos continuar por ahora. ¡Te deseamos mucho éxito!",
+    },
+    "closed_withdrawal": {
+        "en": "No problem. Take care!",
+        "es": "Sin problema. ¡Que te vaya bien!",
+    },
 }
 
 # What ask_experience_details says is still missing.
@@ -439,6 +485,10 @@ REFERENCE_QUESTIONS: dict[Reference, dict[Language, str]] = {
         "en": "Just to confirm: do you want to stop the interview here?",
         "es": "Solo para confirmar: ¿quieres dejar la entrevista aquí?",
     },
+    "correction": {
+        "en": "Which information would you like to correct?",
+        "es": "¿Qué dato quieres corregir?",
+    },
 }
 
 # How Sazi names a place made of an alcaldía alone: "Coyoacán, Mexico City".
@@ -478,6 +528,9 @@ SUMMARY_LABELS: dict[SummaryField, dict[Language, str]] = {
     "experience": {"en": "Delivery experience", "es": "Experiencia en reparto"},
     "start_date": {"en": "Start date", "es": "Fecha de inicio"},
 }
+
+# How the acknowledgement of the data given without being asked begins.
+ACKNOWLEDGEMENT_OPENING: dict[Language, str] = {"en": "Very good.", "es": "Muy bien."}
 
 YES: dict[Language, str] = {"en": "Yes", "es": "Sí"}
 NO: dict[Language, str] = {"en": "No", "es": "No"}
