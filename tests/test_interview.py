@@ -1661,11 +1661,9 @@ def test_a_new_zone_given_midway_is_confirmed_and_then_the_interview_goes_on() -
 
 
 def test_midway_a_value_that_is_not_valid_keeps_the_saved_one() -> None:
-    interview, _, _ = walk(
-        6, extraction(availability="unclear", full_name="Mario", zone_place="CDMX", zone_outside_mexico_city=False)
-    )
+    interview, _, _ = walk(6, extraction(availability="unclear", full_name="Mario"))
 
-    reply = interview.respond("Mario, CDMX, any time")
+    reply = interview.respond("Mario, any time")
 
     assert reply.step == "ask_experience"
     assert reply.turn.accepted == {}
@@ -1775,7 +1773,7 @@ def test_a_no_to_the_summary_without_saying_what_to_change_asks_which_data() -> 
 
     assert asked.step == "show_summary"
     assert asked.end is None
-    assert "Which information would you like to correct?" in writer.last_instruction
+    assert "Which detail would you like to change?" in writer.last_instruction
     calls = len(writer.calls)
     reply = interview.respond("the shift, mornings")
     assert extractor.calls[-1][0][-1]["content"].startswith("Pending step: ask which data to correct\n")
@@ -1905,3 +1903,56 @@ def test_a_no_to_the_license_before_the_name_closes_with_the_license_text_withou
         "can't continue for now. We wish you the best!"
     )
     assert f'"{closing}"' in writer.last_instruction
+
+
+def test_a_new_zone_midway_that_the_candidate_rejects_asks_for_the_zone_again() -> None:
+    moved = extraction(preferred_shift="evening", zone_place="Tlalpan", zone_outside_mexico_city=False)
+    interview, _, writer = walk(5, moved, extraction(confirmation="no"))
+    interview.respond("evenings. Oh, and I moved to Tlalpan")
+
+    reply = interview.respond("no")
+
+    assert reply.step == "ask_zone"
+    assert "Which neighborhood (colonia) and city do you live in?" in writer.last_instruction
+
+
+def test_only_the_city_given_midway_asks_for_the_colonia() -> None:
+    interview, _, writer = walk(6, extraction(zone_place="CDMX", zone_outside_mexico_city=False))
+
+    reply = interview.respond("I moved, I'm in CDMX now")
+
+    assert reply.step == "ask_zone"
+    assert "Which neighborhood (colonia) do you live in?" in writer.last_instruction
+
+
+def test_other_data_without_the_pending_answer_asks_the_question_again_without_rephrasing() -> None:
+    interview, _, writer = walk(4, extraction(preferred_shift="evening"))
+
+    reply = interview.respond("evenings")
+
+    assert reply.step == "ask_availability"
+    assert '"Very good. Preferred shift: evening."' in writer.last_instruction
+    assert "rephrasing" not in writer.last_instruction
+
+
+def test_a_no_to_stopping_while_asked_which_data_asks_it_again() -> None:
+    interview, _, writer = walk(
+        8, extraction(confirmation="no"), extraction(wants_to_quit=True), extraction(confirmation="no")
+    )
+    interview.respond("no")
+    interview.respond("stop")
+
+    reply = interview.respond("no")
+
+    assert reply.step == "show_summary"
+    assert "Which detail would you like to change?" in writer.last_instruction
+    assert "Going back to the previous question" in writer.last_instruction
+
+
+def test_with_an_off_topic_question_the_acknowledgement_goes_first() -> None:
+    asked = extraction(off_topic_question=True, preferred_shift="evening")
+    interview, _, writer = walk(4, asked)
+
+    interview.respond("evenings. Is there a uniform?")
+
+    assert "after the acknowledgement" in writer.last_instruction

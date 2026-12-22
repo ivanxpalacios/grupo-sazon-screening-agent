@@ -207,6 +207,7 @@ class Interview:
                 text = f"{prompts.DONT_KNOW[self._language]} {text}"
         else:
             # An off-topic question is no failed answer: Sazi goes back to the question instead.
+            # Data given unasked is no failed answer either: Sazi acknowledges it, without rephrasing.
             again = not accepted and not off_topic and (
                 self._step == pending or self._zone_question == "ask_postal_code_again"
             )
@@ -272,7 +273,7 @@ class Interview:
         if asked != "license":
             accepted |= self._take_other_license(data)
         if asked != "zone":
-            accepted |= self._take_zone(data, message, in_summary)
+            accepted |= self._take_zone(data, message)
         for field in OPTIONS:
             if asked != field:
                 accepted |= self._take_other_option(data, field, in_summary)
@@ -365,7 +366,10 @@ class Interview:
         self._withdrawal_to_confirm = False
         # The no answers the withdrawal question, not the confirmation that was pending before it.
         data = data | {"confirmation": None}
+        asking_correction = self._asking_correction
         taken, unasked = self._take_message(self._next_step(), data, message)
+        if asking_correction and not taken:
+            self._asking_correction = True  # back to asking which data to change
         return {"confirmation": "no", **taken}, unasked
 
     # ------------------------------------------------------------ language
@@ -381,13 +385,10 @@ class Interview:
 
     def _take_name(self, data: dict[str, Any], message: str) -> dict[str, Any]:
         """Applies the name and returns what was accepted; empty if there is no valid name."""
-        name = data.get("full_name")
-        if not isinstance(name, str):
+        words = _name_words(data)
+        if words is None:
             return {}
-        name = _normalize(name).strip(_EDGE_PUNCTUATION)
-        if not _looks_like_a_name(name):
-            return {}
-        known, words = self._name_words, name.split()
+        known = self._name_words
         if known and words[0].casefold() == known[0].casefold():
             words = words[1:]  # the model repeated the first name we already had
         # A name the candidate didn't write (taken from Sazi's message) doesn't count.
@@ -407,13 +408,10 @@ class Interview:
         so Sazi asks for the full name again."""
         if len(self._name_words) < 2:
             return self._take_name(data, message)
-        name = data.get("full_name")
-        if not isinstance(name, str):
+        words = _name_words(data)
+        if words is None or not _appears_in(words[0], message):
             return {}
-        name = _normalize(name).strip(_EDGE_PUNCTUATION)
-        if not _looks_like_a_name(name) or not _appears_in(name.split()[0], message):
-            return {}
-        words = _format_name(name).split()
+        words = _format_name(" ".join(words)).split()
         if len(words) < 2 and in_summary:
             self._name_words = []
             return {"full_name": None}
@@ -461,19 +459,15 @@ class Interview:
 
     # ------------------------------------------------------------ zone
 
-    def _take_zone(
-        self, data: dict[str, Any], message: str, in_summary: bool = False
-    ) -> dict[str, Any]:
+    def _take_zone(self, data: dict[str, Any], message: str) -> dict[str, Any]:
         """Looks the place up: a zone is pending until confirmed; otherwise Sazi asks what the
         lookup says. Once the summary was shown, the zone is saved without confirming it apart:
-        the summary confirms it. A place that gives the zone already saved changes nothing, and
-        one that gives no zone replaces a zone already saved only in the summary."""
+        the summary confirms it. A place that gives the zone already saved changes nothing; any
+        other place replaces it, so a no to the new one asks for the zone again."""
         found = self._look_up_zone(data)
         if found is None:
             return {}
         if isinstance(found, str):
-            if self._zone is not None and not in_summary:
-                return {}
             emptied = self._zone is not None
             self._zone, self._zone_question = None, found
             return {"zone": None} if emptied else {}
@@ -482,7 +476,7 @@ class Interview:
         if self._summary_shown:
             self._zone, self._zone_to_confirm, self._zone_question = FoundZone(found, message), None, None
             return {"zone": found.zone, "zone_raw": message}
-        self._zone_to_confirm, self._zone_question = FoundZone(found, message), None
+        self._zone, self._zone_to_confirm, self._zone_question = None, FoundZone(found, message), None
         return {"zone_to_confirm": found.zone}
 
     def _look_up_zone(self, data: dict[str, Any]) -> ZoneMatch | ZoneQuestion | None:
@@ -950,6 +944,16 @@ def _normalize(text: str) -> str:
 _EDGE_PUNCTUATION = " .,;:!?¡¿\"«»“”()"
 
 _NAME_SYMBOLS = frozenset(" -'")
+
+
+def _name_words(data: dict[str, Any]) -> list[str] | None:
+    """The words of the extracted name without the punctuation around it; None if it is not a
+    name."""
+    name = data.get("full_name")
+    if not isinstance(name, str):
+        return None
+    name = _normalize(name).strip(_EDGE_PUNCTUATION)
+    return name.split() if _looks_like_a_name(name) else None
 
 
 def _looks_like_a_name(name: str) -> bool:

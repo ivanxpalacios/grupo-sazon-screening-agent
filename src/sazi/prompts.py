@@ -337,8 +337,8 @@ SITUATIONS: dict[Situation, tuple[str, Reference]] = {
         "confirm_withdrawal",
     ),
     "ask_correction": (
-        "They said the summary is not correct but not what to change. Ask which information they "
-        "want to correct.",
+        "They said the summary is not correct but not what to change. Ask which detail they want "
+        "to change.",
         "correction",
     ),
 }
@@ -362,8 +362,9 @@ DONT_KNOW: dict[Language, str] = {
 
 # Put before the situation's instruction when the candidate asked something off-topic.
 OFF_TOPIC: dict[Language, str] = {
-    language: "They also asked something unrelated to the interview. Before the question, answer "
-    f'it in one sentence: you don\'t have that information ("{text}"). '
+    language: "They also asked something unrelated to the interview. Before the question (and after "
+    "the acknowledgement, if there is one), answer it in one sentence: you don't have that "
+    f'information ("{text}"). '
     for language, text in DONT_KNOW.items()
 }
 # Added to OFF_TOPIC when Sazi asks the same question again.
@@ -486,8 +487,8 @@ REFERENCE_QUESTIONS: dict[Reference, dict[Language, str]] = {
         "es": "Solo para confirmar: ¿quieres dejar la entrevista aquí?",
     },
     "correction": {
-        "en": "Which information would you like to correct?",
-        "es": "¿Qué dato quieres corregir?",
+        "en": "Which detail would you like to change?",
+        "es": "¿Qué dato quieres cambiar?",
     },
 }
 
