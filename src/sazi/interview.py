@@ -40,17 +40,10 @@ Step = Literal[
 ]
 End = prompts.Closing
 
-IMPLEMENTED_STEPS: frozenset[Step] = frozenset(
-    {
-        "ask_name", "ask_license", "confirm_no_license", "ask_zone", "ask_postal_code",
-        "confirm_zone", "ask_availability", "ask_schedule", "ask_experience", "ask_start",
-        "confirm_withdrawal", "show_summary",
-    }
-)
-
-
 AVAILABILITY = ("full_time", "part_time", "weekends_only")
 SHIFTS = ("morning", "afternoon", "evening", "flexible")
+# The closed options' steps and the extraction field each one reads.
+OPTION_FIELDS: dict[Step, str] = {"ask_availability": "availability", "ask_schedule": "preferred_shift"}
 
 
 @dataclass(frozen=True)
@@ -153,8 +146,6 @@ class Interview:
         pending = self._step
         if self._end is not None:
             raise RuntimeError(f"The interview has already ended ({self._end}).")
-        if pending not in IMPLEMENTED_STEPS:
-            raise NotImplementedError(f"Step {pending} is not implemented yet.")
         self._conversation.append({"role": "user", "content": message})
 
         raw, data, extraction_seconds = self._extract(message)
@@ -184,7 +175,9 @@ class Interview:
                 self._step == pending or self._zone_question == "ask_postal_code_again"
             )
             going_back = pending == "confirm_withdrawal" and accepted == {"confirmation": "no"}
-            instruction = self._instruction(self._situation(), again, going_back)
+            option_field = OPTION_FIELDS.get(pending)
+            unclear = again and option_field is not None and data.get(option_field) == "unclear"
+            instruction = self._instruction(self._situation(), again, going_back, unclear)
             text, seconds["writing"] = self._write(instruction)
         self._conversation.append({"role": "assistant", "content": text})
         turn = Turn(
@@ -220,11 +213,14 @@ class Interview:
                 return {"preferred_shift": self._shift} if self._shift else {}
             case "ask_experience":
                 return self._take_experience(data)
+            case "ask_experience_details":
+                return self._take_experience_details(data)
             case "ask_start":
                 return self._take_start(data)
             case "show_summary":
                 return self._take_summary_confirmation(data)
-        raise NotImplementedError(f"Step {pending} is not implemented yet.")
+        # confirm_withdrawal is answered before any other step, in respond.
+        raise ValueError(f"Step {pending} is not answered here.")
 
     def _next_step(self) -> Step:
         """The withdrawal to confirm, if any; otherwise the first piece of data still missing, in
@@ -406,6 +402,20 @@ class Interview:
         missing = self._experience.missing if self._experience else []
         return " and ".join(prompts.EXPERIENCE_DETAILS[m] for m in missing)
 
+    def _experience_details(
+        self, reference: prompts.Reference, instruction: str
+    ) -> tuple[prompts.Reference, str]:
+        """Narrows ask_experience_details to the details still missing: the reference question for
+        the years or the places alone, and the months when the years are missing."""
+        missing = self._experience.missing if self._experience else []
+        if "years" in missing:
+            instruction += prompts.LESS_THAN_A_YEAR
+        if missing == ["years"]:
+            return "experience_years", instruction
+        if missing == ["places"]:
+            return "experience_places", instruction
+        return reference, instruction
+
     def _place_to_confirm(self) -> str:
         if self._zone_to_confirm is None:
             return ""
@@ -431,12 +441,39 @@ class Interview:
                 years=_valid_years(data.get("experience_years")),
                 places=_valid_places(data.get("experience_places")),
             )
+        return self._accepted_experience()
+
+    def _accepted_experience(self) -> dict[str, Any]:
         e = self._experience
+        assert e is not None
         return {
             "has_delivery_experience": e.has,
             "experience_years": e.years,
             "experience_places": e.places,
         }
+
+    def _take_experience_details(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Keeps the valid details that were missing. A no without details means they have no
+        experience after all; a no that comes with details is ignored (Gemma has read a bare "3"
+        as a no)."""
+        assert self._experience is not None
+        years = _valid_years(data.get("experience_years"))
+        places = _valid_places(data.get("experience_places"))
+        if data.get("has_delivery_experience") is False and years is None and places is None:
+            self._experience = Experience(has=False)
+            return self._accepted_experience()
+        accepted: dict[str, Any] = {}
+        if years is not None:
+            accepted["experience_years"] = years
+        if places is not None:
+            accepted["experience_places"] = places
+        known = self._experience
+        self._experience = Experience(
+            has=True,
+            years=known.years if years is None else years,
+            places=known.places if places is None else places,
+        )
+        return accepted
 
     # ------------------------------------------------------------ start date
 
@@ -528,7 +565,9 @@ class Interview:
 
     def _pending_for_extraction(self) -> str:
         step = "ask_last_name" if self._step == "ask_name" and self._name_words else self._step
-        return prompts.PENDING_STEPS[step].format(place=self._place_to_confirm())
+        return prompts.PENDING_STEPS[step].format(
+            place=self._place_to_confirm(), missing=self._missing_experience()
+        )
 
     def _extract(self, message: str) -> tuple[str, dict[str, Any], float]:
         """Returns the raw JSON, the same JSON as a dict, and the seconds the call took."""
@@ -557,15 +596,22 @@ class Interview:
         """How the writing call names the candidate; "unknown" before they give a name."""
         return self._name_words[0] if self._name_words else "unknown"
 
-    def _instruction(self, situation: Situation, again: bool, going_back: bool) -> str:
+    def _instruction(
+        self, situation: Situation, again: bool, going_back: bool, unclear: bool
+    ) -> str:
         """The writing call's final system message: situation, first name, language and reference
         question. `going_back`: the candidate chose not to stop, so Sazi goes back to the question
-        that was pending."""
+        that was pending. `unclear`: they answered a closed option with a combination or something
+        vague, so Sazi clarifies the options instead of rephrasing."""
         what_to_do, reference = prompts.SITUATIONS[situation]
         instruction = what_to_do.format(missing=self._missing_experience())
+        if situation == "ask_experience_details":
+            reference, instruction = self._experience_details(reference, instruction)
         if going_back:
             instruction = prompts.BACK_AFTER_WITHDRAWAL[self._language] + instruction
-        if again:
+        if again and unclear:
+            instruction += prompts.CLARIFY_OPTIONS[situation]
+        elif again:
             instruction += prompts.ASK_AGAIN
             if situation == "ask_start" and self._failed_start_answers >= 2:
                 instruction += prompts.START_EXAMPLES[self._language]
