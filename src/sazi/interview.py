@@ -18,7 +18,7 @@ from sazi.start_date import (
     format_date,
     today_in_mexico_city,
 )
-from sazi.zones import ZoneCatalog, ZoneMatch
+from sazi.zones import ZoneCatalog, ZoneMatch, ZoneQuestion
 
 Clock = Callable[[], datetime]
 
@@ -42,8 +42,8 @@ End = Literal["application_created", "closed_no_license", "closed_withdrawal"]
 
 IMPLEMENTED_STEPS: frozenset[Step] = frozenset(
     {
-        "ask_name", "ask_license", "ask_zone", "confirm_zone", "ask_availability", "ask_schedule",
-        "ask_experience", "ask_start", "show_summary",
+        "ask_name", "ask_license", "ask_zone", "ask_postal_code", "confirm_zone", "ask_availability",
+        "ask_schedule", "ask_experience", "ask_start", "show_summary",
     }
 )
 
@@ -129,6 +129,8 @@ class Interview:
         # The zone found, first to confirm, then confirmed.
         self._zone_to_confirm: FoundZone | None = None
         self._zone: FoundZone | None = None
+        # What the last place without a zone made Sazi ask; None: the colonia and city.
+        self._zone_question: ZoneQuestion | None = None
         self._availability: str | None = None
         self._shift: str | None = None
         self._experience: Experience | None = None
@@ -165,7 +167,9 @@ class Interview:
             if "start_date" in accepted:
                 text = f"{self._start_acknowledgement()} {text}"
         else:
-            again = not accepted and self._step == pending
+            again = not accepted and (
+                self._step == pending or self._zone_question == "ask_postal_code_again"
+            )
             instruction = self._instruction(self._situation(), again)
             text, seconds["writing"] = self._write(instruction)
         self._conversation.append({"role": "assistant", "content": text})
@@ -189,10 +193,10 @@ class Interview:
                 return self._take_name(data, message)
             case "ask_license":
                 return self._take_license(data)
-            case "ask_zone":
+            case "ask_zone" | "ask_postal_code":
                 return self._take_zone(data, message)
             case "confirm_zone":
-                return self._take_zone_confirmation(data)
+                return self._take_zone_confirmation(data, message)
             case "ask_availability":
                 self._availability = _option(data, "availability", AVAILABILITY)
                 return {"availability": self._availability} if self._availability else {}
@@ -218,7 +222,7 @@ class Interview:
         if self._zone_to_confirm is not None:
             return "confirm_zone"
         if self._zone is None:
-            return "ask_zone"
+            return "ask_zone" if self._zone_question in (None, "ask_colonia") else "ask_postal_code"
         if self._availability is None:
             return "ask_availability"
         if self._shift is None:
@@ -235,6 +239,8 @@ class Interview:
         """What Sazi must write for the step the code chose."""
         if self._step == "ask_name" and self._name_words:
             return "ask_last_name"
+        if self._step == "ask_zone" and self._zone_question == "ask_colonia":
+            return "ask_colonia"
         return cast(Situation, self._step)
 
     # ------------------------------------------------------------ language
@@ -280,25 +286,44 @@ class Interview:
     # ------------------------------------------------------------ zone
 
     def _take_zone(self, data: dict[str, Any], message: str) -> dict[str, Any]:
-        place = data.get("zone_place")
-        if not isinstance(place, str):
+        """Looks the place up: a zone is pending until confirmed; otherwise Sazi asks what the
+        lookup says."""
+        found = self._look_up_zone(data)
+        if found is None:
             return {}
-        match = self._zones.look_up(place)
-        if match is None:
+        if isinstance(found, str):
+            self._zone_question = found
             return {}
-        self._zone_to_confirm = FoundZone(match, message)
-        return {"zone_to_confirm": match.zone}
+        self._zone_to_confirm, self._zone_question = FoundZone(found, message), None
+        return {"zone_to_confirm": found.zone}
 
-    def _take_zone_confirmation(self, data: dict[str, Any]) -> dict[str, Any]:
-        """A yes confirms the zone; a no drops it, so Sazi asks for the zone again."""
+    def _look_up_zone(self, data: dict[str, Any]) -> ZoneMatch | ZoneQuestion | None:
+        """None when the message gives no place. The outside mark only counts with a place."""
+        place = data.get("zone_place")
+        if not isinstance(place, str) or not place.strip():
+            return None
+        return self._zones.look_up(place, data.get("zone_outside_mexico_city") is True)
+
+    def _take_zone_confirmation(self, data: dict[str, Any], message: str) -> dict[str, Any]:
+        """A new place is a correction; otherwise a yes confirms the zone and a no drops it, so
+        Sazi asks for the colonia and city again."""
+        pending = self._zone_to_confirm
         confirmation = data.get("confirmation")
-        if self._zone_to_confirm is None or confirmation not in ("yes", "no"):
+        if pending is None:
             return {}
-        if confirmation == "no":
+        found = self._look_up_zone(data)
+        # A yes that repeats the place (copied from Sazi's message) is not a correction.
+        repeated = isinstance(found, ZoneMatch) and found.zone == pending.match.zone
+        if found is not None and found != pending.match and not (confirmation == "yes" and repeated):
             self._zone_to_confirm = None
+            return self._take_zone(data, message)
+        if confirmation == "no":
+            self._zone_to_confirm = self._zone_question = None
             return {}
-        self._zone, self._zone_to_confirm = self._zone_to_confirm, None
-        return {"zone": self._zone.match.zone, "zone_raw": self._zone.raw}
+        if confirmation != "yes":
+            return {}
+        self._zone, self._zone_to_confirm = pending, None
+        return {"zone": pending.match.zone, "zone_raw": pending.raw}
 
     def _missing_experience(self) -> str:
         missing = self._experience.missing if self._experience else []
@@ -307,8 +332,13 @@ class Interview:
     def _place_to_confirm(self) -> str:
         if self._zone_to_confirm is None:
             return ""
-        alcaldia = self._zone_to_confirm.match.alcaldia
-        return prompts.ALCALDIA_PLACE[self._language].format(alcaldia=alcaldia)
+        return self._place(self._zone_to_confirm.match)
+
+    def _place(self, match: ZoneMatch) -> str:
+        """How Sazi names the place: an alcaldía alone goes with the city."""
+        if match.alcaldia_only:
+            return prompts.ALCALDIA_PLACE[self._language].format(alcaldia=match.place)
+        return match.place
 
     # ------------------------------------------------------------ experience
 
@@ -365,7 +395,7 @@ class Interview:
         values: dict[prompts.SummaryField, str] = {
             "full_name": " ".join(self._name_words),
             "license": prompts.YES[lang],
-            "zone": prompts.ALCALDIA_PLACE[lang].format(alcaldia=self._zone.match.alcaldia),
+            "zone": self._place(self._zone.match),
             "availability": prompts.OPTION_NAMES[self._availability][lang],
             "preferred_shift": prompts.OPTION_NAMES[self._shift][lang],
             "experience": self._experience_text(),

@@ -17,13 +17,15 @@ from sazi.models import (
 )
 from sazi.start_date import MEXICO_CITY
 from sazi.transcript import Transcript
-from sazi.zones import ZoneCatalog
+from sazi.zones import CatalogMissing, ZoneCatalog, load_catalog
 
 ROOT = Path(__file__).resolve().parents[2]
 MODELS_TOML = ROOT / "models.toml"
 RESULTS = ROOT / "results"
 CHAT_RESULTS = RESULTS / "chat"
 CASES = ROOT / "cases"
+# Local copy of the postal code catalog, ignored by git: scripts/update_catalog.py creates it.
+CATALOG = ROOT / "data" / "postal-codes-cdmx.csv"
 VACANCY_ID = "grupo-sazon-delivery-driver"
 
 GREY, BOLD, END = "\033[90m", "\033[1m", "\033[0m"
@@ -63,13 +65,20 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
+        zones = load_catalog(CATALOG)
+    except CatalogMissing as e:
+        print(e, file=sys.stderr)
+        return 2
+    try:
         config = load_models_config(MODELS_TOML, extraction=args.extraction, writing=args.writing)
     except ConfigError as e:
         print(e, file=sys.stderr)
         return 2
     if args.command == "cases":
-        return cases(config, args.numbers, every=args.all, runs=args.runs)
-    return chat(make_client(config.extraction), make_client(config.writing), clock_for(args.today))
+        return cases(config, zones, args.numbers, every=args.all, runs=args.runs)
+    return chat(
+        make_client(config.extraction), make_client(config.writing), zones, clock_for(args.today)
+    )
 
 
 def _positive(value: str) -> int:
@@ -79,14 +88,16 @@ def _positive(value: str) -> int:
     return number
 
 
-def chat(extraction: ModelClient, writing: ModelClient, clock: Clock = now) -> int:
+def chat(
+    extraction: ModelClient, writing: ModelClient, zones: ZoneCatalog, clock: Clock = now
+) -> int:
     """Iván plays the candidate. Ends with the interview or on reaching a step that isn't
     implemented yet."""
     started_at = now()
     interview = Interview(
         extraction=extraction,
         writing=writing,
-        zones=ZoneCatalog(),
+        zones=zones,
         clock=clock,
         vacancy_id=VACANCY_ID,
     )
@@ -130,7 +141,9 @@ def chat(extraction: ModelClient, writing: ModelClient, clock: Clock = now) -> i
     return status
 
 
-def cases(config: ModelsConfig, numbers: list[int], *, every: bool, runs: int) -> int:
+def cases(
+    config: ModelsConfig, zones: ZoneCatalog, numbers: list[int], *, every: bool, runs: int
+) -> int:
     """Runs a batch of development cases with the real model and writes the report."""
     try:
         chosen = select_cases(CASES, numbers, every=every)
@@ -148,7 +161,7 @@ def cases(config: ModelsConfig, numbers: list[int], *, every: bool, runs: int) -
         chosen,
         runs=runs,
         clients=lambda: clients,
-        zones=ZoneCatalog(),
+        zones=zones,
         vacancy_id=VACANCY_ID,
         directory=directory,
         progress=_TerminalProgress(),

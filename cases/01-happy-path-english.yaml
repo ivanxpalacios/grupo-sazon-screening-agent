@@ -1,5 +1,4 @@
 # Base case: every other individual case starts from this one and changes a single thing.
-# For now the zone is given by its alcaldía: postal codes and colonias arrive in later tickets.
 case: 1
 title: Happy path in English
 answers:

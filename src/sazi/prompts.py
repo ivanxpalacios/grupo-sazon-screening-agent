@@ -2,12 +2,13 @@ from typing import Any, Literal
 
 Language = Literal["en", "es"]
 Reference = Literal[
-    "full_name", "last_name", "license", "confirm_no_license", "zone", "confirm_zone",
-    "availability", "shift", "experience", "start",
+    "full_name", "last_name", "license", "confirm_no_license", "zone", "colonia", "postal_code",
+    "confirm_zone", "availability", "shift", "experience", "start",
 ]
 Situation = Literal[
-    "ask_name", "ask_last_name", "ask_license", "confirm_no_license", "ask_zone", "confirm_zone",
-    "ask_availability", "ask_schedule", "ask_experience", "ask_experience_details", "ask_start",
+    "ask_name", "ask_last_name", "ask_license", "confirm_no_license", "ask_zone", "ask_colonia",
+    "ask_postal_code", "confirm_zone", "ask_availability", "ask_schedule", "ask_experience",
+    "ask_experience_details", "ask_start",
 ]
 
 # ---------------------------------------------------------------- fixed messages
@@ -92,7 +93,8 @@ last name given on its own). null if what they wrote is not a person's name ("no
 - has_valid_license: true / false if they say whether they have a valid driver's license.
 - zone_place: where the candidate lives, copied exactly as they wrote it: a neighborhood (colonia), \
 a postal code, a borough (alcaldía), a landmark or a city. Don't add or translate anything \
-("en la Lindavista" → "Lindavista"; "near Viveros" → "Viveros"). If they correct a place Sazi asked \
+("en la Lindavista" → "Lindavista"). Keep the words that make it a landmark ("near Viveros" → \
+"near Viveros"; "por el metro Taxqueña" → "por el metro Taxqueña"). If they correct a place Sazi asked \
 to confirm, copy the new place.
 - zone_outside_mexico_city: with zone_place. true only if the place is a city or municipality that \
 is not Mexico City ("Monterrey", "Ecatepec"); false for anything in Mexico City or for Mexico City \
@@ -142,6 +144,7 @@ PENDING_STEPS: dict[str, str] = {
     "ask_last_name": "ask last name",
     "ask_license": "ask driver's license",
     "ask_zone": "ask colonia and city",
+    "ask_postal_code": "ask postal code or alcaldía",
     "confirm_zone": "confirm zone = {place}",
     "ask_availability": "ask availability",
     "ask_schedule": "ask preferred shift",
@@ -237,6 +240,16 @@ SITUATIONS: dict[Situation, tuple[str, Reference]] = {
         "live in.",
         "zone",
     ),
+    "ask_colonia": (
+        "They told you only the city. Acknowledge it briefly, then ask which neighborhood "
+        "(colonia) they live in.",
+        "colonia",
+    ),
+    "ask_postal_code": (
+        "Acknowledge their answer briefly, then ask for their postal code and, if they don't know "
+        "it, which alcaldía they live in.",
+        "postal_code",
+    ),
     "confirm_zone": (
         "Acknowledge their answer briefly, then ask them to confirm the place you understood.",
         "confirm_zone",
@@ -307,6 +320,14 @@ REFERENCE_QUESTIONS: dict[Reference, dict[Language, str]] = {
     "zone": {
         "en": "Which neighborhood (colonia) and city do you live in?",
         "es": "¿En qué colonia y ciudad vives?",
+    },
+    "colonia": {
+        "en": "Which neighborhood (colonia) do you live in?",
+        "es": "¿En qué colonia vives?",
+    },
+    "postal_code": {
+        "en": "What's your postal code? If you don't know it, which alcaldía do you live in?",
+        "es": "¿Cuál es tu código postal? Si no lo sabes, ¿en qué alcaldía vives?",
     },
     "confirm_zone": {"en": "Just to confirm: {place}?", "es": "Solo para confirmar: ¿{place}?"},
     "availability": {

@@ -13,9 +13,8 @@ from sazi.evaluation import (
 )
 from sazi.interview import End, Step
 from sazi.models import Message, ModelClient, ModelTimeout, ProviderError, RateLimited
-from sazi.zones import ZoneCatalog
 
-from fakes import FakeExtractor, FakeWriter, extraction
+from fakes import SAMPLE_CATALOG, FakeExtractor, FakeWriter, extraction
 
 TODAY = datetime(2027, 1, 13, 10, 0, tzinfo=ZoneInfo("America/Mexico_City"))
 
@@ -83,7 +82,7 @@ def run(c: Case, *outputs: dict[str, Any], extractor: FakeExtractor | None = Non
         c,
         extraction=extractor or FakeExtractor(*outputs),
         writing=FakeWriter(),
-        zones=ZoneCatalog(),
+        zones=SAMPLE_CATALOG,
         vacancy_id="test-vacancy",
     )
 
@@ -214,7 +213,7 @@ def batch(tmp_path: Path, cases: list[Case], *extractors: FakeExtractor, runs: i
         cases,
         runs=runs,
         clients=clients(*extractors),
-        zones=ZoneCatalog(),
+        zones=SAMPLE_CATALOG,
         vacancy_id="test-vacancy",
         directory=tmp_path,
     )

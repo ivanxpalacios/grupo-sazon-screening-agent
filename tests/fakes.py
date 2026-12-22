@@ -4,6 +4,7 @@ import json
 from typing import Any
 
 from sazi.models import Message, StageConfig
+from sazi.zones import CatalogRow, ZoneCatalog
 
 
 def _stage(temperature: float) -> StageConfig:
@@ -54,3 +55,32 @@ class FakeWriter:
         last = self.calls[-1][-1]
         assert last["role"] == "system"
         return last["content"]
+
+
+# A small extract of the real catalog (postal code, colonia, alcaldía), enough for the tests.
+SAMPLE_CATALOG = ZoneCatalog(
+    tuple(
+        CatalogRow(*line.split("|"))
+        for line in """\
+01109|La Conchita|Álvaro Obregón
+03020|Narvarte Poniente|Benito Juárez
+03023|Narvarte Oriente|Benito Juárez
+03540|Del Carmen|Benito Juárez
+04100|Del Carmen|Coyoacán
+06500|Cuauhtémoc|Cuauhtémoc
+06700|Roma Norte|Cuauhtémoc
+06760|Roma Sur|Cuauhtémoc
+07100|San Miguel|Gustavo A. Madero
+07199|Del Carmen|Gustavo A. Madero
+08650|San Miguel|Iztacalco
+09360|San Miguel|Iztapalapa
+10020|Cuauhtémoc|La Magdalena Contreras
+12110|La Conchita|Milpa Alta
+13360|La Conchita Zapotitlán|Tláhuac
+14000|Tlalpan Centro|Tlalpan
+14000|Tlalpan|Tlalpan
+14250|Miguel Hidalgo|Tlalpan
+14250|Miguel Hidalgo 2A Sección|Tlalpan
+16720|Del Carmen|Xochimilco""".splitlines()
+    )
+)

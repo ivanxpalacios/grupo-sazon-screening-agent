@@ -15,9 +15,7 @@ import pytest
 
 from sazi.interview import Interview
 from sazi.models import ProviderError
-from sazi.zones import ZoneCatalog
-
-from fakes import FakeExtractor, FakeWriter, extraction
+from fakes import SAMPLE_CATALOG, FakeExtractor, FakeWriter, extraction
 
 GREETING = (
     "Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery "
@@ -33,7 +31,7 @@ def make(*outputs: dict[str, Any]) -> tuple[Interview, FakeExtractor, FakeWriter
     interview = Interview(
         extraction=extractor,
         writing=writer,
-        zones=ZoneCatalog(),
+        zones=SAMPLE_CATALOG,
         clock=lambda: TODAY,
         vacancy_id="test-vacancy",
     )
@@ -412,14 +410,163 @@ def test_a_no_to_the_zone_asks_for_it_again() -> None:
     assert "Which neighborhood (colonia) and city do you live in?" in writer.last_instruction
 
 
-def test_a_place_that_is_not_an_alcaldia_asks_for_the_zone_again() -> None:
-    interview, _, writer = walk(2, extraction(zone_place="Roma", zone_outside_mexico_city=False))
+POSTAL_CODE_QUESTION = "What's your postal code? If you don't know it, which alcaldía do you live in?"
 
-    reply = interview.respond("Roma")
+
+def test_a_place_not_in_the_catalog_asks_for_the_postal_code_or_the_alcaldia() -> None:
+    interview, extractor, writer = walk(2, extraction(zone_place="near Viveros"), extraction())
+
+    reply = interview.respond("near Viveros")
+
+    assert reply.step == "ask_postal_code"
+    assert reply.turn.accepted == {}
+    assert POSTAL_CODE_QUESTION in writer.last_instruction
+    assert "rephrasing" not in writer.last_instruction
+
+    interview.respond("no idea")
+    assert extractor.calls[-1][0][-1]["content"].startswith("Pending step: ask postal code or alcaldía\n")
+
+
+def test_a_colonia_in_several_alcaldias_asks_for_the_postal_code() -> None:
+    interview, _, writer = walk(2, extraction(zone_place="Del Carmen"))
+
+    reply = interview.respond("Del Carmen")
+
+    assert reply.step == "ask_postal_code"
+    assert POSTAL_CODE_QUESTION in writer.last_instruction
+
+
+def test_the_postal_code_gives_the_zone_and_its_message_is_the_raw_zone() -> None:
+    interview, _, writer = walk(
+        2, extraction(zone_place="near Viveros"), extraction(zone_place="04100"), extraction(confirmation="yes")
+    )
+    interview.respond("near Viveros")
+
+    reply = interview.respond("it's 04100")
+
+    assert reply.step == "confirm_zone"
+    assert "Just to confirm: Del Carmen, Coyoacán?" in writer.last_instruction
+    reply = interview.respond("yes")
+    assert reply.turn.accepted == {"zone": "cdmx-coyoacan", "zone_raw": "it's 04100"}
+
+
+def test_without_a_postal_code_sazi_asks_for_it_again_with_no_limit() -> None:
+    interview, _, writer = walk(2, extraction(zone_place="near Viveros"), extraction(), extraction(), extraction())
+    interview.respond("near Viveros")
+
+    for _ in range(3):
+        reply = interview.respond("I don't know")
+        assert reply.step == "ask_postal_code"
+        assert "rephrasing" in writer.last_instruction
+
+
+def test_an_alcaldia_instead_of_the_postal_code_gives_the_zone() -> None:
+    interview, _, writer = walk(2, extraction(zone_place="near Viveros"), extraction(zone_place="Tlalpan"))
+    interview.respond("near Viveros")
+
+    reply = interview.respond("Tlalpan")
+
+    assert reply.step == "confirm_zone"
+    assert reply.turn.accepted == {"zone_to_confirm": "cdmx-tlalpan"}
+    assert "Just to confirm: Tlalpan, Mexico City?" in writer.last_instruction
+
+
+def test_a_postal_code_that_does_not_exist_is_asked_again_rephrasing() -> None:
+    interview, _, writer = walk(2, extraction(zone_place="04999"))
+
+    reply = interview.respond("04999")
+
+    assert reply.step == "ask_postal_code"
+    assert POSTAL_CODE_QUESTION in writer.last_instruction
+    assert "rephrasing" in writer.last_instruction
+
+
+def test_only_the_city_asks_for_the_colonia() -> None:
+    interview, _, writer = walk(2, extraction(zone_place="CDMX", zone_outside_mexico_city=False))
+
+    reply = interview.respond("CDMX")
 
     assert reply.step == "ask_zone"
     assert reply.turn.accepted == {}
-    assert "rephrasing" in writer.last_instruction
+    assert "Which neighborhood (colonia) do you live in?" in writer.last_instruction
+
+
+def test_a_place_outside_mexico_city_is_confirmed_as_written_and_kept_out_of_the_service_area() -> None:
+    interview, _, writer = walk(
+        2,
+        extraction(zone_place="Monterrey", zone_outside_mexico_city=True),
+        extraction(confirmation="yes"),
+    )
+
+    reply = interview.respond("I live in Monterrey")
+
+    assert reply.turn.accepted == {"zone_to_confirm": "out_of_service_area"}
+    assert "Just to confirm: Monterrey?" in writer.last_instruction
+    reply = interview.respond("yes")
+    assert reply.step == "ask_availability"
+    assert reply.turn.accepted == {"zone": "out_of_service_area", "zone_raw": "I live in Monterrey"}
+
+
+def test_the_outside_mark_is_ignored_without_a_place() -> None:
+    interview, _, _ = walk(2, extraction(zone_outside_mexico_city=True))
+
+    reply = interview.respond("far away")
+
+    assert reply.step == "ask_zone"
+    assert reply.turn.accepted == {}
+
+
+def test_a_new_place_when_confirming_is_a_correction_that_replaces_the_raw_zone() -> None:
+    interview, _, writer = walk(
+        2,
+        extraction(zone_place="Roma", zone_outside_mexico_city=False),
+        extraction(confirmation="no", zone_place="Roma in Monterrey", zone_outside_mexico_city=True),
+        extraction(confirmation="yes"),
+    )
+    interview.respond("Roma")
+    assert "Just to confirm: Cuauhtémoc, Mexico City?" in writer.last_instruction
+
+    reply = interview.respond("no, I mean Roma in Monterrey")
+
+    assert reply.step == "confirm_zone"
+    assert reply.turn.accepted == {"zone_to_confirm": "out_of_service_area"}
+    assert "Just to confirm: Roma in Monterrey?" in writer.last_instruction
+    reply = interview.respond("yes")
+    assert reply.turn.accepted == {
+        "zone": "out_of_service_area",
+        "zone_raw": "no, I mean Roma in Monterrey",
+    }
+
+
+def test_a_correction_when_confirming_that_needs_the_postal_code_asks_for_it() -> None:
+    interview, _, writer = walk(3, extraction(confirmation="no", zone_place="Del Carmen"))
+
+    reply = interview.respond("no, Del Carmen")
+
+    assert reply.step == "ask_postal_code"
+    assert POSTAL_CODE_QUESTION in writer.last_instruction
+
+
+def test_a_yes_that_repeats_the_place_of_the_same_zone_confirms_it() -> None:
+    interview, _, _ = walk(3, extraction(confirmation="yes", zone_place="Coyoacán, Mexico City"))
+
+    reply = interview.respond("yes, Coyoacán")
+
+    assert reply.step == "ask_availability"
+    assert reply.turn.accepted == {"zone": "cdmx-coyoacan", "zone_raw": "I live in Coyoacán"}
+
+
+def test_a_no_to_the_zone_after_the_postal_code_asks_for_the_colonia_and_city_again() -> None:
+    interview, _, writer = walk(
+        2, extraction(zone_place="near Viveros"), extraction(zone_place="04100"), extraction(confirmation="no")
+    )
+    interview.respond("near Viveros")
+    interview.respond("04100")
+
+    reply = interview.respond("no")
+
+    assert reply.step == "ask_zone"
+    assert "Which neighborhood (colonia) and city do you live in?" in writer.last_instruction
 
 
 def test_an_availability_option_moves_on_to_the_shift_with_the_options_in_the_question() -> None:
@@ -622,7 +769,7 @@ def test_the_whole_happy_path_ends_in_the_application_with_the_system_data() -> 
     now = [datetime(2027, 1, 13, 23, 58, tzinfo=ZoneInfo("America/Mexico_City"))]
     extractor, writer = FakeExtractor(*(e for _, e in HAPPY_PATH)), FakeWriter()
     interview = Interview(
-        extraction=extractor, writing=writer, zones=ZoneCatalog(), clock=lambda: now[0],
+        extraction=extractor, writing=writer, zones=SAMPLE_CATALOG, clock=lambda: now[0],
         vacancy_id="test-vacancy",
     )
     greeting = interview.start()
