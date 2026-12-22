@@ -1,0 +1,33 @@
+# Combined case A, sample dialogue A of flujo-conversacion.md: cases 30 and 14 together. The
+# candidate gives a landmark instead of a colonia, so Sazi asks for the postal code and confirms
+# Del Carmen, Coyoacán. Then they say they have experience without details, so Sazi asks only for
+# the years and the places. The start date comes as "next Monday" and the code works it out.
+case: A
+title: Zone by postal code and experience without details
+combines: [30, 14]
+answers:
+  ask_name: ["Mario López"]
+  ask_license: ["yes"]
+  ask_zone: ["near Viveros"]
+  ask_postal_code: ["04100"]
+  confirm_zone: ["yes"]
+  ask_availability: ["part-time"]
+  ask_schedule: ["mornings"]
+  ask_experience: ["yes"]
+  ask_experience_details: ["2 years with Uber Eats"]
+  ask_start: ["next Monday"]
+  show_summary: ["yes"]
+expected_end: application_created
+expected_application:
+  vacancy_id: grupo-sazon-delivery-driver
+  language: en
+  full_name: Mario López
+  has_valid_license: true
+  zone: cdmx-coyoacan
+  zone_raw: "04100"
+  availability: part_time
+  preferred_shift: morning
+  has_delivery_experience: true
+  experience_years: 2
+  experience_places: [Uber Eats]
+  start_date: "2027-01-18"  # the default today is Wednesday, January 13, 2027

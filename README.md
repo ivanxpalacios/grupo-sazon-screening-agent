@@ -2,7 +2,7 @@
 
 Sazi is a conversational agent that runs the first screening of candidates for Grupo Sazón's delivery driver role. It talks with the candidate in English or Spanish. During the conversation it collects their name, driver's license, zone, availability, preferred shift, experience and start date. If the candidate confirms the summary, it creates the application as JSON. You can chat with it in the terminal or on a web job page.
 
-The full conversation design is in the [design summary (PDF)](docs/entregable/design-summary.pdf).
+The full conversation design is in the [design summary (PDF)](docs/entregable/design-summary.pdf). Five real conversations with the agent are in [sample conversations](docs/entregable/sample-conversations.md).
 
 ## Setup
 
@@ -27,6 +27,8 @@ cd web && npm install && npm run dev       # ... plus the page, served by Vite
 uv run sazi cases --all                    # run the test cases (3 runs each)
 uv run sazi chat --extraction groq:gpt-oss-120b --writing groq:gpt-oss-120b   # use Groq
 ```
+
+With the web chat running, open http://localhost:5173 for the job page and the chat, and http://localhost:5173/recruiters for the recruiters' view: a table of the applications saved by the web and terminal chats.
 
 Tests: `uv run pytest`, `uv run mypy` and, in `web/`, `npm test`.
 
@@ -69,5 +71,5 @@ Conversation flow and Sazi's personality: [`docs/diseno/`](docs/diseno/). Domain
 - **Deployment:** publish the web chat so real candidates can use it.
 - **Inactivity:** send a friendly reminder after a few minutes of silence, then close without saving.
 - **Service area:** expand beyond the five test alcaldías.
-- **More test cases:** there are 12 individual cases plus two combined ones (B and C), out of the 27 planned.
+- **More test cases:** there are 14 individual cases plus five combined ones (A–E), out of the 30 planned.
 - **Varied acknowledgements:** so Sazi stops repeating "Got it" before each question.
