@@ -18,6 +18,10 @@ _Avoid_: usuario, aplicante
 Lo que Sazi hace a continuación en la entrevista: preguntar un dato, repreguntarlo, confirmar algo o cerrar.
 _Avoid_: estado, turno (turno es un dato de la solicitud)
 
+**Reconocimiento**:
+La frase corta con la que Sazi responde a lo que dijo el candidato antes de la siguiente pregunta («Okay.», «Gracias, Ana.»). A veces no hay ninguno.
+_Avoid_: acuse, confirmación (confirmar es preguntar si algo es correcto)
+
 **Confirmación pendiente**:
 Algo que Sazi preguntó si es correcto y espera un sí o un no: la zona interpretada, el "no" a la licencia, la salida voluntaria o el resumen.
 
