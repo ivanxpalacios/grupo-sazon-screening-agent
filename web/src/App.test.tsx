@@ -56,8 +56,8 @@ class FakeSazi implements Sazi {
   }
 }
 
-function sazi(message: string): SaziReply {
-  return { message, quick_replies: [], end: null }
+function sazi(message: string, quick_replies: string[] = []): SaziReply {
+  return { message, quick_replies, end: null }
 }
 
 async function openChat(fake: FakeSazi) {
@@ -314,5 +314,99 @@ describe('the chat with Sazi', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent("Sazi couldn't reply.")
     expect(screen.queryByPlaceholderText('Type your answer…')).not.toBeInTheDocument()
+  })
+})
+
+describe('the quick replies', () => {
+  const LICENSE = 'Thanks, Mario! Do you have a valid driver’s license?'
+
+  /** The chat after the name, with Sazi asking for the license with Yes and No. */
+  async function atTheLicense(fake: FakeSazi) {
+    const user = await openChat(fake)
+    await user.type(await screen.findByPlaceholderText('Type your answer…'), 'Mario López')
+    await user.click(screen.getByRole('button', { name: 'Send' }))
+    fake.reply()
+    await conversation().findByText(LICENSE)
+    return user
+  }
+
+  function quickReplies() {
+    return screen.queryByRole('group', { name: 'Quick replies' })
+  }
+
+  it("shows Sazi's buttons right under its last bubble", async () => {
+    await atTheLicense(new FakeSazi(sazi(LICENSE, ['Yes', 'No'])))
+
+    const group = quickReplies()
+    expect(group).not.toBeNull()
+    expect(within(group!).getAllByRole('button').map((b) => b.textContent)).toEqual(['Yes', 'No'])
+    // Right after the list of bubbles, whose last one is Sazi's question.
+    const bubbles = conversation().getAllByRole('listitem')
+    expect(bubbles.at(-1)).toHaveTextContent(LICENSE)
+    expect(screen.getByRole('list', { name: 'Conversation' }).nextElementSibling).toBe(group)
+  })
+
+  it("sends a button's text as the candidate's message, which takes them away", async () => {
+    const fake = new FakeSazi(sazi(LICENSE, ['Yes', 'No']), sazi('Where do you live?'))
+    const user = await atTheLicense(fake)
+
+    await user.click(within(quickReplies()!).getByRole('button', { name: 'Yes' }))
+
+    const bubbles = conversation().getAllByRole('listitem')
+    expect(bubbles[3]).toHaveTextContent('You:Yes')
+    expect(quickReplies()).toBeNull()
+    expect(fake.sent.at(-1)).toEqual({
+      conversation_id: 'conversation-1',
+      message_number: 2,
+      text: 'Yes',
+    })
+
+    fake.reply()
+    expect(await conversation().findByText('Where do you live?')).toBeInTheDocument()
+    expect(quickReplies()).toBeNull()
+  })
+
+  it('takes the buttons away when the candidate types an answer instead', async () => {
+    const fake = new FakeSazi(sazi(LICENSE, ['Yes', 'No']), sazi('Where do you live?'))
+    const user = await atTheLicense(fake)
+
+    await user.type(screen.getByPlaceholderText('Type your answer…'), 'yes, since 2019{Enter}')
+
+    expect(conversation().getByText('yes, since 2019')).toBeInTheDocument()
+    expect(quickReplies()).toBeNull()
+    expect(fake.sent.at(-1)?.text).toBe('yes, since 2019')
+  })
+
+  it('lets the candidate type with the buttons in sight', async () => {
+    const user = await atTheLicense(new FakeSazi(sazi(LICENSE, ['Yes', 'No'])))
+
+    await user.type(screen.getByPlaceholderText('Type your answer…'), 'stop')
+
+    expect(screen.getByPlaceholderText('Type your answer…')).toHaveValue('stop')
+    expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled()
+    expect(quickReplies()).not.toBeNull()
+  })
+
+  it('shows no buttons when Sazi sends none', async () => {
+    await atTheLicense(new FakeSazi(sazi(LICENSE)))
+
+    expect(quickReplies()).toBeNull()
+  })
+
+  it('shows the new buttons of each question', async () => {
+    const fake = new FakeSazi(
+      sazi(LICENSE, ['Yes', 'No']),
+      sazi('Is Coyoacán right?', ['Sí', 'No']),
+    )
+    const user = await atTheLicense(fake)
+
+    await user.click(within(quickReplies()!).getByRole('button', { name: 'Yes' }))
+    fake.reply()
+    await conversation().findByText('Is Coyoacán right?')
+
+    expect(within(quickReplies()!).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Sí',
+      'No',
+    ])
   })
 })
