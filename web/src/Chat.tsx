@@ -26,7 +26,10 @@ export default function Chat({
   const [waiting, setWaiting] = useState(true)
   const [failed, setFailed] = useState(false)
   const [text, setText] = useState('')
+  const [askingToLeave, setAskingToLeave] = useState(false)
   const body = useRef<HTMLElement>(null)
+  const backArrow = useRef<HTMLButtonElement>(null)
+  const ended = conversation?.end != null
 
   // The chat follows the conversation down to its last message.
   const messageCount = conversation?.messages.length ?? 0
@@ -58,6 +61,19 @@ export default function Chat({
       current = false
     }
   }, [started])
+
+  // Only asks when there is something to lose: after the candidate's first answer and before
+  // the conversation ends.
+  function back() {
+    const answered = conversation?.messages.some((m) => m.from === 'candidate') ?? false
+    if (answered && !ended) setAskingToLeave(true)
+    else onBack()
+  }
+
+  function stay() {
+    setAskingToLeave(false)
+    backArrow.current?.focus()
+  }
 
   async function send(event: FormEvent) {
     event.preventDefault()
@@ -96,9 +112,15 @@ export default function Chat({
 
   return (
     <div className="chat">
-      <header className="chat-head">
-        {/* For now it leaves without asking; «Cierres y salir del chat» (#55) adds the question. */}
-        <button type="button" className="chat-back" aria-label="Back to the job" onClick={onBack}>
+      {/* While the question is open, the chat behind it can't be reached, not even with Tab. */}
+      <header className="chat-head" inert={askingToLeave}>
+        <button
+          type="button"
+          className="chat-back"
+          aria-label="Back"
+          ref={backArrow}
+          onClick={back}
+        >
           ←
         </button>
         <span className="avatar">
@@ -111,7 +133,7 @@ export default function Chat({
           </p>
         </div>
       </header>
-      <main className="chat-body" ref={body}>
+      <main className="chat-body" ref={body} inert={askingToLeave}>
         <p className="chat-day">Today</p>
         <MessageList messages={conversation?.messages ?? []} waiting={waiting} />
         {failed && (
@@ -120,8 +142,18 @@ export default function Chat({
           </p>
         )}
       </main>
-      <footer className="chat-foot">
-        {conversation !== null && conversation.end === null && (
+      <footer className="chat-foot" inert={askingToLeave}>
+        {ended && (
+          // The three endings look the same: Sazi's last message stays above, and this bar
+          // takes the answer field's place.
+          <div className="chat-ended">
+            <p>This conversation has ended.</p>
+            <button type="button" className="chat-ended-back" onClick={onBack}>
+              Back to the job
+            </button>
+          </div>
+        )}
+        {conversation !== null && !ended && (
           <form className="composer" onSubmit={send}>
             <textarea
               aria-label="Your answer"
@@ -149,6 +181,39 @@ export default function Chat({
           </form>
         )}
       </footer>
+      {askingToLeave && <LeaveDialog onStay={stay} onLeave={onBack} />}
+    </div>
+  )
+}
+
+/** The page's own question before leaving mid-conversation; not the browser's confirm(). */
+function LeaveDialog({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
+  const stay = useRef<HTMLButtonElement>(null)
+  useEffect(() => stay.current?.focus(), [])
+
+  return (
+    <div className="leave-backdrop">
+      <div
+        className="leave-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="leave-question"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') onStay()
+        }}
+      >
+        <p id="leave-question">
+          Leave the chat? Your answers won't be saved. You can apply again anytime.
+        </p>
+        <div className="leave-actions">
+          <button type="button" className="leave-stay" ref={stay} onClick={onStay}>
+            Stay
+          </button>
+          <button type="button" className="leave-confirm" onClick={onLeave}>
+            Leave
+          </button>
+        </div>
+      </div>
     </div>
   )
 }
