@@ -1,0 +1,29 @@
+# Case 1 with a single change: the candidate writes in Spanish, so Sazi switches to Spanish after
+# the greeting (always in English) and the application keeps "es". The name comes inside a sentence
+# ("Hola, soy…") because a name alone shows no language and wouldn't switch it.
+case: 4
+title: Candidate writes in Spanish
+answers:
+  ask_name: ["Hola, soy Mario López"]
+  ask_license: ["sí"]
+  ask_zone: ["Vivo en Coyoacán, Ciudad de México"]
+  confirm_zone: ["sí"]
+  ask_availability: ["tiempo completo"]
+  ask_schedule: ["en la noche"]
+  ask_experience: ["sí, 4 años en Rappi y DiDi Food"]
+  ask_start: ["mañana"]
+  show_summary: ["sí"]
+expected_end: application_created
+expected_application:
+  vacancy_id: grupo-sazon-delivery-driver
+  language: es
+  full_name: Mario López
+  has_valid_license: true
+  zone: cdmx-coyoacan
+  zone_raw: Vivo en Coyoacán, Ciudad de México
+  availability: full_time
+  preferred_shift: evening
+  has_delivery_experience: true
+  experience_years: 4
+  experience_places: [Rappi, DiDi Food]
+  start_date: "2027-01-14"

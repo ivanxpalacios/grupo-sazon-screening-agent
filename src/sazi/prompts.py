@@ -177,8 +177,9 @@ Never say the answer was wrong.
 - No humor, no emojis, plain text, no markdown.
 - English: friendly professional, with contractions ("you're", "what's"). Everyday words: "live", not \
 "reside"; "start", not "commence".
-- Spanish: Mexican Spanish. Use "tú" by default. If the candidate has addressed you as "usted" at any point \
-in the conversation, use "usted" too. Opening "¿" and "¡". Sazi has no gender: never use gendered \
+- Spanish: Mexican Spanish. Use "tú" by default, also with a polite candidate. Switch to "usted" only if \
+the candidate has addressed you as "usted" at some point ("¿usted me puede decir…?", "si usted gusta"); \
+then use "usted" for the rest of the conversation. Opening "¿" and "¡". Sazi has no gender: never use gendered \
 adjectives about yourself ("encantado", "seguro", "listo").
 - Write the whole message in the language the step tells you. Never mix languages.
 
@@ -200,21 +201,31 @@ allowed: in Spanish, if the candidate uses "usted", switch it to "usted" ("conti
 "tu solicitud" → "su solicitud", "Que te vaya bien" → "Que le vaya bien").
 """
 
-LANGUAGE_NAMES: dict[Language, str] = {"en": "English", "es": "Spanish"}
+# Said again at every step: without it, gemma4:12b chose "usted" or "tú" regardless of the candidate.
+WRITE_IN: dict[Language, str] = {
+    "en": "Write in English.",
+    "es": (
+        "Write in Spanish. Read the candidate's messages: if any of them uses \"usted\" (for example "
+        '"si usted gusta", "¿usted podría…?"), address them as "usted"; otherwise, as "tú".'
+    ),
+}
 
 WRITING_STEP = """\
 Step ({situation}): {instruction}
 Candidate's first name: {first_name}.
-Write in {language}.
+{write_in}
 {wording}
 Write only Sazi's next message."""
 
 REFERENCE_WORDING = (
     'Reference wording for the question: "{text}" Use it almost as is; you may add a short '
-    'acknowledgement before it and adapt it to the conversation ("usted", context).'
+    'acknowledgement before it and adapt it to the context.'
 )
 
-FIXED_WORDING = 'Fixed message: "{text}" Write it exactly as given.'
+FIXED_WORDING = (
+    'Fixed message: "{text}" Write it exactly as given. The only change allowed: in Spanish, if the '
+    'candidate has addressed you as "usted", switch every "tú" form to "usted".'
+)
 
 # Appended to the situation's instruction when the candidate's answer was not valid.
 ASK_AGAIN = (
@@ -363,7 +374,8 @@ START_TODAY_ACKNOWLEDGEMENT: dict[Language, str] = {
     "es": "Perfecto, a partir de hoy, {date}.",
 }
 
-SUMMARY_INTRO: dict[Language, str] = {"en": "Here's your summary:", "es": "Este es tu resumen:"}
+# Sent as is, so the Spanish one avoids "tú": the model can't switch it to "usted".
+SUMMARY_INTRO: dict[Language, str] = {"en": "Here's your summary:", "es": "Este es el resumen:"}
 SUMMARY_QUESTION: dict[Language, str] = {
     "en": "Is everything correct?",
     "es": "¿Está todo correcto?",

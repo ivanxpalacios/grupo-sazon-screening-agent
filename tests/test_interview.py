@@ -371,10 +371,12 @@ HAPPY_PATH: list[tuple[str, dict[str, Any]]] = [
 ]
 
 
-def walk(turns: int, *then: dict[str, Any]) -> tuple[Interview, FakeExtractor, FakeWriter]:
-    """An interview that already went through the first `turns` messages of the happy path; the
-    extractor then returns `then`."""
-    done = HAPPY_PATH[:turns]
+def walk(
+    turns: int, *then: dict[str, Any], path: list[tuple[str, dict[str, Any]]] | None = None
+) -> tuple[Interview, FakeExtractor, FakeWriter]:
+    """An interview that already went through the first `turns` messages of the path (the happy
+    path in English by default); the extractor then returns `then`."""
+    done = (path or HAPPY_PATH)[:turns]
     interview, extractor, writer = make(*(e for _, e in done), *then)
     interview.start()
     for message, _ in done:
@@ -711,7 +713,7 @@ def test_the_start_date_is_acknowledged_in_spanish_with_the_year_when_it_is_not_
     reply = interview.respond("en 12 meses")
 
     assert reply.turn.accepted == {"start_date": "2028-01-08"}
-    assert reply.message.startswith("Perfecto, a partir del sábado 8 de enero de 2028. Este es tu resumen:")
+    assert reply.message.startswith("Perfecto, a partir del sábado 8 de enero de 2028. Este es el resumen:")
 
 
 @pytest.mark.parametrize(
@@ -870,3 +872,116 @@ def test_extraction_is_told_the_pending_step(turns: int, pending: str) -> None:
 
     user = extractor.calls[-1][0][-1]["content"]
     assert user.startswith(f"Pending step: {pending}\n")
+
+
+# The happy path in Spanish: the language follows the last message with words that show it.
+SPANISH_PATH: list[tuple[str, dict[str, Any]]] = [
+    (
+        "Hola, soy Mario López",
+        extraction(full_name="Mario López", language_words=["Hola", "soy"], language="es"),
+    ),
+    ("sí, tengo", extraction(has_valid_license=True, language_words=["sí", "tengo"], language="es")),
+    (
+        "Vivo en Coyoacán",
+        extraction(
+            zone_place="Coyoacán", zone_outside_mexico_city=False, language_words=["Vivo", "en"],
+            language="es",
+        ),
+    ),
+    ("sí", extraction(confirmation="yes", language="es")),
+    ("tiempo completo", extraction(availability="full_time", language_words=["tiempo", "completo"], language="es")),
+    ("en la noche", extraction(preferred_shift="evening", language_words=["en", "la", "noche"], language="es")),
+    (
+        "sí, 4 años en Rappi y DiDi Food",
+        extraction(
+            has_delivery_experience=True, experience_years=4, experience_places=["Rappi", "DiDi Food"],
+            language_words=["años", "en"], language="es",
+        ),
+    ),
+    ("mañana", extraction(start_form="tomorrow", language_words=["mañana"], language="es")),
+    ("sí, todo bien", extraction(confirmation="yes", language_words=["todo", "bien"], language="es")),
+]
+
+
+def walk_in_spanish(turns: int, *then: dict[str, Any]) -> tuple[Interview, FakeExtractor, FakeWriter]:
+    return walk(turns, *then, path=SPANISH_PATH)
+
+
+def test_the_summary_in_spanish_has_spanish_labels_and_an_intro_without_tu_or_usted() -> None:
+    tomorrow = extraction(start_form="tomorrow", language_words=["mañana"], language="es")
+    interview, _, _ = walk_in_spanish(7, tomorrow)
+
+    reply = interview.respond("mañana")
+
+    assert reply.message == (
+        "Perfecto, a partir del jueves 14 de enero. Este es el resumen:\n"
+        "- Nombre: Mario López\n"
+        "- Licencia de conducir: Sí\n"
+        "- Zona: Coyoacán, Ciudad de México\n"
+        "- Disponibilidad: Tiempo completo\n"
+        "- Turno de preferencia: Noche\n"
+        "- Experiencia en reparto: Sí, 4 años (Rappi, DiDi Food)\n"
+        "- Fecha de inicio: jueves 14 de enero\n"
+        "¿Está todo correcto?"
+    )
+
+
+def test_sazi_goes_back_to_english_when_the_candidate_writes_in_english_again() -> None:
+    interview, _, writer = walk_in_spanish(
+        2, extraction(zone_place="Coyoacán", language_words=["sorry", "I", "live", "in"], language="en")
+    )
+
+    reply = interview.respond("sorry, I live in Coyoacán")
+
+    assert reply.turn.language == "en"
+    assert "Write in English." in writer.last_instruction
+    assert "Just to confirm: Coyoacán, Mexico City?" in writer.last_instruction
+
+
+@pytest.mark.parametrize(
+    "unclear",
+    [
+        extraction(confirmation="yes", language_words=[], language="unknown"),
+        extraction(confirmation="yes", language_words=["ok"], language="unknown"),
+    ],
+    ids=["empty words and unknown", "words but unknown"],
+)
+def test_a_message_without_a_clear_language_keeps_spanish(unclear: dict[str, Any]) -> None:
+    interview, _, writer = walk_in_spanish(3, unclear)
+
+    reply = interview.respond("ok")
+
+    assert reply.turn.language == "es"
+    assert "Write in Spanish." in writer.last_instruction
+    assert "¿Buscas tiempo completo, medio tiempo o solo fines de semana?" in writer.last_instruction
+
+
+def test_the_spanish_application_ends_with_the_spanish_fixed_closing() -> None:
+    _, _, writer = walk_in_spanish(9)
+
+    closing = (
+        "¡Gracias, Mario! Tu solicitud fue enviada. Una persona del equipo de reclutamiento de "
+        "Grupo Sazón se pondrá en contacto contigo."
+    )
+    assert f'"{closing}"' in writer.last_instruction
+    assert "Write in Spanish." in writer.last_instruction
+
+
+@pytest.mark.parametrize(
+    ("confirmation", "language"),
+    [
+        (extraction(confirmation="yes", language_words=["todo", "bien"], language="es"), "es"),
+        (extraction(confirmation="yes", language_words=[], language="es"), "es"),
+        (extraction(confirmation="yes", language_words=["everything's", "right"], language="en"), "en"),
+    ],
+    ids=["spanish", "no clear language", "back to english"],
+)
+def test_the_application_keeps_the_language_of_the_moment_the_summary_is_confirmed(
+    confirmation: dict[str, Any], language: str
+) -> None:
+    interview, _, _ = walk_in_spanish(8, confirmation)
+
+    reply = interview.respond("sí")
+
+    assert reply.end == "application_created"
+    assert reply.application is not None and reply.application["language"] == language
