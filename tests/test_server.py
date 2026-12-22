@@ -102,7 +102,7 @@ def test_a_candidate_message_gets_sazis_reply() -> None:
     response = send(client, conversation_id, 1, "Mario López")
 
     assert response.status_code == 200
-    assert response.json() == {"message": "[sazi 1]", "quick_replies": [], "end": None}
+    assert response.json() == {"message": "[sazi 1]", "quick_replies": ["Yes", "No"], "end": None}
 
 
 def test_the_whole_happy_path_ends_with_the_application_created() -> None:
@@ -233,3 +233,126 @@ def test_any_error_in_the_interview_is_model_failed_and_the_server_keeps_going()
     assert response.status_code == 502
     assert response.json() == {"error": "model_failed"}
     assert client.post("/conversations").status_code == 200
+
+
+# --------------------------------------------------------------------------- quick replies
+
+
+# The happy path in Spanish: the candidate writes in Spanish from the first message, and the
+# other messages show no language.
+SPANISH_PATH: list[tuple[str, dict[str, Any]]] = [
+    (
+        "Hola, soy Mario López",
+        extraction(full_name="Mario López", language_words=["Hola", "soy"], language="es"),
+    ),
+    ("Sí", extraction(has_valid_license=True)),
+    *HAPPY_PATH[2:],
+]
+# The texts are those of docs/diseno/personalidad-agente.md, «Textos de los botones».
+# The buttons after each message of the happy path: license, zone (none), confirm the zone,
+# availability, shift, experience (none), start date (none), summary, and none at the end.
+ENGLISH_BUTTONS = [
+    ["Yes", "No"],
+    [],
+    ["Yes", "No"],
+    ["Full-time", "Part-time", "Weekends only"],
+    ["Morning", "Afternoon", "Evening", "Flexible"],
+    [],
+    [],
+    ["Yes, all good", "I need to change something"],
+    [],
+]
+SPANISH_BUTTONS = [
+    ["Sí", "No"],
+    [],
+    ["Sí", "No"],
+    ["Tiempo completo", "Medio tiempo", "Solo fines de semana"],
+    ["Mañana", "Tarde", "Noche", "Flexible"],
+    [],
+    [],
+    ["Sí, todo bien", "Quiero cambiar algo"],
+    [],
+]
+
+
+def buttons_along(path: list[tuple[str, dict[str, Any]]], *then: dict[str, Any]) -> list[list[str]]:
+    """The buttons of every reply along the path, then of one more message per `then`."""
+    client = server(FakeExtractor(*(e for _, e in path), *then))
+    conversation_id = start(client)
+    texts = [text for text, _ in path] + ["…"] * len(then)
+    return [
+        send(client, conversation_id, number, text).json()["quick_replies"]
+        for number, text in enumerate(texts, start=1)
+    ]
+
+
+def test_the_greeting_has_no_buttons() -> None:
+    client = server(FakeExtractor())
+
+    assert client.post("/conversations").json()["quick_replies"] == []
+
+
+def test_each_step_of_the_happy_path_has_its_buttons_in_english() -> None:
+    assert buttons_along(HAPPY_PATH) == ENGLISH_BUTTONS
+
+
+def test_each_step_of_the_happy_path_has_its_buttons_in_spanish() -> None:
+    assert buttons_along(SPANISH_PATH) == SPANISH_BUTTONS
+
+
+def test_the_buttons_follow_the_language_when_it_changes_midway() -> None:
+    path = HAPPY_PATH[:3] + [
+        (
+            "sí, ahí vivo",
+            extraction(confirmation="yes", language_words=["sí", "ahí", "vivo"], language="es"),
+        ),
+    ]
+
+    assert buttons_along(path)[2:] == [
+        ["Yes", "No"],
+        ["Tiempo completo", "Medio tiempo", "Solo fines de semana"],
+    ]
+
+
+def test_pressing_a_button_keeps_the_conversation_in_spanish() -> None:
+    # The candidate presses «No» to the zone: a word of both languages, so no clear language.
+    path = SPANISH_PATH[:3] + [
+        ("No", extraction(confirmation="no")),
+        ("Coyoacán", extraction(zone_place="Coyoacán", zone_outside_mexico_city=False)),
+    ]
+
+    assert buttons_along(path)[-1] == ["Sí", "No"]
+
+
+def test_confirming_the_no_to_the_license_has_its_buttons() -> None:
+    no = extraction(has_valid_license=False, language_words=["no"], language="en")
+    no_es = extraction(has_valid_license=False, language_words=["no", "tengo"], language="es")
+
+    assert buttons_along(HAPPY_PATH[:1], no)[-1] == ["I don't have one", "I do have one"]
+    assert buttons_along(SPANISH_PATH[:1], no_es)[-1] == ["No tengo", "Sí tengo"]
+
+
+def test_confirming_the_withdrawal_has_its_buttons() -> None:
+    stop = extraction(wants_to_quit=True, language_words=["stop"], language="en")
+    stop_es = extraction(wants_to_quit=True, language_words=["ya", "no", "quiero"], language="es")
+
+    assert buttons_along(HAPPY_PATH[:2], stop)[-1] == ["Yes, leave", "No, continue"]
+    assert buttons_along(SPANISH_PATH[:2], stop_es)[-1] == ["Sí, salir", "No, seguir"]
+
+
+def test_steps_with_a_free_answer_have_no_buttons() -> None:
+    # Only the first name: Sazi asks for the last name.
+    assert buttons_along([("Mario", extraction(full_name="Mario"))]) == [[]]
+    # A place without a zone: Sazi asks for the postal code, and again after an answer without one.
+    assert buttons_along(
+        HAPPY_PATH[:2], extraction(zone_place="near Viveros"), extraction()
+    )[-2:] == [[], []]
+    # Experience without the years nor the places: Sazi asks for the details.
+    assert buttons_along(HAPPY_PATH[:6], extraction(has_delivery_experience=True))[-1] == []
+
+
+def test_a_no_to_the_summary_without_saying_what_has_no_buttons() -> None:
+    # Sazi asks which detail to change: the summary's buttons would not answer it.
+    no = extraction(confirmation="no")
+
+    assert buttons_along(HAPPY_PATH[:8], no)[-1] == []

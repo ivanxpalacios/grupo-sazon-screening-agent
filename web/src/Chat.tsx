@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Bowl } from './brand/Bowl'
 import './Chat.css'
 import MessageList, { type Message } from './MessageList'
+import QuickReplies from './QuickReplies'
 import type { End, ErrorReply, Sazi, StartReply } from './sazi'
 
 /** After this long without a reply the chat says it is taking longer than usual. */
@@ -22,6 +23,7 @@ type Conversation = {
   messages: Message[]
   nextNumber: number // message_number of the candidate's next message: 1, 2, 3…
   end: End | null
+  quickReplies: string[] // the buttons under Sazi's last message; gone once the candidate answers
 }
 
 export default function Chat({
@@ -79,6 +81,7 @@ export default function Chat({
           messages: [{ from: 'sazi', text: reply.message }],
           nextNumber: 1,
           end: reply.end,
+          quickReplies: reply.quick_replies,
         })
         setWaiting(false)
       },
@@ -109,14 +112,24 @@ export default function Chat({
   function send(event: FormEvent) {
     event.preventDefault()
     const message = text.trim()
-    if (conversation === null || waiting || unanswered !== null || message === '') return
+    if (message === '' || !say(message)) return
+    setText('')
+  }
+
+  /**
+   * Sends what the candidate typed or the text of the button pressed, the same way for both.
+   * False when it can't be sent yet: Sazi is replying, or the last message waits for Try again.
+   */
+  function say(message: string): boolean {
+    if (conversation === null || waiting || unanswered !== null) return false
     setConversation({
       ...conversation,
       messages: [...conversation.messages, { from: 'candidate', text: message }],
+      quickReplies: [],
     })
-    setText('')
     setUnanswered(message)
     ask(conversation, message)
+    return true
   }
 
   /** Sends the unanswered message, the first time or again with Try again: same number. */
@@ -151,6 +164,7 @@ export default function Chat({
               messages: [...c.messages, { from: 'sazi', text: reply.message }],
               nextNumber: number + 1,
               end: reply.end,
+              quickReplies: reply.quick_replies,
             },
         )
       },
@@ -208,6 +222,7 @@ export default function Chat({
             </button>
           </div>
         )}
+        {!waiting && <QuickReplies replies={conversation?.quickReplies ?? []} onPress={say} />}
       </main>
       <footer className="chat-foot" inert={askingToLeave}>
         {ended && (
