@@ -487,7 +487,7 @@ class Interview:
             situation=situation,
             instruction=instruction,
             first_name=self._name_words[0] if self._name_words else "unknown",
-            language=prompts.LANGUAGE_NAMES[self._language],
+            write_in=prompts.WRITE_IN[self._language],
             wording=prompts.REFERENCE_WORDING.format(
                 text=prompts.REFERENCE_QUESTIONS[reference][self._language].format(
                     place=self._place_to_confirm()
@@ -502,7 +502,7 @@ class Interview:
             situation=closing,
             instruction=what_to_do,
             first_name=self._name_words[0],
-            language=prompts.LANGUAGE_NAMES[self._language],
+            write_in=prompts.WRITE_IN[self._language],
             wording=prompts.FIXED_WORDING.format(
                 text=texts[self._language].format(name=self._name_words[0])
             ),
