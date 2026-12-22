@@ -9,7 +9,7 @@ import uuid
 import unicodedata
 from dataclasses import replace
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -1968,8 +1968,9 @@ def comparable(reply: TurnReply) -> TurnReply:
     return replace(reply, application=application, turn=replace(reply.turn, seconds={}))
 
 
-# The turn whose reply is the summary, which the code writes without the writing model.
-SUMMARY_TURN = 7
+# The turn whose reply is the summary, which the code writes without the writing model: the
+# answer to the start date, the last data asked for.
+SUMMARY_TURN = next(turn for turn, (_, e) in enumerate(HAPPY_PATH) if e["start_form"])
 
 
 @pytest.mark.parametrize(
@@ -1978,7 +1979,7 @@ SUMMARY_TURN = 7
     + [("writing", turn) for turn in range(len(HAPPY_PATH)) if turn != SUMMARY_TURN],
 )
 def test_retrying_after_a_failed_model_call_gives_what_the_interview_gives_without_the_failure(
-    stage: str, failing_turn: int
+    stage: Literal["extraction", "writing"], failing_turn: int
 ) -> None:
     outputs = [e for _, e in HAPPY_PATH]
     expected, expected_extractor, expected_writer = make(*outputs)
@@ -1998,6 +1999,7 @@ def test_retrying_after_a_failed_model_call_gives_what_the_interview_gives_witho
 
     if stage == "writing":
         # Both extractions of the failing turn received the same thing.
-        assert extractor.calls.pop(failing_turn) == extractor.calls[failing_turn]
+        before_failure = extractor.calls.pop(failing_turn)
+        assert before_failure == extractor.calls[failing_turn]
     assert extractor.calls == expected_extractor.calls
     assert writer.calls == expected_writer.calls

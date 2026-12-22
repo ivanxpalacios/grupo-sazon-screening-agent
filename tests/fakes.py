@@ -38,8 +38,8 @@ class FakeExtractor:
         self.stage = _stage(0)
         self._outputs = list(outputs)
         self.calls: list[tuple[list[Message], dict[str, Any] | None]] = []
+        # True: the next call fails like a model that took too long, without using an output.
         self.fail_next = False
-        """True: the next call fails like a model that took too long, without using an output."""
 
     def complete(self, messages: list[Message], schema: dict[str, Any] | None = None) -> str:
         _fail_if_asked(self)
@@ -53,8 +53,8 @@ class FakeWriter:
     def __init__(self) -> None:
         self.stage = _stage(0.7)
         self.calls: list[list[Message]] = []
+        # True: the next call fails like a model that took too long, and is not kept.
         self.fail_next = False
-        """True: the next call fails like a model that took too long, and is not kept."""
 
     def complete(self, messages: list[Message], schema: dict[str, Any] | None = None) -> str:
         _fail_if_asked(self)
