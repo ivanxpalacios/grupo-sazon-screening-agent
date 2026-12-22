@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
-import { Logo } from './brand/Bowl'
 import Chat from './Chat'
+import JobPage from './JobPage'
 import type { Sazi, StartReply } from './sazi'
 
 /** Two screens: the job page and the chat with Sazi. */
@@ -13,14 +13,5 @@ export default function App({ sazi }: { sazi: Sazi }) {
   if (started !== null) {
     return <Chat sazi={sazi} started={started} onBack={() => setStarted(null)} />
   }
-  // The full job page comes with «Página de la vacante» (#52).
-  return (
-    <main>
-      <Logo />
-      <h1>Delivery Driver · Grupo Sazón</h1>
-      <button type="button" onClick={() => setStarted(sazi.start())}>
-        Apply now
-      </button>
-    </main>
-  )
+  return <JobPage onApply={() => setStarted(sazi.start())} />
 }
