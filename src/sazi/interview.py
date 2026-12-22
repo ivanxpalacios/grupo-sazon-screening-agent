@@ -1,3 +1,4 @@
+import copy
 import json
 import re
 import time
@@ -125,6 +126,9 @@ class TurnReply(Reply):
 
 
 class Interview:
+    # What the interview uses but doesn't change: never copied when saving its state.
+    _COLLABORATORS = frozenset({"_extraction", "_writing", "_zones", "_clock", "_vacancy_id"})
+
     def __init__(
         self,
         *,
@@ -139,6 +143,7 @@ class Interview:
         self._zones = zones
         self._clock = clock
         self._vacancy_id = vacancy_id
+        # From here on, the interview's state: respond() puts it back when the turn fails.
         self._step: Step = "ask_name"
         self._language: Language = "en"
         # Empty: no name; one word: first name only; two or more: full name.
@@ -169,10 +174,19 @@ class Interview:
         return Reply(message=prompts.GREETING, step=self._step)
 
     def respond(self, message: str) -> TurnReply:
-        """Extracts, applies the rules and writes Sazi's reply."""
-        pending = self._step
+        """Extracts, applies the rules and writes Sazi's reply. If anything fails, such as a model
+        call, the interview stays as it was before the message, so it can be sent again."""
         if self._end is not None:
             raise RuntimeError(f"The interview has already ended ({self._end}).")
+        saved = copy.deepcopy({k: v for k, v in vars(self).items() if k not in self._COLLABORATORS})
+        try:
+            return self._respond(message)
+        except Exception:
+            vars(self).update(saved)
+            raise
+
+    def _respond(self, message: str) -> TurnReply:
+        pending = self._step
         self._conversation.append({"role": "user", "content": message})
 
         raw, data, extraction_seconds = self._extract(message)
