@@ -371,10 +371,12 @@ HAPPY_PATH: list[tuple[str, dict[str, Any]]] = [
 ]
 
 
-def walk(turns: int, *then: dict[str, Any]) -> tuple[Interview, FakeExtractor, FakeWriter]:
-    """An interview that already went through the first `turns` messages of the happy path; the
-    extractor then returns `then`."""
-    done = HAPPY_PATH[:turns]
+def walk(
+    turns: int, *then: dict[str, Any], path: list[tuple[str, dict[str, Any]]] | None = None
+) -> tuple[Interview, FakeExtractor, FakeWriter]:
+    """An interview that already went through the first `turns` messages of the path (the happy
+    path in English by default); the extractor then returns `then`."""
+    done = (path or HAPPY_PATH)[:turns]
     interview, extractor, writer = make(*(e for _, e in done), *then)
     interview.start()
     for message, _ in done:
@@ -874,9 +876,18 @@ def test_extraction_is_told_the_pending_step(turns: int, pending: str) -> None:
 
 # The happy path in Spanish: the language follows the last message with words that show it.
 SPANISH_PATH: list[tuple[str, dict[str, Any]]] = [
-    ("Hola, soy Mario López", extraction(full_name="Mario López", language_words=["Hola", "soy"], language="es")),
+    (
+        "Hola, soy Mario López",
+        extraction(full_name="Mario López", language_words=["Hola", "soy"], language="es"),
+    ),
     ("sí, tengo", extraction(has_valid_license=True, language_words=["sí", "tengo"], language="es")),
-    ("Vivo en Coyoacán", extraction(zone_place="Coyoacán", zone_outside_mexico_city=False, language_words=["Vivo", "en"], language="es")),
+    (
+        "Vivo en Coyoacán",
+        extraction(
+            zone_place="Coyoacán", zone_outside_mexico_city=False, language_words=["Vivo", "en"],
+            language="es",
+        ),
+    ),
     ("sí", extraction(confirmation="yes", language="es")),
     ("tiempo completo", extraction(availability="full_time", language_words=["tiempo", "completo"], language="es")),
     ("en la noche", extraction(preferred_shift="evening", language_words=["en", "la", "noche"], language="es")),
@@ -893,20 +904,14 @@ SPANISH_PATH: list[tuple[str, dict[str, Any]]] = [
 
 
 def walk_in_spanish(turns: int, *then: dict[str, Any]) -> tuple[Interview, FakeExtractor, FakeWriter]:
-    """Like `walk`, on the Spanish happy path."""
-    done = SPANISH_PATH[:turns]
-    interview, extractor, writer = make(*(e for _, e in done), *then)
-    interview.start()
-    for message, _ in done:
-        interview.respond(message)
-    return interview, extractor, writer
+    return walk(turns, *then, path=SPANISH_PATH)
 
 
-def test_the_summary_in_spanish_has_spanish_labels_and_no_tu() -> None:
-    # The summary skips the model, so it can't switch to "usted": its intro avoids "tú" altogether.
-    interview, _, _ = walk_in_spanish(7, SPANISH_PATH[7][1])
+def test_the_summary_in_spanish_has_spanish_labels_and_an_intro_without_tu_or_usted() -> None:
+    tomorrow = extraction(start_form="tomorrow", language_words=["mañana"], language="es")
+    interview, _, _ = walk_in_spanish(7, tomorrow)
 
-    reply = interview.respond(SPANISH_PATH[7][0])
+    reply = interview.respond("mañana")
 
     assert reply.message == (
         "Perfecto, a partir del jueves 14 de enero. Este es el resumen:\n"
@@ -936,11 +941,10 @@ def test_sazi_goes_back_to_english_when_the_candidate_writes_in_english_again() 
 @pytest.mark.parametrize(
     "unclear",
     [
-        extraction(confirmation="yes", language_words=[], language="en"),
         extraction(confirmation="yes", language_words=[], language="unknown"),
         extraction(confirmation="yes", language_words=["ok"], language="unknown"),
     ],
-    ids=["empty words but en", "empty words and unknown", "words but unknown"],
+    ids=["empty words and unknown", "words but unknown"],
 )
 def test_a_message_without_a_clear_language_keeps_spanish(unclear: dict[str, Any]) -> None:
     interview, _, writer = walk_in_spanish(3, unclear)

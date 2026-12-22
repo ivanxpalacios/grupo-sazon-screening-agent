@@ -1,6 +1,6 @@
-# Case 1 with a single change: the candidate writes in Spanish from the first message, so Sazi
-# switches to Spanish after the greeting and the application keeps "es". The short answers ("sí")
-# show no language on their own and must not switch it back.
+# Case 1 with a single change: the candidate writes in Spanish, so Sazi switches to Spanish after
+# the greeting (always in English) and the application keeps "es". The name comes inside a sentence
+# ("Hola, soy…") because a name alone shows no language and wouldn't switch it.
 case: 4
 title: Candidate writes in Spanish
 answers:
