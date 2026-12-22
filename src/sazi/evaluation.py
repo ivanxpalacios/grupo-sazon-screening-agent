@@ -78,7 +78,7 @@ def load_case(path: Path) -> Case:
         today=_today(path, data.get("today", DEFAULT_TODAY)),
         answers=_answers(path, data.get("answers")),
         expected_end=cast(End, end),
-        expected_application=_plain(application) if application is not None else None,
+        expected_application=_dates_as_text(application) if application is not None else None,
         path=path,
     )
 
@@ -133,12 +133,12 @@ def _answers(path: Path, value: Any) -> dict[Step, tuple[str, ...]]:
     return answers
 
 
-def _plain(value: Any) -> Any:
+def _dates_as_text(value: Any) -> Any:
     """YAML reads `2027-01-14` as a date; the application holds it as text."""
     if isinstance(value, dict):
-        return {k: _plain(v) for k, v in value.items()}
+        return {k: _dates_as_text(v) for k, v in value.items()}
     if isinstance(value, list):
-        return [_plain(v) for v in value]
+        return [_dates_as_text(v) for v in value]
     if isinstance(value, date):
         return value.isoformat()
     return value
@@ -222,18 +222,18 @@ def run_case(
         on_turn(turn)
         reply = turn
         turns += 1
-    result = partial(Run, case=case, end=reply.end, turns=turns, transcript=transcript)
+    finished = partial(Run, case=case, end=reply.end, turns=turns, transcript=transcript)
     if reply.end != case.expected_end:
-        return result(outcome="failed", reason="different_end")
+        return finished(outcome="failed", reason="different_end")
     if case.expected_application is None:
         # A closing: no application may have been created.
         if reply.application is not None:
-            return result(outcome="failed", reason="different_end")
-        return result(outcome="passed")
+            return finished(outcome="failed", reason="different_end")
+        return finished(outcome="passed")
     differences = compare_applications(case.expected_application, reply.application or {})
     if differences:
-        return result(outcome="failed", reason="different_fields", differences=differences)
-    return result(outcome="passed")
+        return finished(outcome="failed", reason="different_fields", differences=differences)
+    return finished(outcome="passed")
 
 
 _MISSING = "(falta)"
@@ -281,8 +281,8 @@ def _is_mexico_city_timestamp(value: Any) -> bool:
 
 
 _SHAPE_ONLY: dict[str, tuple[str, Callable[[Any], bool]]] = {
-    "application_id": ("a UUID4", _is_uuid4),
-    "created_at": ("ISO 8601 with -06:00", _is_mexico_city_timestamp),
+    "application_id": ("un UUID4", _is_uuid4),
+    "created_at": ("ISO 8601 con -06:00", _is_mexico_city_timestamp),
 }
 
 
@@ -392,6 +392,7 @@ def run_batch(
     except KeyboardInterrupt:
         interrupted = True
     result = Batch(tuple(results), runs, models, interrupted)
+    directory.mkdir(parents=True, exist_ok=True)
     (directory / "report.md").write_text(report(result, started_at))
     return result
 
@@ -438,7 +439,7 @@ def report(batch: Batch, started_at: datetime) -> str:
     verdicts = {True: "sí", False: "no", None: "incompleto"}
     for c in batch.cases:
         lines.append(
-            f"| {c.case.number} | {c.case.title} | {c.passed}/{c.counted} | {verdicts[c.pass_k]} |"
+            f"| {c.case.number} | {c.case.title} | {c.passed}/{len(c.runs)} | {verdicts[c.pass_k]} |"
         )
     complete, passed = batch.pass_k_complete, batch.pass_k_passed
     share = f" ({passed / complete:.0%})".replace("%", " %") if complete else ""
@@ -448,24 +449,26 @@ def report(batch: Batch, started_at: datetime) -> str:
         lines.append(f"Los casos incompletos ({incomplete}) no cuentan.")
     lines.append("")
 
-    failed = [(c, i, r) for c in batch.cases for i, r in enumerate(c.runs, 1) if r.outcome == "failed"]
-    if failed:
+    if failed := _runs_with(batch, "failed"):
         lines += ["## Ejecuciones fallidas", ""]
-        for c, index, run in failed:
-            lines += _failure_lines(c.case, index, run)
-    limited = [
-        (c, i, r) for c in batch.cases for i, r in enumerate(c.runs, 1) if r.outcome == "rate_limited"
-    ]
-    if limited:
+        for index, run in failed:
+            lines += _failure_lines(index, run)
+    if limited := _runs_with(batch, "rate_limited"):
         lines += ["## Ejecuciones que no cuentan", ""]
-        for c, index, run in limited:
-            lines.append(f"- Caso {c.case.number}, ejecución {index}: límite agotado ({run.error}).")
+        for index, run in limited:
+            lines.append(f"- Caso {run.case.number}, ejecución {index}: límite agotado ({run.error}).")
         lines.append("")
     return "\n".join(lines)
 
 
-def _failure_lines(case: Case, index: int, run: Run) -> list[str]:
+def _runs_with(batch: Batch, outcome: Outcome) -> list[tuple[int, Run]]:
+    """The runs with that outcome, each with its number within its case."""
+    return [(i, r) for c in batch.cases for i, r in enumerate(c.runs, 1) if r.outcome == outcome]
+
+
+def _failure_lines(index: int, run: Run) -> list[str]:
     assert run.reason is not None
+    case = run.case
     lines = [f"### Caso {case.number}, ejecución {index}: {REASON_LABELS[run.reason]}", ""]
     match run.reason:
         case "different_end":

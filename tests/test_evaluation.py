@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from sazi.evaluation import (
-    Batch, Case, CaseError, FieldDifference, load_case, run_batch, run_case, select_cases,
+    Batch, Case, CaseError, FieldDifference, Run, load_case, run_batch, run_case, select_cases,
 )
 from sazi.interview import End, Step
 from sazi.models import Message, ModelClient, ModelTimeout, ProviderError, RateLimited
@@ -78,10 +78,10 @@ def case(
     )
 
 
-def run(c: Case, *outputs: dict[str, Any]) -> Any:
+def run(c: Case, *outputs: dict[str, Any], extractor: FakeExtractor | None = None) -> Run:
     return run_case(
         c,
-        extraction=FakeExtractor(*outputs),
+        extraction=extractor or FakeExtractor(*outputs),
         writing=FakeWriter(),
         zones=ZoneCatalog(),
         vacancy_id="test-vacancy",
@@ -175,13 +175,7 @@ class FailingExtractor(FakeExtractor):
 
 @pytest.mark.parametrize("error", [ModelTimeout("too slow"), ProviderError("broken")])
 def test_a_timeout_or_a_provider_error_fails_as_a_model_error(error: Exception) -> None:
-    result = run_case(
-        case(),
-        extraction=FailingExtractor(error, *HAPPY_EXTRACTIONS[:3]),
-        writing=FakeWriter(),
-        zones=ZoneCatalog(),
-        vacancy_id="test-vacancy",
-    )
+    result = run(case(), extractor=FailingExtractor(error, *HAPPY_EXTRACTIONS[:3]))
 
     assert result.outcome == "failed"
     assert result.reason == "model_error"
@@ -189,13 +183,7 @@ def test_a_timeout_or_a_provider_error_fails_as_a_model_error(error: Exception) 
 
 
 def test_running_out_of_the_free_limit_is_not_a_failure() -> None:
-    result = run_case(
-        case(),
-        extraction=FailingExtractor(RateLimited("limit"), *HAPPY_EXTRACTIONS[:3]),
-        writing=FakeWriter(),
-        zones=ZoneCatalog(),
-        vacancy_id="test-vacancy",
-    )
+    result = run(case(), extractor=FailingExtractor(RateLimited("limit"), *HAPPY_EXTRACTIONS[:3]))
 
     assert result.outcome == "rate_limited"
     assert result.reason is None
@@ -271,7 +259,7 @@ def test_the_report_gives_hits_per_case_failures_with_their_fields_and_pass_3(tm
     report = (tmp_path / "report.md").read_text()
     assert "- Extracción: fake:fake-model\n- Redacción: fake:fake-model\n" in report
     assert "| 1 | happy path | 3/3 | sí |" in report
-    assert "| 6 | happy path | 2/2 | incompleto |" in report
+    assert "| 6 | happy path | 2/3 | incompleto |" in report
     assert "| 8 | happy path | 2/3 | no |" in report
     assert "pass^3 de la tanda: 1/2 casos (50 %)" in report
     assert "### Caso 8, ejecución 2: campos distintos" in report
@@ -378,3 +366,12 @@ def test_the_repo_cases_load() -> None:
     cases = select_cases(Path(__file__).resolve().parents[1] / "cases", every=True)
 
     assert {1, 6} <= {c.number for c in cases}
+
+
+def test_ctrl_c_during_the_first_run_still_writes_the_report(tmp_path: Path) -> None:
+    ctrl_c = FailingExtractor(KeyboardInterrupt(), *HAPPY_EXTRACTIONS[:2])
+    directory = tmp_path / "batch"
+
+    batch(directory, [case(number=1)], ctrl_c)
+
+    assert "**Tanda interrumpida.**" in (directory / "report.md").read_text()
