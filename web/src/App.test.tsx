@@ -95,6 +95,40 @@ describe('the chat with Sazi', () => {
     ).toBeInTheDocument()
     expect(conversation().queryByRole('status')).not.toBeInTheDocument()
     expect(conversation().getAllByRole('listitem')).toHaveLength(3)
+    // What the candidate typed during the wait is still there, ready to send.
+    expect(screen.getByPlaceholderText('Type your answer…')).toHaveValue('and')
+    expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled()
+  })
+
+  it('goes back to the job page with the ← arrow', async () => {
+    const user = await openChat(new FakeSazi())
+    await conversation().findByText(GREETING)
+
+    await user.click(screen.getByRole('button', { name: 'Back to the job' }))
+
+    expect(screen.getByRole('button', { name: 'Apply now' })).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Conversation' })).not.toBeInTheDocument()
+  })
+
+  it('shows «Sazi is typing…» in the header while Sazi replies', async () => {
+    const fake = new FakeSazi(sazi('Do you have a valid driver’s license?'))
+    const user = await openChat(fake)
+    const header = screen.getByRole('banner')
+    expect(within(header).getByText('Sazi')).toBeInTheDocument()
+    await within(header).findByText('Grupo Sazón · Delivery Driver application')
+
+    await user.type(screen.getByPlaceholderText('Type your answer…'), 'Mario López')
+    await user.click(screen.getByRole('button', { name: 'Send' }))
+
+    expect(within(header).getByText('Sazi is typing…')).toBeInTheDocument()
+    expect(within(header).queryByText('Grupo Sazón · Delivery Driver application')).toBeNull()
+
+    fake.reply()
+
+    expect(
+      await within(header).findByText('Grupo Sazón · Delivery Driver application'),
+    ).toBeInTheDocument()
+    expect(within(header).queryByText('Sazi is typing…')).toBeNull()
   })
 
   it('numbers the candidate messages 1, 2, 3… in the conversation Sazi started', async () => {

@@ -1,0 +1,74 @@
+/* Brand «Cocina de casa» (spec #49, proposal A): colours, type and base, for the job page and the
+   chat alike. The fonts are served by the app itself (Fontsource), not by Google Fonts. */
+@import '@fontsource-variable/fraunces/opsz.css';
+@import '@fontsource-variable/work-sans';
+
+:root {
+  --clay: #c4512d;
+  --clay-dark: #8e3519;
+  --cream: #fbf3e6;
+  --cream-dark: #f1e6d4; /* behind the centred column on large screens */
+  --ink: #2b1d14;
+  --muted: #6e5a4b;
+  --line: #e8d8c2;
+  --paper: #fffdf8;
+  --error: #a32a1c;
+
+  --font-title: 'Fraunces Variable', Georgia, serif;
+  --font-text: 'Work Sans Variable', system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--ink);
+  font: 400 16px/1.45 var(--font-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+/* Read by screen readers, not shown. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 800 20px/1 var(--font-title);
+  color: var(--clay-dark);
+}
+
+/* Sazi's avatar: the bowl in a round frame. */
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
