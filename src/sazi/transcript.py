@@ -42,7 +42,7 @@ class Transcript:
         self._data["end"] = reply.end
         self._data["application"] = reply.application
 
-    def note_case(self, number: int, title: str, today: datetime) -> None:
+    def note_case(self, number: int | str, title: str, today: datetime) -> None:
         self._data["case"] = {"number": number, "title": title, "today": today.isoformat()}
 
     def note_error(self, error: str) -> None:

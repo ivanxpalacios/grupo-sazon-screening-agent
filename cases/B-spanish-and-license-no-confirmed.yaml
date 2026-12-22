@@ -1,0 +1,12 @@
+# Combined case B, sample dialogue B of flujo-conversacion.md: cases 4 and 2 together. The candidate
+# writes in Spanish from the first answer, so Sazi switches to Spanish, and then says they have no
+# driver's license and confirms it. Sazi sends the license closing in Spanish and no application
+# is created.
+case: B
+title: Spanish and license "no" confirmed
+combines: [4, 2]
+answers:
+  ask_name: ["Hola, soy Ana Ruiz"]
+  ask_license: ["no"]
+  confirm_no_license: ["no, no tengo"]
+expected_end: closed_no_license

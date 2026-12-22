@@ -1,0 +1,295 @@
+/* The chat «Mensajería» (spec #49, proposal A): a full-screen messaging app, phone first. */
+
+.chat {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--cream);
+}
+
+.chat-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  padding-top: calc(10px + env(safe-area-inset-top));
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.chat-back {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: none;
+  font-size: 22px;
+  color: var(--clay-dark);
+}
+
+.chat-name {
+  margin: 0;
+  font: 600 17px/1.2 var(--font-title);
+}
+
+.chat-subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.chat-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat-day {
+  align-self: center;
+  margin: 0 0 6px;
+  padding: 3px 10px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.messages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.message {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 86%;
+}
+
+.message.from-candidate {
+  align-self: flex-end;
+}
+
+.avatar-small {
+  width: 28px;
+  height: 28px;
+}
+
+.avatar-gap {
+  visibility: hidden;
+}
+
+.bubble {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 18px;
+  /* pre-line: the summary comes as lines separated by \n. */
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.from-sazi .bubble {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-bottom-left-radius: 6px;
+}
+
+.from-candidate .bubble {
+  background: var(--clay);
+  color: var(--white);
+  border-bottom-right-radius: 6px;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  height: 1.45em;
+}
+
+.dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.4;
+  animation: dots-blink 1.2s infinite;
+}
+
+.dots i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.dots i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes dots-blink {
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dots i {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
+.chat-error {
+  align-self: flex-end;
+  margin: 0;
+  font-size: 13px;
+  color: var(--error);
+}
+
+.chat-foot {
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
+
+.chat-foot:empty {
+  display: none;
+}
+
+.composer {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.composer textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 22px;
+  background: var(--white);
+  color: var(--ink);
+  outline: none;
+  resize: none;
+  /* Grows with the answer up to about five lines, where the browser supports it. */
+  field-sizing: content;
+  max-height: 120px;
+}
+
+.composer textarea:focus {
+  border-color: var(--clay);
+}
+
+.composer-send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--clay);
+  color: var(--white);
+}
+
+.composer-send:disabled {
+  background: var(--disabled);
+}
+
+/* Tablets and computers: a centred column, at most 720 px, on a darker cream. */
+@media (min-width: 768px) {
+  .chat {
+    align-items: center;
+    background: var(--cream-dark);
+  }
+
+  .chat-head,
+  .chat-body,
+  .chat-foot {
+    width: 100%;
+    max-width: 720px;
+  }
+
+  .chat-body {
+    background: var(--cream);
+    border-inline: 1px solid var(--line);
+  }
+
+  .message {
+    max-width: 70%;
+  }
+}
+
+.chat-ended {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.chat-ended p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.chat-ended-back {
+  flex: none;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--clay);
+  color: var(--white);
+  font-weight: 600;
+}
+
+.leave-backdrop {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(43 29 20 / 45%);
+}
+
+.leave-dialog {
+  width: 100%;
+  max-width: 340px;
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.leave-dialog p {
+  margin: 0 0 18px;
+}
+
+.leave-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.leave-actions button {
+  flex: 1;
+  padding: 11px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.leave-stay {
+  border: 0;
+  background: var(--clay);
+  color: var(--white);
+}
+
+.leave-confirm {
+  border: 1.5px solid var(--clay);
+  background: none;
+  color: var(--clay-dark);
+}

@@ -1,0 +1,225 @@
+/* The job page «Cocina de casa» (spec #49, proposal A): a long page, like an article, phone first,
+   with Apply now always in sight in a bar fixed at the bottom. */
+
+.job {
+  min-height: 100dvh;
+  line-height: 1.55;
+  /* Room for the Apply bar, so it never hides the end of the page. */
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+.job h1,
+.job h2,
+.job p,
+.job ul,
+.job ol,
+.job dl,
+.job dd {
+  margin: 0;
+  padding: 0;
+}
+
+.job-header {
+  padding: 16px 20px;
+  padding-top: calc(16px + env(safe-area-inset-top));
+  border-bottom: 1px solid var(--line);
+}
+
+.job-hero {
+  padding: 32px 20px 24px;
+}
+
+.job-kicker {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--clay);
+}
+
+.job-hero h1 {
+  margin: 8px 0 12px;
+  font: 800 40px/1.05 var(--font-title);
+  letter-spacing: -0.02em;
+}
+
+.job-lead {
+  font-size: 17px;
+  color: var(--muted);
+}
+
+/* The terracotta band: two columns on a phone, four on larger screens. */
+.job-band {
+  padding: 20px;
+  background: var(--clay);
+  color: var(--white);
+}
+
+.job-band dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 16px;
+}
+
+.job-band dt {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.job-band dd {
+  font-weight: 600;
+}
+
+.job-section {
+  padding: 28px 20px 4px;
+}
+
+.job-section h2 {
+  margin-bottom: 12px;
+  font: 600 24px/1.2 var(--font-title);
+}
+
+.job-list {
+  list-style: none;
+}
+
+.job-list li {
+  position: relative;
+  padding: 10px 0 10px 28px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* A terracotta dot before each item. */
+.job-list li::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 18px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--clay);
+}
+
+.job-list strong {
+  font-weight: 600;
+}
+
+/* The steps to apply: the dot grows and carries its number. */
+.job-steps {
+  counter-reset: step;
+}
+
+.job-steps li::before {
+  counter-increment: step;
+  content: counter(step);
+  left: 0;
+  top: 11px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--white);
+}
+
+/* The alcaldías as tags. */
+.job-zones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+}
+
+.job-zones li {
+  padding: 6px 12px;
+  border: 1px solid var(--clay);
+  border-radius: 999px;
+  font-size: 14px;
+  color: var(--clay-dark);
+}
+
+.job-footer {
+  padding: 32px 20px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* The Apply bar, fixed at the bottom and always in sight. */
+.job-apply {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--cream) 96%, transparent); /* almost opaque */
+  backdrop-filter: blur(6px);
+  border-top: 1px solid var(--line);
+}
+
+.job-apply p {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.job-apply-button {
+  flex: none;
+  padding: 14px 26px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--clay);
+  color: var(--white);
+  font-size: 17px;
+  font-weight: 600;
+  box-shadow: 0 2px 0 var(--clay-dark);
+}
+
+.job-apply-button:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.job-apply-button:focus-visible {
+  outline: 3px solid var(--clay-dark);
+  outline-offset: 2px;
+}
+
+/* Tablets and computers: the text centred at about 720 px, the band in four columns. */
+@media (min-width: 768px) {
+  .job-header,
+  .job-hero,
+  .job-section,
+  .job-footer {
+    max-width: 720px;
+    margin-inline: auto;
+  }
+
+  .job-hero h1 {
+    font-size: 56px;
+  }
+
+  .job-band {
+    padding: 24px calc(50% - 340px);
+  }
+
+  .job-band dl {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .job-apply {
+    justify-content: center;
+  }
+
+  .job-apply p {
+    flex: 0 1 auto;
+  }
+}

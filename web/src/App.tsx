@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import Chat from './Chat'
+import JobPage from './JobPage'
 import type { Sazi, StartReply } from './sazi'
 
 /** Two screens: the job page and the chat with Sazi. */
@@ -9,13 +10,8 @@ export default function App({ sazi }: { sazi: Sazi }) {
   // chat mounts, so that React's development double mount doesn't create two conversations.
   const [started, setStarted] = useState<Promise<StartReply> | null>(null)
 
-  if (started !== null) return <Chat sazi={sazi} started={started} />
-  return (
-    <main>
-      <h1>Delivery Driver · Grupo Sazón</h1>
-      <button type="button" onClick={() => setStarted(sazi.start())}>
-        Apply now
-      </button>
-    </main>
-  )
+  if (started !== null) {
+    return <Chat sazi={sazi} started={started} onBack={() => setStarted(null)} />
+  }
+  return <JobPage onApply={() => setStarted(sazi.start())} />
 }
