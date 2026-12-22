@@ -985,3 +985,150 @@ def test_the_application_keeps_the_language_of_the_moment_the_summary_is_confirm
 
     assert reply.end == "application_created"
     assert reply.application is not None and reply.application["language"] == language
+
+
+# ------------------------------------------------------------ no to the license
+
+
+LICENSE_CLOSING = (
+    "Thanks for being upfront, Mario. A valid driver's license is required for this position, so "
+    "we can't continue for now. We wish you the best!"
+)
+
+
+def test_confirming_the_no_to_the_license_closes_with_the_fixed_text_and_saves_nothing() -> None:
+    interview, _, writer = walk(1, extraction(has_valid_license=False), extraction(confirmation="yes"))
+    interview.respond("no")
+
+    reply = interview.respond("that's right")
+
+    assert reply.end == "closed_no_license"
+    assert reply.application is None
+    assert f'"{LICENSE_CLOSING}"' in writer.last_instruction
+    assert "exactly" in writer.last_instruction
+
+
+def test_correcting_the_no_to_a_yes_goes_on_with_the_first_missing_data() -> None:
+    interview, _, writer = walk(1, extraction(has_valid_license=False), extraction(confirmation="no"))
+    interview.respond("no")
+
+    reply = interview.respond("no wait, I do")
+
+    assert reply.step == "ask_zone"
+    assert reply.end is None
+    assert reply.turn.accepted == {"has_valid_license": True}
+    assert "Which neighborhood (colonia) and city do you live in?" in writer.last_instruction
+
+
+@pytest.mark.parametrize(
+    ("answer", "end", "step"),
+    [
+        (extraction(has_valid_license=True, confirmation="yes"), None, "ask_zone"),
+        (extraction(has_valid_license=False, confirmation="no"), "closed_no_license", "confirm_no_license"),
+        (extraction(has_valid_license=None, confirmation="yes"), "closed_no_license", "confirm_no_license"),
+    ],
+    ids=["license yes wins over confirmation yes", "license no wins over confirmation no", "only confirmation"],
+)
+def test_when_confirming_the_license_in_the_message_wins_over_the_confirmation(
+    answer: dict[str, Any], end: str | None, step: str
+) -> None:
+    interview, _, _ = walk(1, extraction(has_valid_license=False), answer)
+    interview.respond("no")
+
+    reply = interview.respond("yes I have one")
+
+    assert reply.end == end
+    assert reply.step == step
+
+
+def test_an_answer_to_the_license_confirmation_without_a_yes_or_no_is_asked_again() -> None:
+    interview, _, writer = walk(1, extraction(has_valid_license=False), extraction())
+    interview.respond("no")
+
+    reply = interview.respond("hmm")
+
+    assert reply.step == "confirm_no_license"
+    assert reply.end is None
+    assert "rephrasing" in writer.last_instruction
+    assert "Just to confirm: you don't have a valid driver's license right now?" in writer.last_instruction
+
+
+def test_a_confirmation_is_ignored_when_sazi_is_not_waiting_for_one() -> None:
+    interview, _, writer = walk(1, extraction(confirmation="no"))
+
+    reply = interview.respond("no")
+
+    assert reply.step == "ask_license"
+    assert reply.turn.accepted == {}
+    assert "rephrasing" in writer.last_instruction
+
+
+def test_data_that_comes_with_the_correction_to_yes_is_saved() -> None:
+    correction = extraction(
+        has_valid_license=True, zone_place="Coyoacán", zone_outside_mexico_city=False,
+        availability="part_time", preferred_shift="morning",
+    )
+    interview, _, writer = walk(1, extraction(has_valid_license=False), correction)
+    interview.respond("no")
+
+    reply = interview.respond("sorry, I do have one. I live in Coyoacán, part time, mornings")
+
+    assert reply.step == "confirm_zone"
+    assert reply.turn.accepted == {
+        "has_valid_license": True,
+        "zone_to_confirm": "cdmx-coyoacan",
+        "availability": "part_time",
+        "preferred_shift": "morning",
+    }
+    assert "Just to confirm: Coyoacán, Mexico City?" in writer.last_instruction
+
+
+def test_a_license_corrected_to_no_in_the_summary_asks_to_confirm_it_and_back_to_the_summary() -> None:
+    interview, _, writer = walk(
+        8,
+        extraction(confirmation="yes", has_valid_license=False),
+        extraction(has_valid_license=True),
+    )
+
+    reply = interview.respond("actually I don't have a license")
+
+    assert reply.step == "confirm_no_license"
+    assert reply.end is None and reply.application is None
+    assert reply.turn.accepted == {"has_valid_license": False}
+    assert "Just to confirm: you don't have a valid driver's license right now?" in writer.last_instruction
+
+    reply = interview.respond("sorry, yes I do")
+
+    assert reply.step == "show_summary"
+    assert reply.message == SUMMARY.format(start="Thursday, January 14")
+
+
+def test_a_license_corrected_to_no_midway_keeps_the_answer_to_the_pending_step() -> None:
+    interview, _, _ = walk(
+        4, extraction(availability="part_time", has_valid_license=False), extraction(confirmation="yes")
+    )
+
+    reply = interview.respond("part time, and I just realized my license expired")
+
+    assert reply.step == "confirm_no_license"
+    assert reply.turn.accepted == {"availability": "part_time", "has_valid_license": False}
+    assert interview.respond("right").end == "closed_no_license"
+
+
+def test_the_license_closing_in_spanish_is_the_spanish_fixed_text() -> None:
+    no = extraction(has_valid_license=False, language_words=["no", "tengo"], language="es")
+    interview, extractor, writer = walk_in_spanish(1, no, extraction(confirmation="yes"))
+    interview.respond("no tengo")
+
+    reply = interview.respond("no")
+
+    assert extractor.calls[-1][0][-1]["content"].startswith(
+        "Pending step: confirm the candidate has no valid driver's license\n"
+    )
+    assert reply.end == "closed_no_license"
+    closing = (
+        "Gracias por tu sinceridad, Mario. Para este puesto la licencia de conducir es obligatoria, "
+        "así que no podemos continuar por ahora. ¡Te deseamos mucho éxito!"
+    )
+    assert f'"{closing}"' in writer.last_instruction
+    assert "Write in Spanish." in writer.last_instruction

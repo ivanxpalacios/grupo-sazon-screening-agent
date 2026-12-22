@@ -90,7 +90,13 @@ does not match exactly one option (a combination, something vague, "I don't know
 Fields:
 - full_name: the candidate's name exactly as they wrote it (even if it is only one word, like a \
 last name given on its own). null if what they wrote is not a person's name ("no sé", "3", "ok").
-- has_valid_license: true / false if they say whether they have a valid driver's license.
+- has_valid_license: true / false only if the message is about their driver's license: an answer \
+to Sazi's question about the license, or words about it ("I don't have a license", "my license \
+expired", "sí tengo licencia"). A "no" to any other question (a zone to confirm, the summary) is not \
+about the license: null. A number, a name or a place alone: null. When Sazi asks to confirm that \
+they don't have a license, a bare "yes", "no" or "right" goes only in confirmation (has_valid_license \
+null); fill has_valid_license only if they say it in words ("no, I don't have one" → false; "I do \
+have one" → true).
 - zone_place: where the candidate lives, copied exactly as they wrote it: a neighborhood (colonia), \
 a postal code, a borough (alcaldía), a landmark or a city. Don't add or translate anything \
 ("en la Lindavista" → "Lindavista"). Keep the words that make it a landmark ("near Viveros" → \
@@ -143,6 +149,7 @@ PENDING_STEPS: dict[str, str] = {
     "ask_name": "ask full name",
     "ask_last_name": "ask last name",
     "ask_license": "ask driver's license",
+    "confirm_no_license": "confirm the candidate has no valid driver's license",
     "ask_zone": "ask colonia and city",
     "ask_postal_code": "ask postal code or alcaldía",
     "confirm_zone": "confirm zone = {place}",
@@ -298,7 +305,7 @@ START_EXAMPLES: dict[Language, str] = {
     'semanas".',
 }
 
-Closing = Literal["application_created"]
+Closing = Literal["application_created", "closed_no_license"]
 
 # The closings' instruction and fixed message. Source: docs/diseno/personalidad-agente.md.
 CLOSINGS: dict[Closing, tuple[str, dict[Language, str]]] = {
@@ -309,6 +316,16 @@ CLOSINGS: dict[Closing, tuple[str, dict[Language, str]]] = {
             "will contact you.",
             "es": "¡Gracias, {name}! Tu solicitud fue enviada. Una persona del equipo de "
             "reclutamiento de Grupo Sazón se pondrá en contacto contigo.",
+        },
+    ),
+    "closed_no_license": (
+        "They confirmed they don't have a valid driver's license, which this position requires, "
+        "so the interview ends here and nothing is saved. Write the fixed closing.",
+        {
+            "en": "Thanks for being upfront, {name}. A valid driver's license is required for this "
+            "position, so we can't continue for now. We wish you the best!",
+            "es": "Gracias por tu sinceridad, {name}. Para este puesto la licencia de conducir es "
+            "obligatoria, así que no podemos continuar por ahora. ¡Te deseamos mucho éxito!",
         },
     ),
 }

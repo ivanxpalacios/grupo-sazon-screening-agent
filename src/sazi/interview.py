@@ -42,7 +42,7 @@ End = Literal["application_created", "closed_no_license", "closed_withdrawal"]
 
 IMPLEMENTED_STEPS: frozenset[Step] = frozenset(
     {
-        "ask_name", "ask_license", "ask_zone", "ask_postal_code", "confirm_zone", "ask_availability",
+        "ask_name", "ask_license", "confirm_no_license", "ask_zone", "ask_postal_code", "confirm_zone", "ask_availability",
         "ask_schedule", "ask_experience", "ask_start", "show_summary",
     }
 )
@@ -138,6 +138,7 @@ class Interview:
         # Start answers that gave no valid date: from the second, Sazi adds examples.
         self._failed_start_answers = 0
         self._application: dict[str, Any] | None = None
+        self._end: prompts.Closing | None = None
         self._conversation: list[Message] = []
 
     def start(self) -> Reply:
@@ -153,13 +154,16 @@ class Interview:
 
         raw, data, extraction_seconds = self._extract(message)
         self._take_language(data)
-        accepted = self._take(pending, data, message)
+        accepted = self._take_license_correction(data)
+        # A license corrected to no in the summary doesn't let a yes create the application.
+        if not (accepted and pending == "show_summary"):
+            accepted = self._take(pending, data, message) | accepted
         self._step = self._next_step()
 
         seconds = {"extraction": extraction_seconds}
         instruction: str | None = None
-        if self._application is not None:
-            instruction = self._closing_instruction("application_created")
+        if self._end is not None:
+            instruction = self._closing_instruction(self._end)
             text, seconds["writing"] = self._write(instruction)
         elif self._step == "show_summary":
             # Written by the code and sent as is.
@@ -181,9 +185,8 @@ class Interview:
             writing_instruction=instruction,
             seconds=seconds,
         )
-        end: End | None = "application_created" if self._application is not None else None
         return TurnReply(
-            message=text, step=self._step, end=end, application=self._application, turn=turn
+            message=text, step=self._step, end=self._end, application=self._application, turn=turn
         )
 
     def _take(self, pending: Step, data: dict[str, Any], message: str) -> dict[str, Any]:
@@ -193,6 +196,8 @@ class Interview:
                 return self._take_name(data, message)
             case "ask_license":
                 return self._take_license(data)
+            case "confirm_no_license":
+                return self._take_license_confirmation(data, message)
             case "ask_zone" | "ask_postal_code":
                 return self._take_zone(data, message)
             case "confirm_zone":
@@ -282,6 +287,43 @@ class Interview:
             return {}
         self._license = has_license
         return {"has_valid_license": has_license}
+
+    def _take_license_correction(self, data: dict[str, Any]) -> dict[str, Any]:
+        """A no to a license already given as yes: Sazi asks to confirm it."""
+        if self._license is True and data.get("has_valid_license") is False:
+            self._license = False
+            return {"has_valid_license": False}
+        return {}
+
+    def _take_license_confirmation(self, data: dict[str, Any], message: str) -> dict[str, Any]:
+        """A confirmed no closes the interview; a yes to the license goes on. The license in the
+        message wins over the confirmation, which is read only when the license isn't there."""
+        has_license = data.get("has_valid_license")
+        if not isinstance(has_license, bool):
+            # Sazi asked "you don't have a license?": a yes confirms the no.
+            has_license = {"yes": False, "no": True}.get(str(data.get("confirmation")))
+        if has_license is None:
+            return {}
+        self._license = has_license
+        if not has_license:
+            self._end = "closed_no_license"
+            return {"has_valid_license": False}
+        return {"has_valid_license": True, **self._take_later_data(data, message)}
+
+    def _take_later_data(self, data: dict[str, Any], message: str) -> dict[str, Any]:
+        """The data after the license that came in the same message, when it is valid."""
+        accepted: dict[str, Any] = {}
+        if self._look_up_zone(data) is not None:
+            accepted |= self._take_zone(data, message)
+        if availability := _option(data, "availability", AVAILABILITY):
+            self._availability = accepted["availability"] = availability
+        if shift := _option(data, "preferred_shift", SHIFTS):
+            self._shift = accepted["preferred_shift"] = shift
+        if isinstance(data.get("has_delivery_experience"), bool):
+            accepted |= self._take_experience(data)
+        if data.get("start_form") is not None:
+            accepted |= self._take_start(data)
+        return accepted
 
     # ------------------------------------------------------------ zone
 
@@ -417,6 +459,7 @@ class Interview:
         if data.get("confirmation") != "yes":
             return {}
         self._application = self._create_application()
+        self._end = "application_created"
         return {"confirmation": "yes"}
 
     def _create_application(self) -> dict[str, Any]:

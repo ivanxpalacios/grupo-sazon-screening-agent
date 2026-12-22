@@ -1,0 +1,9 @@
+# Case 1 with a single change: the candidate says they have no driver's license and confirms it.
+# Sazi sends the license closing and no application is created.
+case: 2
+title: License "no" confirmed
+answers:
+  ask_name: ["Mario López"]
+  ask_license: ["no"]
+  confirm_no_license: ["no, I don't have one"]
+expected_end: closed_no_license

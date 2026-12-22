@@ -115,6 +115,21 @@ def test_a_different_end_fails_with_its_own_reason() -> None:
     assert result.end == "application_created"
 
 
+def test_a_run_that_ends_in_the_expected_closing_without_an_application_passes() -> None:
+    answers: dict[Step, tuple[str, ...]] = {
+        "ask_name": ("Mario López",), "ask_license": ("no",), "confirm_no_license": ("no, I don't",),
+    }
+    outputs = [
+        HAPPY_EXTRACTIONS[0], extraction(has_valid_license=False), extraction(has_valid_license=False),
+    ]
+
+    result = run(case(answers=answers, expected_end="closed_no_license", expected_application=None), *outputs)
+
+    assert result.outcome == "passed"
+    assert result.end == "closed_no_license"
+    assert result.turns == 3
+
+
 def test_reaching_a_step_whose_row_has_no_answers_left_fails_with_that_step() -> None:
     # The model misses the shift the first time, so Sazi asks for it again: the row has one answer.
     outputs = list(HAPPY_EXTRACTIONS)

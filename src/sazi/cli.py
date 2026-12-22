@@ -127,6 +127,8 @@ def chat(
             if reply.application is not None:
                 application = json.dumps(reply.application, ensure_ascii=False, indent=2)
                 print(f"\n{GREY}Final: {end}. Solicitud:{END}\n{application}")
+            elif end is not None:
+                print(f"\n{GREY}Final: {end}. No se creó solicitud.{END}")
         if end is None and step not in IMPLEMENTED_STEPS:
             print(f"\n{GREY}El paso {step} llega en el ticket siguiente: el chat termina aquí.{END}")
     except ModelError as e:
