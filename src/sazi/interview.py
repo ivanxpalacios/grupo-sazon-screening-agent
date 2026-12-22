@@ -173,6 +173,14 @@ class Interview:
         """The fixed greeting, in English, sent as is without going through the model."""
         return Reply(message=prompts.GREETING, step=self._step)
 
+    @property
+    def quick_replies(self) -> list[str]:
+        """The web chat's buttons for the pending step, in the conversation's language; none once
+        the interview ended. Nothing else depends on them: Sazi says the options in the question."""
+        if self._end is not None:
+            return []
+        return list(prompts.QUICK_REPLIES.get(self._situation(), {}).get(self._language, ()))
+
     def respond(self, message: str) -> TurnReply:
         """Extracts, applies the rules and writes Sazi's reply. If anything fails, such as a model
         call, the interview stays as it was before the message, so it can be sent again."""

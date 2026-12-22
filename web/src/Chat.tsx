@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Bowl } from './brand/Bowl'
 import './Chat.css'
 import MessageList, { type Message } from './MessageList'
+import QuickReplies from './QuickReplies'
 import type { End, Sazi, StartReply } from './sazi'
 
 /** The chat keeps only this, in the browser's memory: reloading or leaving loses it. */
@@ -11,6 +12,7 @@ type Conversation = {
   messages: Message[]
   nextNumber: number // message_number of the candidate's next message: 1, 2, 3…
   end: End | null
+  quickReplies: string[] // the buttons under Sazi's last message; gone once the candidate answers
 }
 
 export default function Chat({
@@ -48,6 +50,7 @@ export default function Chat({
           messages: [{ from: 'sazi', text: reply.message }],
           nextNumber: 1,
           end: reply.end,
+          quickReplies: reply.quick_replies,
         })
         setWaiting(false)
       },
@@ -75,16 +78,23 @@ export default function Chat({
     backArrow.current?.focus()
   }
 
-  async function send(event: FormEvent) {
+  function send(event: FormEvent) {
     event.preventDefault()
     const message = text.trim()
     if (conversation === null || waiting || message === '') return
+    setText('')
+    void say(message)
+  }
+
+  /** Sends what the candidate typed or the text of the button pressed, the same way for both. */
+  async function say(message: string) {
+    if (conversation === null || waiting) return
     const number = conversation.nextNumber
     setConversation({
       ...conversation,
       messages: [...conversation.messages, { from: 'candidate', text: message }],
+      quickReplies: [],
     })
-    setText('')
     setWaiting(true)
     setFailed(false)
     try {
@@ -101,6 +111,7 @@ export default function Chat({
             messages: [...c.messages, { from: 'sazi', text: reply.message }],
             nextNumber: number + 1,
             end: reply.end,
+            quickReplies: reply.quick_replies,
           },
       )
     } catch {
@@ -136,6 +147,7 @@ export default function Chat({
       <main className="chat-body" ref={body} inert={askingToLeave}>
         <p className="chat-day">Today</p>
         <MessageList messages={conversation?.messages ?? []} waiting={waiting} />
+        {!waiting && <QuickReplies replies={conversation?.quickReplies ?? []} onPress={say} />}
         {failed && (
           <p className="chat-error" role="alert">
             Sazi couldn't reply.

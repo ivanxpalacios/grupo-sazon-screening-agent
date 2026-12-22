@@ -11,6 +11,8 @@ Situation = Literal[
     "ask_postal_code", "confirm_zone", "ask_availability", "ask_schedule", "ask_experience",
     "ask_experience_details", "ask_start", "confirm_withdrawal", "ask_correction",
 ]
+# What Sazi waits for next: the answer to a situation, or the yes or no to the summary.
+PendingSituation = Situation | Literal["show_summary"]
 
 # ---------------------------------------------------------------- fixed messages
 
@@ -156,7 +158,7 @@ languages ("no", "ok"). An empty list is a normal answer.
 """
 
 # The pending step as the extraction reads it, by situation.
-PENDING_STEPS: dict[Situation | Literal["show_summary"], str] = {
+PENDING_STEPS: dict[PendingSituation, str] = {
     "ask_name": "ask full name",
     "ask_last_name": "ask last name",
     "ask_license": "ask driver's license",
@@ -556,4 +558,31 @@ EXPERIENCE_VALUE: dict[Language, str] = {
 YEARS: dict[Language, tuple[str, str]] = {
     "en": ("{n} year", "{n} years"),
     "es": ("{n} año", "{n} años"),
+}
+
+# ---------------------------------------------------------------- quick replies
+
+# The web chat's buttons under Sazi's question, by situation; a situation not here has none. They
+# speak with the candidate's voice and use neither "tú" nor "usted". The model never writes them.
+# Source: docs/diseno/personalidad-agente.md, «Textos de los botones».
+QUICK_REPLIES: dict[PendingSituation, dict[Language, tuple[str, ...]]] = {
+    "ask_license": {"en": ("Yes", "No"), "es": ("Sí", "No")},
+    "confirm_no_license": {
+        "en": ("I don't have one", "I do have one"),
+        "es": ("No tengo", "Sí tengo"),
+    },
+    "confirm_zone": {"en": ("Yes", "No"), "es": ("Sí", "No")},
+    "ask_availability": {
+        "en": ("Full-time", "Part-time", "Weekends only"),
+        "es": ("Tiempo completo", "Medio tiempo", "Solo fines de semana"),
+    },
+    "ask_schedule": {
+        "en": ("Morning", "Afternoon", "Evening", "Flexible"),
+        "es": ("Mañana", "Tarde", "Noche", "Flexible"),
+    },
+    "confirm_withdrawal": {"en": ("Yes, leave", "No, continue"), "es": ("Sí, salir", "No, seguir")},
+    "show_summary": {
+        "en": ("Yes, all good", "I need to change something"),
+        "es": ("Sí, todo bien", "Quiero cambiar algo"),
+    },
 }

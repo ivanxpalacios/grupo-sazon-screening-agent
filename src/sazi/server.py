@@ -21,7 +21,7 @@ ErrorKind = Literal["model_failed", "busy", "conversation_not_found", "message_o
 class SaziReply(BaseModel):
     message: str
     quick_replies: list[str]
-    """Always empty for now: quick replies come with #52."""
+    """The buttons' texts, in the conversation's language; [] if none."""
     end: End | None
 
 
@@ -65,7 +65,10 @@ def create_app(new_interview: Callable[[], Interview]) -> FastAPI:
         interview = conversations[conversation_id] = new_interview()
         greeting = interview.start()
         return StartReply(
-            conversation_id=conversation_id, message=greeting.message, quick_replies=[], end=None
+            conversation_id=conversation_id,
+            message=greeting.message,
+            quick_replies=interview.quick_replies,
+            end=None,
         )
 
     # A plain `def`: FastAPI runs it in a worker thread, so a slow model call doesn't block
@@ -86,6 +89,8 @@ def create_app(new_interview: Callable[[], Interview]) -> FastAPI:
             raise _ErrorResponse(502, "model_failed") from e
         if reply.end is not None:
             ended.add(conversation_id)
-        return SaziReply(message=reply.message, quick_replies=[], end=reply.end)
+        return SaziReply(
+            message=reply.message, quick_replies=interview.quick_replies, end=reply.end
+        )
 
     return app
