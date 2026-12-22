@@ -3,6 +3,7 @@
 They send requests like the chat's and only check the responses.
 """
 
+import threading
 from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -23,6 +24,26 @@ TODAY = datetime(2027, 1, 13, 10, 0, tzinfo=ZoneInfo("America/Mexico_City"))
 class FailingWriter(FakeWriter):
     def complete(self, messages: list[Message], schema: dict[str, Any] | None = None) -> str:
         raise ModelTimeout("the model took too long")
+
+
+class BrokenExtractor(FakeExtractor):
+    """Fails like a bug in the interview, not like a model."""
+
+    def complete(self, messages: list[Message], schema: dict[str, Any] | None = None) -> str:
+        raise ValueError("a step the interview can't handle")
+
+
+class HeldWriter(FakeWriter):
+    """Holds each reply until the test lets it go, to catch a message while it is processed."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.writing, self.release = threading.Event(), threading.Event()
+
+    def complete(self, messages: list[Message], schema: dict[str, Any] | None = None) -> str:
+        self.writing.set()
+        assert self.release.wait(timeout=5)
+        return super().complete(messages, schema)
 
 
 def server(extractor: FakeExtractor, writer: FakeWriter | None = None) -> TestClient:
@@ -120,6 +141,91 @@ def test_an_unknown_conversation_is_not_found() -> None:
 
 def test_a_model_failure_is_model_failed_and_the_server_keeps_going() -> None:
     client = server(FakeExtractor(extraction(full_name="Mario López")), FailingWriter())
+    conversation_id = start(client)
+
+    response = send(client, conversation_id, 1, "Mario López")
+
+    assert response.status_code == 502
+    assert response.json() == {"error": "model_failed"}
+    assert client.post("/conversations").status_code == 200
+
+
+def test_resending_an_answered_number_returns_the_saved_reply_without_the_models() -> None:
+    extractor = FakeExtractor(extraction(full_name="Mario López"))
+    writer = FakeWriter()
+    client = server(extractor, writer)
+    conversation_id = start(client)
+    first = send(client, conversation_id, 1, "Mario López")
+
+    again = send(client, conversation_id, 1, "Mario López")
+
+    assert again.status_code == 200
+    assert again.json() == first.json()
+    assert (len(extractor.calls), len(writer.calls)) == (1, 1)
+
+
+def test_after_model_failed_the_same_number_goes_on_as_if_nothing_had_failed() -> None:
+    name, license_yes = extraction(full_name="Mario López"), extraction(has_valid_license=True)
+    # The failed try already used up one extraction, so the retry gets its own.
+    extractor, writer = FakeExtractor(name, license_yes, license_yes), FakeWriter()
+    client = server(extractor, writer)
+    conversation_id = start(client)
+    send(client, conversation_id, 1, "Mario López")
+    writer.fail_next = True
+
+    failed = send(client, conversation_id, 2, "yes")
+    retried = send(client, conversation_id, 2, "yes")
+
+    clean_writer = FakeWriter()
+    clean = server(FakeExtractor(name, license_yes), clean_writer)
+    clean_id = start(clean)
+    send(clean, clean_id, 1, "Mario López")
+    assert failed.status_code == 502
+    assert failed.json() == {"error": "model_failed"}
+    assert retried.status_code == 200
+    assert retried.json() == send(clean, clean_id, 2, "yes").json()
+    assert writer.calls[-1] == clean_writer.calls[-1]
+
+
+def test_a_number_that_is_neither_the_last_nor_the_next_is_out_of_order() -> None:
+    extractor = FakeExtractor(extraction(full_name="Mario López"), extraction(full_name="x"))
+    client = server(extractor)
+    conversation_id = start(client)
+    skipped = send(client, conversation_id, 2, "Mario López")
+    send(client, conversation_id, 1, "Mario López")
+
+    for number in (0, 3):
+        response = send(client, conversation_id, number, "yes")
+        assert response.status_code == 409
+        assert response.json() == {"error": "message_out_of_order"}
+    assert skipped.status_code == 409
+    assert skipped.json() == {"error": "message_out_of_order"}
+    assert len(extractor.calls) == 1
+
+
+def test_a_number_still_being_processed_is_busy() -> None:
+    extractor, writer = FakeExtractor(extraction(full_name="Mario López")), HeldWriter()
+    client = server(extractor, writer)
+    conversation_id = start(client)
+    first: list[httpx2.Response] = []
+    processing = threading.Thread(
+        target=lambda: first.append(send(client, conversation_id, 1, "Mario López"))
+    )
+    processing.start()
+    assert writer.writing.wait(timeout=5)
+
+    again = send(client, conversation_id, 1, "Mario López")
+    writer.release.set()
+    processing.join(timeout=5)
+
+    assert again.status_code == 409
+    assert again.json() == {"error": "busy"}
+    assert first[0].status_code == 200
+    assert len(extractor.calls) == 1
+
+
+def test_any_error_in_the_interview_is_model_failed_and_the_server_keeps_going() -> None:
+    client = server(BrokenExtractor())
     conversation_id = start(client)
 
     response = send(client, conversation_id, 1, "Mario López")

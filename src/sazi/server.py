@@ -4,8 +4,11 @@ The message shapes are the contract with the chat in web/src/sazi.ts (spec #49, 
 mensajes entre el chat y Python»).
 """
 
+import logging
+import threading
 import uuid
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from typing import Literal
 
 from fastapi import FastAPI, Request
@@ -13,7 +16,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from sazi.interview import End, Interview
-from sazi.models import ModelError
+
+logger = logging.getLogger(__name__)
 
 ErrorKind = Literal["model_failed", "busy", "conversation_not_found", "message_out_of_order"]
 
@@ -32,7 +36,7 @@ class StartReply(SaziReply):
 class CandidateMessage(BaseModel):
     conversation_id: str
     message_number: int
-    """1, 2, 3… counted by the chat. Not used yet: retries come with #54."""
+    """1, 2, 3… counted by the chat. «Try again» sends the same number and text again."""
     text: str
 
 
@@ -47,13 +51,24 @@ class _ErrorResponse(Exception):
         self.status, self.kind = status, kind
 
 
+@dataclass
+class _Conversation:
+    interview: Interview
+    answered: int = 0
+    """The last message number answered; 0 before the first."""
+    last_reply: SaziReply | None = None
+    """The reply to message `answered`, sent again if that number comes again."""
+    processing: bool = False
+    """True while message `answered + 1` is with the models."""
+    lock: threading.Lock = field(default_factory=threading.Lock)
+    """Guards the fields above: requests run in worker threads."""
+
+
 def create_app(new_interview: Callable[[], Interview]) -> FastAPI:
     """The app; `new_interview` makes the Interview of each new conversation."""
     app = FastAPI(title="Sazi")
     # Lost when the server restarts: acceptable for the demo.
-    conversations: dict[str, Interview] = {}
-    # Conversations that already ended: no message is expected any more.
-    ended: set[str] = set()
+    conversations: dict[str, _Conversation] = {}
 
     @app.exception_handler(_ErrorResponse)
     def error_response(request: Request, e: _ErrorResponse) -> JSONResponse:
@@ -62,7 +77,8 @@ def create_app(new_interview: Callable[[], Interview]) -> FastAPI:
     @app.post("/conversations")
     def start() -> StartReply:
         conversation_id = str(uuid.uuid4())
-        interview = conversations[conversation_id] = new_interview()
+        interview = new_interview()
+        conversations[conversation_id] = _Conversation(interview)
         greeting = interview.start()
         return StartReply(
             conversation_id=conversation_id, message=greeting.message, quick_replies=[], end=None
@@ -75,17 +91,33 @@ def create_app(new_interview: Callable[[], Interview]) -> FastAPI:
         responses={code: {"model": ErrorReply} for code in (404, 409, 502)},
     )
     def respond(conversation_id: str, message: CandidateMessage) -> SaziReply:
-        interview = conversations.get(conversation_id)
-        if interview is None:
+        conversation = conversations.get(conversation_id)
+        if conversation is None:
             raise _ErrorResponse(404, "conversation_not_found")
-        if conversation_id in ended:
-            raise _ErrorResponse(409, "message_out_of_order")
+        number = message.message_number
+        with conversation.lock:
+            last = conversation.last_reply
+            if number == conversation.answered and last is not None:
+                return last
+            if conversation.processing and number == conversation.answered + 1:
+                raise _ErrorResponse(409, "busy")
+            # After the end no message is expected any more.
+            if number != conversation.answered + 1 or (last is not None and last.end is not None):
+                raise _ErrorResponse(409, "message_out_of_order")
+            conversation.processing = True
         try:
-            reply = interview.respond(message.text)
-        except ModelError as e:
+            reply = conversation.interview.respond(message.text)
+        except Exception as e:
+            # Any failure, the model's or a step the interview can't handle, leaves the
+            # interview as it was (#56): the same number can be sent again.
+            logger.exception("Conversation %s, message %d failed.", conversation_id, number)
+            with conversation.lock:
+                conversation.processing = False
             raise _ErrorResponse(502, "model_failed") from e
-        if reply.end is not None:
-            ended.add(conversation_id)
-        return SaziReply(message=reply.message, quick_replies=[], end=reply.end)
+        sazi_reply = SaziReply(message=reply.message, quick_replies=[], end=reply.end)
+        with conversation.lock:
+            conversation.answered, conversation.last_reply = number, sazi_reply
+            conversation.processing = False
+        return sazi_reply
 
     return app
