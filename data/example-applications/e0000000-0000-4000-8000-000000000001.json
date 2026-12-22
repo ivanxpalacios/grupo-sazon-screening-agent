@@ -1,0 +1,19 @@
+{
+  "application_id": "e0000000-0000-4000-8000-000000000001",
+  "vacancy_id": "grupo-sazon-delivery-driver",
+  "created_at": "2026-12-21T18:40:12-06:00",
+  "language": "es",
+  "full_name": "Guadalupe Hernández Ruiz",
+  "has_valid_license": true,
+  "zone": "cdmx-iztapalapa",
+  "zone_raw": "vivo en Santa Cruz Meyehualco",
+  "availability": "full_time",
+  "preferred_shift": "evening",
+  "has_delivery_experience": true,
+  "experience_years": 2,
+  "experience_places": [
+    "Rappi",
+    "DiDi Food"
+  ],
+  "start_date": "2026-12-28"
+}

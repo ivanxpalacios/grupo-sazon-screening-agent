@@ -1,0 +1,16 @@
+{
+  "application_id": "e0000000-0000-4000-8000-000000000006",
+  "vacancy_id": "grupo-sazon-delivery-driver",
+  "created_at": "2026-12-17T13:22:10-06:00",
+  "language": "es",
+  "full_name": "Fernando Gómez Salinas",
+  "has_valid_license": true,
+  "zone": "cdmx-alvaro-obregon",
+  "zone_raw": "01109",
+  "availability": "part_time",
+  "preferred_shift": "evening",
+  "has_delivery_experience": false,
+  "experience_years": null,
+  "experience_places": null,
+  "start_date": "2026-12-31"
+}

@@ -5,6 +5,7 @@ The content is the application as docs/diseno/campos-solicitud.md defines it, no
 
 import json
 import logging
+import shutil
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -34,3 +35,13 @@ def list_applications(directory: Path) -> list[dict[str, Any]]:
         applications.append((created_at, application))
     applications.sort(key=lambda pair: pair[0], reverse=True)
     return [application for _, application in applications]
+
+
+def add_examples_if_empty(directory: Path, examples: Path) -> None:
+    """Copies the example applications into the folder if it has no application yet, so the
+    recruiters' screen is never empty on a first run. Once copied they are ordinary files."""
+    if list_applications(directory):
+        return
+    directory.mkdir(parents=True, exist_ok=True)
+    for example in examples.glob("*.json"):
+        shutil.copy(example, directory / example.name)

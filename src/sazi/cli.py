@@ -12,7 +12,7 @@ from pathlib import Path
 import uvicorn
 from dotenv import dotenv_values
 
-from sazi.applications import save_application
+from sazi.applications import add_examples_if_empty, save_application
 from sazi.evaluation import (
     REASON_LABELS, Case, CaseError, CaseNumber, Run, batch_directory, run_batch, select_cases,
 )
@@ -36,6 +36,8 @@ CASES = ROOT / "cases"
 CATALOG = ROOT / "data" / "postal-codes-cdmx.csv"
 # The applications created by the terminal and web chats, ignored by git: personal data.
 APPLICATIONS = ROOT / "data" / "applications"
+# Fictional applications, in git, copied into APPLICATIONS by `sazi serve` while it has none.
+EXAMPLE_APPLICATIONS = ROOT / "data" / "example-applications"
 VACANCY_ID = "grupo-sazon-delivery-driver"
 
 GREY, BOLD, END = "\033[90m", "\033[1m", "\033[0m"
@@ -180,6 +182,7 @@ def serve(
             extraction=extraction, writing=writing, zones=zones, clock=clock, vacancy_id=VACANCY_ID
         )
 
+    add_examples_if_empty(APPLICATIONS, EXAMPLE_APPLICATIONS)
     print(f"{GREY}Extracción: {extraction.stage.label} · redacción: {writing.stage.label}. "
           f"Ctrl-C para parar.{END}\n")
     uvicorn.run(create_app(new_interview, APPLICATIONS), host="127.0.0.1", port=port)

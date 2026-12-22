@@ -1,9 +1,10 @@
 """Saving and listing applications, in a temporary folder."""
 
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from sazi.applications import list_applications, save_application
+from sazi.applications import add_examples_if_empty, list_applications, save_application
 
 
 def application(application_id: str, created_at: str) -> dict[str, Any]:
@@ -59,3 +60,55 @@ def test_a_damaged_file_is_skipped_and_the_others_are_listed(tmp_path: Path) -> 
     (tmp_path / "not-an-application.json").write_text("[1, 2]", encoding="utf-8")
 
     assert list_applications(tmp_path) == [saved]
+
+
+def test_an_empty_folder_gets_the_examples(tmp_path: Path) -> None:
+    examples = tmp_path / "examples"
+    example = application("example-1", "2026-12-15T19:42:10-06:00")
+    save_application(examples, example)
+
+    add_examples_if_empty(tmp_path / "applications", examples)
+
+    assert list_applications(tmp_path / "applications") == [example]
+
+
+def test_a_folder_with_applications_gets_no_examples(tmp_path: Path) -> None:
+    examples = tmp_path / "examples"
+    save_application(examples, application("example-1", "2026-12-15T19:42:10-06:00"))
+    real = application("real", "2026-12-21T09:05:00-06:00")
+    save_application(tmp_path / "applications", real)
+
+    add_examples_if_empty(tmp_path / "applications", examples)
+
+    assert list_applications(tmp_path / "applications") == [real]
+
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "data" / "example-applications"
+# The allowed values of docs/diseno/campos-solicitud.md.
+ZONES = {
+    "cdmx-iztapalapa", "cdmx-gustavo-a-madero", "cdmx-alvaro-obregon", "cdmx-tlalpan",
+    "cdmx-coyoacan", "out_of_service_area",
+}
+
+
+def test_the_examples_are_valid_applications() -> None:
+    files = sorted(EXAMPLES.glob("*.json"))
+    examples = list_applications(EXAMPLES)
+
+    assert len(examples) == len(files) > 0
+    for a in examples:
+        assert list(a) == list(application("x", "x"))
+        assert files[0].parent / f"{a['application_id']}.json" in files
+        assert a["vacancy_id"] == "grupo-sazon-delivery-driver"
+        assert a["language"] in {"en", "es"}
+        assert len(a["full_name"].split()) >= 2
+        assert a["has_valid_license"] is True
+        assert a["zone"] in ZONES and a["zone_raw"]
+        assert a["availability"] in {"full_time", "part_time", "weekends_only"}
+        assert a["preferred_shift"] in {"morning", "afternoon", "evening", "flexible"}
+        if a["has_delivery_experience"]:
+            assert a["experience_years"] > 0 and a["experience_places"]
+        else:
+            assert a["experience_years"] is None and a["experience_places"] is None
+        created = datetime.fromisoformat(a["created_at"]).date()
+        assert 0 <= (date.fromisoformat(a["start_date"]) - created).days <= 365

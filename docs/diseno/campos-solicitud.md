@@ -167,6 +167,7 @@ La fecha de inicio: el día a partir del cual el candidato puede empezar. Se gua
 
 - **Un archivo por solicitud:** `data/applications/<application_id>.json`, con la solicitud tal cual (como el [ejemplo](#ejemplo)), sin envoltorio y sin transcripción. La carpeta está ignorada por git porque contiene datos personales.
 - **Quién guarda:** el servidor del chat web y el chat de terminal, solo cuando se crea la solicitud (el candidato confirmó el resumen). Una conversación cerrada sin licencia, por salida voluntaria o abandonada no guarda nada. Las tandas de casos de prueba nunca guardan.
+- **Ejemplos:** `data/example-applications/` tiene solicitudes de candidatos inventados, guardadas en git. Al arrancar, el servidor del chat web las copia a `data/applications/` si allí no hay ninguna solicitud, para que la pantalla de reclutadores nunca empiece vacía. Una vez copiadas son archivos como los demás.
 - **Quién la lee:** la pantalla de reclutadores de la web (`/recruiters`), que muestra todas las solicitudes guardadas, la más reciente primero según `created_at`. Un archivo que no se puede leer se salta.
 
 ## Ejemplo

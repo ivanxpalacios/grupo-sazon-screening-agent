@@ -1,0 +1,18 @@
+{
+  "application_id": "e0000000-0000-4000-8000-000000000004",
+  "vacancy_id": "grupo-sazon-delivery-driver",
+  "created_at": "2026-12-19T16:31:28-06:00",
+  "language": "es",
+  "full_name": "José Luis Ramírez",
+  "has_valid_license": true,
+  "zone": "out_of_service_area",
+  "zone_raw": "Ecatepec",
+  "availability": "full_time",
+  "preferred_shift": "afternoon",
+  "has_delivery_experience": true,
+  "experience_years": 4,
+  "experience_places": [
+    "una distribuidora de refrescos"
+  ],
+  "start_date": "2026-12-21"
+}

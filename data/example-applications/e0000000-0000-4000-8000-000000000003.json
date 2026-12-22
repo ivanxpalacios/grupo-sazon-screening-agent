@@ -1,0 +1,18 @@
+{
+  "application_id": "e0000000-0000-4000-8000-000000000003",
+  "vacancy_id": "grupo-sazon-delivery-driver",
+  "created_at": "2026-12-20T20:12:03-06:00",
+  "language": "es",
+  "full_name": "María de la Cruz Pérez",
+  "has_valid_license": true,
+  "zone": "cdmx-gustavo-a-madero",
+  "zone_raw": "Lindavista",
+  "availability": "weekends_only",
+  "preferred_shift": "flexible",
+  "has_delivery_experience": true,
+  "experience_years": 0.7,
+  "experience_places": [
+    "Uber Eats"
+  ],
+  "start_date": "2027-01-04"
+}

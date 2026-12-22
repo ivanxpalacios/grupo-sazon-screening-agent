@@ -1,0 +1,20 @@
+{
+  "application_id": "e0000000-0000-4000-8000-000000000008",
+  "vacancy_id": "grupo-sazon-delivery-driver",
+  "created_at": "2026-12-15T10:15:00-06:00",
+  "language": "en",
+  "full_name": "Kevin Morales",
+  "has_valid_license": true,
+  "zone": "cdmx-iztapalapa",
+  "zone_raw": "Iztapalapa",
+  "availability": "full_time",
+  "preferred_shift": "flexible",
+  "has_delivery_experience": true,
+  "experience_years": 3,
+  "experience_places": [
+    "Rappi",
+    "Uber Eats",
+    "DiDi Food"
+  ],
+  "start_date": "2026-12-16"
+}
