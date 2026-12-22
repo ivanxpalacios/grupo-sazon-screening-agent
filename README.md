@@ -46,7 +46,8 @@ candidate message
 - [`src/sazi/prompts.py`](src/sazi/prompts.py), [`models.py`](src/sazi/models.py): prompts and the model client (Ollama or Groq), configured per stage in [`models.toml`](models.toml).
 - [`src/sazi/zones.py`](src/sazi/zones.py), [`start_date.py`](src/sazi/start_date.py): zone lookup in the postal code catalog, and start date parsing.
 - [`src/sazi/cli.py`](src/sazi/cli.py), [`server.py`](src/sazi/server.py): the terminal chat and the FastAPI server behind the web chat.
-- [`web/`](web/): React + Vite + TypeScript. It shows the job page and a messaging-style chat with quick replies.
+- [`src/sazi/applications.py`](src/sazi/applications.py): saves each application as a JSON file and lists them.
+- [`web/`](web/): React + Vite + TypeScript. It shows the job page, a messaging-style chat with quick replies and, at `/recruiters`, a table of the saved applications.
 - [`cases/`](cases/), [`evaluation.py`](src/sazi/evaluation.py): test conversations in YAML and the runner that scores them.
 
 ## Key design decisions
@@ -56,14 +57,15 @@ candidate message
 3. **Local model by default, cloud as an option.** `gemma4:12b` runs in Ollama, so no candidate data leaves the machine and it costs nothing. Groq (`gpt-oss-120b`) can be swapped in per stage from the command line.
 4. **Zones come from an official catalog, not from the model.** The model only copies the place as the candidate wrote it. The code finds the alcaldía (Mexico City borough) in Correos de México's postal code catalog, and Sazi always confirms it. See [application fields](docs/diseno/campos-solicitud.md).
 5. **Measured with test cases.** Each case in [`cases/`](cases/) is a scripted candidate with expected results. A case counts as passed only if all *k* runs pass (pass^k). Reports are in [`results/`](results/).
-6. **No storage yet.** The web server keeps each conversation in memory. The terminal chat prints the application and keeps it in the transcript (`results/chat/`).
+6. **Applications are plain JSON files.** When a candidate confirms the summary, the web server and the terminal chat save the application in `data/applications/<application_id>.json`, ignored by git because it holds personal data. Conversations that close without an application save nothing, and test case runs never save. Recruiters see every saved application, newest first, at `/recruiters` in the web app (read only). Conversations in progress live only in the server's memory.
 
 Conversation flow and Sazi's personality: [`docs/diseno/`](docs/diseno/). Domain glossary: [`CONTEXT.md`](CONTEXT.md).
 
 ## Potential improvements
 
 - **Latency:** a turn takes about 7–20 s on an M1 Pro. Streaming the reply or using a faster model would help.
-- **Storage:** save applications in a database, and keep conversations when the server restarts.
+- **Storage:** save applications in a database instead of JSON files, and keep conversations in progress when the server restarts.
+- **Recruiters' login:** the `/recruiters` screen has no access control; today the server only listens on this computer.
 - **Deployment:** publish the web chat so real candidates can use it.
 - **Inactivity:** send a friendly reminder after a few minutes of silence, then close without saving.
 - **Service area:** expand beyond the five test alcaldías.

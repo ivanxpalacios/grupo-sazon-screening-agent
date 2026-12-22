@@ -5,7 +5,11 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
 import App from './App'
+import type { LoadApplications } from './applications'
 import type { Sazi } from './sazi'
+
+/** The candidate's screens never load the applications. */
+const noApplications: LoadApplications = () => new Promise(() => {})
 
 /** The job page never talks to Sazi: only Apply now does, and that's the chat's tests. */
 const noSazi: Sazi = {
@@ -14,7 +18,7 @@ const noSazi: Sazi = {
 }
 
 function renderJobPage() {
-  render(<App sazi={noSazi} />)
+  render(<App sazi={noSazi} loadApplications={noApplications} path="/" />)
 }
 
 describe('the job page', () => {
@@ -103,7 +107,7 @@ describe('the job page', () => {
         return noSazi.start()
       },
     }
-    render(<App sazi={countingSazi} />)
+    render(<App sazi={countingSazi} loadApplications={noApplications} path="/" />)
 
     const bar = screen.getByRole('region', { name: 'Apply' })
     expect(within(bar).getByText(/Delivery Driver · CDMX/)).toBeInTheDocument()

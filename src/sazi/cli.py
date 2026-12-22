@@ -12,6 +12,7 @@ from pathlib import Path
 import uvicorn
 from dotenv import dotenv_values
 
+from sazi.applications import save_application
 from sazi.evaluation import (
     REASON_LABELS, Case, CaseError, CaseNumber, Run, batch_directory, run_batch, select_cases,
 )
@@ -33,6 +34,8 @@ CHAT_RESULTS = RESULTS / "chat"
 CASES = ROOT / "cases"
 # Local copy of the postal code catalog, ignored by git: scripts/update_catalog.py creates it.
 CATALOG = ROOT / "data" / "postal-codes-cdmx.csv"
+# The applications created by the terminal and web chats, ignored by git: personal data.
+APPLICATIONS = ROOT / "data" / "applications"
 VACANCY_ID = "grupo-sazon-delivery-driver"
 
 GREY, BOLD, END = "\033[90m", "\033[1m", "\033[0m"
@@ -144,8 +147,10 @@ def chat(
             print(f"{BOLD}Sazi:{END} {reply.message}  {GREY}({reply.step}; {seconds}){END}")
             end = reply.end
             if reply.application is not None:
+                saved = save_application(APPLICATIONS, reply.application)
                 application = json.dumps(reply.application, ensure_ascii=False, indent=2)
-                print(f"\n{GREY}Final: {end}. Solicitud:{END}\n{application}")
+                print(f"\n{GREY}Final: {end}. Solicitud ({saved.relative_to(ROOT)}):{END}"
+                      f"\n{application}")
             elif end is not None:
                 print(f"\n{GREY}Final: {end}. No se creó solicitud.{END}")
     except ModelError as e:
@@ -172,7 +177,7 @@ def serve(
 
     print(f"{GREY}Extracción: {extraction.stage.label} · redacción: {writing.stage.label}. "
           f"Ctrl-C para parar.{END}\n")
-    uvicorn.run(create_app(new_interview), host="127.0.0.1", port=port)
+    uvicorn.run(create_app(new_interview, APPLICATIONS), host="127.0.0.1", port=port)
     return 0
 
 

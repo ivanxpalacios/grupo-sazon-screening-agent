@@ -4,14 +4,18 @@ They send requests like the chat's and check the responses; the retry tests also
 calls to the fake models, because «without calling the models again» is what they promise.
 """
 
+import json
+import tempfile
 import threading
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
 import httpx2
 from fastapi.testclient import TestClient
 
+from sazi.applications import save_application
 from sazi.interview import Interview
 from sazi.models import Message, ModelTimeout
 from sazi.server import create_app
@@ -47,9 +51,13 @@ class HeldWriter(FakeWriter):
         return super().complete(messages, schema)
 
 
-def server(extractor: FakeExtractor, writer: FakeWriter | None = None) -> TestClient:
-    """A server whose interviews all use the same fake models."""
+def server(
+    extractor: FakeExtractor, writer: FakeWriter | None = None, applications: Path | None = None
+) -> TestClient:
+    """A server whose interviews all use the same fake models; it saves the applications in
+    `applications`, or in a new temporary folder."""
     writer = writer or FakeWriter()
+    applications = applications or Path(tempfile.mkdtemp())
 
     def new_interview() -> Interview:
         return Interview(
@@ -60,7 +68,7 @@ def server(extractor: FakeExtractor, writer: FakeWriter | None = None) -> TestCl
             vacancy_id="test-vacancy",
         )
 
-    return TestClient(create_app(new_interview))
+    return TestClient(create_app(new_interview, applications))
 
 
 def start(client: TestClient) -> str:
@@ -117,6 +125,97 @@ def test_the_whole_happy_path_ends_with_the_application_created() -> None:
 
     assert all(r["end"] is None for r in replies[:-1])
     assert replies[-1] == {"message": "[sazi 8]", "quick_replies": [], "end": "application_created"}
+
+
+def saved_files(applications: Path) -> list[dict[str, Any]]:
+    return [json.loads(p.read_text(encoding="utf-8")) for p in applications.glob("*.json")]
+
+
+def test_a_conversation_that_creates_the_application_saves_it(tmp_path: Path) -> None:
+    client = server(FakeExtractor(*(e for _, e in HAPPY_PATH)), applications=tmp_path)
+    conversation_id = start(client)
+
+    for number, (text, _) in enumerate(HAPPY_PATH, start=1):
+        send(client, conversation_id, number, text)
+
+    [saved] = saved_files(tmp_path)
+    assert (tmp_path / f"{saved['application_id']}.json").exists()
+    assert saved | {"application_id": "…"} == {
+        "application_id": "…",
+        "vacancy_id": "test-vacancy",
+        "created_at": "2027-01-13T10:00:00-06:00",
+        "language": "en",
+        "full_name": "Mario López",
+        "has_valid_license": True,
+        "zone": "cdmx-coyoacan",
+        "zone_raw": "I live in Coyoacán",
+        "availability": "full_time",
+        "preferred_shift": "evening",
+        "has_delivery_experience": True,
+        "experience_years": 4,
+        "experience_places": ["Rappi", "DiDi Food"],
+        "start_date": "2027-01-14",
+    }
+
+
+def test_a_conversation_closed_without_an_application_saves_nothing(tmp_path: Path) -> None:
+    no = extraction(has_valid_license=False, language_words=["no"], language="en")
+    confirmed = extraction(confirmation="yes")
+    client = server(FakeExtractor(HAPPY_PATH[0][1], no, confirmed), applications=tmp_path)
+    conversation_id = start(client)
+    send(client, conversation_id, 1, "Mario López")
+    send(client, conversation_id, 2, "no")
+
+    last = send(client, conversation_id, 3, "I don't have one")
+
+    assert last.json()["end"] == "closed_no_license"
+    assert saved_files(tmp_path) == []
+
+
+def test_a_failed_save_still_gives_the_candidate_the_closing_message(tmp_path: Path) -> None:
+    not_a_folder = tmp_path / "applications"
+    not_a_folder.write_text("a file where the folder should be", encoding="utf-8")
+    client = server(FakeExtractor(*(e for _, e in HAPPY_PATH)), applications=not_a_folder)
+    conversation_id = start(client)
+
+    replies = [
+        send(client, conversation_id, number, text)
+        for number, (text, _) in enumerate(HAPPY_PATH, start=1)
+    ]
+
+    assert replies[-1].status_code == 200
+    assert replies[-1].json()["end"] == "application_created"
+
+
+def test_the_saved_applications_are_listed_from_the_most_recent(tmp_path: Path) -> None:
+    older = {"application_id": "older", "created_at": "2026-12-15T19:42:10-06:00", "full_name": "A B"}
+    newer = {"application_id": "newer", "created_at": "2026-12-21T09:05:00-06:00", "full_name": "C D"}
+    save_application(tmp_path, older)
+    save_application(tmp_path, newer)
+    client = server(FakeExtractor(), applications=tmp_path)
+
+    response = client.get("/applications")
+
+    assert response.status_code == 200
+    assert response.json() == [newer, older]
+
+
+def test_without_saved_applications_the_list_is_empty(tmp_path: Path) -> None:
+    client = server(FakeExtractor(), applications=tmp_path / "applications")
+
+    response = client.get("/applications")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_an_application_created_in_a_conversation_is_listed(tmp_path: Path) -> None:
+    client = server(FakeExtractor(*(e for _, e in HAPPY_PATH)), applications=tmp_path)
+    conversation_id = start(client)
+    for number, (text, _) in enumerate(HAPPY_PATH, start=1):
+        send(client, conversation_id, number, text)
+
+    assert client.get("/applications").json() == saved_files(tmp_path)
 
 
 def test_a_message_after_the_end_is_out_of_order() -> None:

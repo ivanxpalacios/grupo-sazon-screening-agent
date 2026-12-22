@@ -9,12 +9,14 @@ import threading
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Literal
+from pathlib import Path
+from typing import Any, Literal
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from sazi.applications import list_applications, save_application
 from sazi.interview import End, Interview
 
 logger = logging.getLogger(__name__)
@@ -88,8 +90,9 @@ class _Conversation:
                 self.answered, self.last_reply = number, reply
 
 
-def create_app(new_interview: Callable[[], Interview]) -> FastAPI:
-    """The app; `new_interview` makes the Interview of each new conversation."""
+def create_app(new_interview: Callable[[], Interview], applications: Path) -> FastAPI:
+    """The app; `new_interview` makes the Interview of each new conversation, and each application
+    created is saved in the folder `applications`."""
     app = FastAPI(title="Sazi")
     # Lost when the server restarts: acceptable for the demo.
     conversations: dict[str, _Conversation] = {}
@@ -133,10 +136,24 @@ def create_app(new_interview: Callable[[], Interview]) -> FastAPI:
             logger.exception("Conversation %s, message %d failed.", conversation_id, number)
             conversation.settle(number, None)
             raise _ErrorResponse(502, "model_failed") from e
+        if reply.application is not None:
+            try:
+                save_application(applications, reply.application)
+            except OSError:
+                # The interview has already ended: the candidate still gets the closing message.
+                logger.exception(
+                    "Conversation %s: the application could not be saved: %s",
+                    conversation_id, reply.application,
+                )
         sazi_reply = SaziReply(
             message=reply.message, quick_replies=conversation.interview.quick_replies, end=reply.end
         )
         conversation.settle(number, sazi_reply)
         return sazi_reply
+
+    @app.get("/applications")
+    def applications_list() -> list[dict[str, Any]]:
+        """The saved applications, the most recent first, as they are in their JSON (#74)."""
+        return list_applications(applications)
 
     return app
