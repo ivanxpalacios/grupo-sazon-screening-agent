@@ -159,7 +159,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
-  background: rgb(251 243 230 / 96%); /* --cream, almost opaque */
+  background: color-mix(in srgb, var(--cream) 96%, transparent); /* almost opaque */
   backdrop-filter: blur(6px);
   border-top: 1px solid var(--line);
 }

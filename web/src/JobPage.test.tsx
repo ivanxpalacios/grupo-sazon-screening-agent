@@ -37,9 +37,9 @@ describe('the job page', () => {
     renderJobPage()
 
     const band = screen.getByRole('region', { name: 'The job at a glance' })
-    const facts = within(band)
-      .getAllByRole('term')
-      .map((term) => [term.textContent, term.nextElementSibling?.textContent])
+    const terms = within(band).getAllByRole('term')
+    const details = within(band).getAllByRole('definition')
+    const facts = terms.map((term, i) => [term.textContent, details[i].textContent])
     expect(facts).toEqual([
       ['Role', 'Delivery Driver'],
       ['Where', '5 alcaldías, CDMX'],
@@ -95,14 +95,22 @@ describe('the job page', () => {
 
   it('keeps Apply now in the bar at the bottom, next to the role and how long it takes', async () => {
     const user = userEvent.setup()
-    let started = 0
-    render(<App sazi={{ ...noSazi, start: () => (started++, noSazi.start()) }} />)
+    let conversationsStarted = 0
+    const countingSazi: Sazi = {
+      ...noSazi,
+      start: () => {
+        conversationsStarted += 1
+        return noSazi.start()
+      },
+    }
+    render(<App sazi={countingSazi} />)
 
     const bar = screen.getByRole('region', { name: 'Apply' })
-    expect(bar).toHaveTextContent('Delivery Driver · CDMXAbout 5 minutes, by chat')
+    expect(within(bar).getByText(/Delivery Driver · CDMX/)).toBeInTheDocument()
+    expect(within(bar).getByText(/About 5 minutes, by chat/)).toBeInTheDocument()
     await user.click(within(bar).getByRole('button', { name: 'Apply now' }))
 
-    expect(started).toBe(1)
+    expect(conversationsStarted).toBe(1)
     expect(screen.getByRole('list', { name: 'Conversation' })).toBeInTheDocument()
   })
 
