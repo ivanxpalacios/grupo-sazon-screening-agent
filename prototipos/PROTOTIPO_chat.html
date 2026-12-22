@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<!--
+  PROTOTIPO, desechable. Ticket #44 «Pantalla de chat y sus estados» (mapa #40).
+  Tres propuestas de pantalla de chat con Sazi, cambiables con ?variant=A|B|C
+  (barra negra arriba o flechas del teclado). Primero para el celular.
+  La barra también salta a cada estado («Jump to») y elige cómo llega la siguiente
+  respuesta: normal (2 s), lenta o con error.
+  Sazi está simulado con un guion mínimo que sigue el recorrido del flujo; no extrae nada.
+  Abrir: doble clic en este archivo.
+  No es código de producción: la interfaz real se construye en web/ con React + Vite.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>Chat with Sazi · Grupo Sazón (PROTOTYPE)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --clay: #C4512D; --clay-dark: #8E3519; --cream: #FBF3E6; --ink: #2B1D14; --muted: #6E5A4B; --line: #E8D8C2; --paper: #FFFDF8; --err: #A32A1C; }
+  html, body { height: 100%; }
+  body { background: var(--cream); color: var(--ink); font: 400 16px/1.45 "Work Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; cursor: pointer; }
+  .serif { font-family: "Fraunces", Georgia, serif; }
+  #app { height: 100dvh; }
+
+  /* ---------- Prototype controls (not part of the design) ---------- */
+  .proto-bar { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); z-index: 1000; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px;
+    background: #111; color: #fff; border-radius: 14px; padding: 4px; font: 600 12px/1 ui-monospace, Menlo, monospace; box-shadow: 0 6px 24px rgba(0,0,0,.35); outline: 2px dashed #ff0; max-width: calc(100vw - 16px); }
+  .proto-bar button, .proto-bar select { background: #333; color: #fff; border: 0; border-radius: 10px; height: 28px; padding: 0 8px; font: inherit; }
+  .proto-bar .v { padding: 0 6px; white-space: nowrap; }
+  .proto-bar.min > :not(.keep) { display: none; }
+  .proto-note { position: fixed; left: 8px; bottom: 8px; z-index: 1000; background: #111; color: #ff0; font: 500 11px/1.3 ui-monospace, Menlo, monospace; padding: 6px 8px; border-radius: 6px; max-width: 60vw; pointer-events: none; opacity: .85; }
+
+  /* ---------- Shared bits ---------- */
+  .logo { display: inline-flex; align-items: center; gap: 8px; font: 800 20px/1 "Fraunces", Georgia, serif; color: var(--clay-dark); }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--paper); border: 1px solid var(--line); display: grid; place-items: center; flex: none; }
+  .dots { display: inline-flex; gap: 4px; align-items: center; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: .4; animation: blink 1.2s infinite; }
+  .dots i:nth-child(2) { animation-delay: .2s; } .dots i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 50% { opacity: 1; } }
+  .btn { background: var(--clay); color: #fff; border: 0; border-radius: 12px; padding: 13px 22px; font-weight: 600; font-size: 16px; box-shadow: 0 2px 0 var(--clay-dark); }
+  .btn.ghost { background: transparent; color: var(--clay-dark); box-shadow: none; border: 1.5px solid var(--clay); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .composer { display: flex; gap: 8px; align-items: flex-end; }
+  .composer textarea { flex: 1; resize: none; border: 1.5px solid var(--line); background: #fff; border-radius: 22px; padding: 11px 16px; font: inherit; color: var(--ink); max-height: 120px; outline: none; }
+  .composer textarea:focus { border-color: var(--clay); }
+  .composer .send { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--clay); color: #fff; display: grid; place-items: center; flex: none; }
+  .composer .send:disabled { background: #D9C7B3; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(43,29,20,.45); display: grid; place-items: center; z-index: 50; padding: 24px; }
+  .modal { background: var(--paper); border-radius: 18px; padding: 22px; max-width: 340px; }
+  .modal h3 { font: 600 20px/1.2 "Fraunces", Georgia, serif; margin-bottom: 6px; }
+  .modal p { color: var(--muted); margin-bottom: 18px; }
+  .modal .row { display: flex; gap: 8px; justify-content: flex-end; }
+
+  /* Job page stub (A and B go back here; C draws its sheet on top of it) */
+  .job { min-height: 100dvh; padding-bottom: 90px; }
+  .job header { padding: 16px 20px; border-bottom: 1px solid var(--line); }
+  .job .hero { padding: 32px 20px; }
+  .job .kicker { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--clay); }
+  .job h1 { font: 800 38px/1.05 "Fraunces", Georgia, serif; margin: 8px 0 12px; letter-spacing: -.02em; }
+  .job .hero p { color: var(--muted); }
+  .job .band { background: var(--clay); color: #fff; padding: 18px 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .job .band dt { font-size: 12px; opacity: .8; text-transform: uppercase; letter-spacing: .06em; } .job .band dd { font-weight: 600; }
+  .job .more { padding: 24px 20px; color: var(--muted); }
+  .job .sticky { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(251,243,230,.96); border-top: 1px solid var(--line); padding: 12px 20px; display: flex; align-items: center; gap: 12px; }
+  .job .sticky small { color: var(--muted); font-size: 13px; flex: 1; line-height: 1.3; }
+  @media (min-width: 768px) { .job header, .job .hero, .job .more { max-width: 720px; margin-inline: auto; } .job .band { grid-template-columns: repeat(4,1fr); padding: 22px calc(50% - 340px); } .job .sticky { justify-content: center; } .job .sticky small { flex: 0 1 auto; } }
+
+  /* =================================================================
+     A · "Mensajería": a full-screen messaging app. Bubbles, quick
+     replies as chips under Sazi's last bubble, summary as a text
+     bubble, ending replaces the composer with a closing bar.
+     ================================================================= */
+  .A { height: 100dvh; display: flex; flex-direction: column; background: var(--cream); }
+  .A-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--paper); border-bottom: 1px solid var(--line); padding-top: 52px; }
+  .A-head .back { border: 0; background: none; font-size: 22px; color: var(--clay-dark); width: 36px; height: 36px; }
+  .A-head b { display: block; font: 600 17px/1.2 "Fraunces", Georgia, serif; }
+  .A-head small { color: var(--muted); font-size: 13px; }
+  .A-list { flex: 1; overflow-y: auto; padding: 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .A-day { align-self: center; font-size: 12px; color: var(--muted); background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; margin-bottom: 6px; }
+  .A-row { display: flex; gap: 8px; align-items: flex-end; max-width: 86%; }
+  .A-row.me { align-self: flex-end; }
+  .A-row .avatar { width: 28px; height: 28px; }
+  .A-row .avatar.hide { visibility: hidden; }
+  .A-b { padding: 10px 14px; border-radius: 18px; white-space: pre-line; }
+  .A-row.sazi .A-b { background: var(--paper); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+  .A-row.me .A-b { background: var(--clay); color: #fff; border-bottom-right-radius: 6px; }
+  .A-chips { display: flex; flex-wrap: wrap; gap: 8px; padding-left: 36px; margin-top: 2px; }
+  .A-chips button { background: #fff; border: 1.5px solid var(--clay); color: var(--clay-dark); border-radius: 999px; padding: 8px 14px; font-weight: 500; }
+  .A-sys { align-self: center; text-align: center; font-size: 13px; color: var(--muted); max-width: 80%; }
+  .A-err { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-size: 13px; color: var(--err); }
+  .A-err button { background: none; border: 1.5px solid var(--err); color: var(--err); border-radius: 999px; padding: 6px 14px; font-weight: 600; }
+  .A-foot { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--paper); border-top: 1px solid var(--line); }
+  .A-ended { text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .A-ended p { color: var(--muted); font-size: 14px; }
+  @media (min-width: 768px) {
+    .A { background: #F1E6D4; align-items: center; }
+    .A-head, .A-list, .A-foot { width: 100%; max-width: 720px; }
+    .A-list { background: var(--cream); border-inline: 1px solid var(--line); }
+    .A-row { max-width: 70%; }
+  }
+
+  /* =================================================================
+     B · "Paso a paso": one question at a time. Progress bar on top,
+     Sazi's current message big, earlier turns faded above, quick
+     replies as full-width buttons, summary as a card, endings as a
+     full result screen.
+     ================================================================= */
+  .B { height: 100dvh; display: flex; flex-direction: column; background: var(--cream); }
+  .B-head { padding: 52px 16px 10px; display: flex; align-items: center; gap: 10px; }
+  .B-head .back { border: 0; background: none; font-size: 22px; color: var(--clay-dark); }
+  .B-prog { flex: 1; }
+  .B-prog small { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .B-bar { height: 6px; background: var(--line); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  .B-bar i { display: block; height: 100%; background: var(--clay); border-radius: 3px; transition: width .4s; }
+  .B-body { flex: 1; overflow-y: auto; padding: 8px 20px 20px; display: flex; flex-direction: column; }
+  .B-past { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); opacity: .75; margin-top: auto; padding-bottom: 18px; }
+  .B-past .me { align-self: flex-end; background: rgba(196,81,45,.12); color: var(--clay-dark); padding: 4px 10px; border-radius: 10px; }
+  .B-past .sazi { max-width: 85%; }
+  .B-now { display: flex; gap: 12px; align-items: flex-start; }
+  .B-now .q { font: 600 24px/1.25 "Fraunces", Georgia, serif; white-space: pre-line; }
+  .B-me { align-self: flex-end; background: var(--clay); color: #fff; padding: 8px 14px; border-radius: 16px; margin-top: 18px; }
+  .B-wait { margin-top: 14px; color: var(--muted); font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .B-opts { display: flex; flex-direction: column; gap: 8px; margin-top: 20px; }
+  .B-opts button { text-align: left; background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 16px; font-weight: 500; font-size: 17px; }
+  .B-opts button:active, .B-opts button:hover { border-color: var(--clay); }
+  .B-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; margin-top: 16px; overflow: hidden; }
+  .B-card div { display: flex; justify-content: space-between; gap: 12px; padding: 11px 16px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .B-card div:last-child { border: 0; }
+  .B-card span { color: var(--muted); } .B-card b { font-weight: 600; text-align: right; }
+  .B-err { margin-top: 16px; background: #FBE3DC; color: var(--err); border-radius: 12px; padding: 12px 14px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .B-err button { background: var(--err); color: #fff; border: 0; border-radius: 10px; padding: 8px 12px; font-weight: 600; }
+  .B-foot { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .B-end { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 60px 28px 28px; gap: 14px; }
+  .B-end .ico { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; font-size: 38px; background: var(--clay); color: #fff; }
+  .B-end .ico.soft { background: var(--line); color: var(--clay-dark); }
+  .B-end h2 { font: 800 30px/1.1 "Fraunces", Georgia, serif; }
+  .B-end p { color: var(--muted); max-width: 340px; }
+  .B-end .tx { background: none; border: 0; color: var(--muted); text-decoration: underline; font-size: 14px; }
+  @media (min-width: 768px) { .B-head, .B-body, .B-foot { width: 100%; max-width: 640px; margin-inline: auto; } .B-now .q { font-size: 30px; } }
+
+  /* =================================================================
+     C · "Hoja sobre la vacante": the chat opens as a sheet over the
+     job page (side panel on large screens). Sazi speaks in plain text
+     next to its avatar, the candidate in pills. Quick replies dock
+     above the input. Closing the sheet keeps the conversation.
+     ================================================================= */
+  .C-wrap { position: relative; }
+  .C-scrim { position: fixed; inset: 0; background: rgba(43,29,20,.4); z-index: 20; }
+  .C-sheet { position: fixed; left: 0; right: 0; bottom: 0; top: 44px; z-index: 21; background: var(--paper); border-radius: 22px 22px 0 0; display: flex; flex-direction: column; box-shadow: 0 -10px 40px rgba(0,0,0,.2); }
+  .C-grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 8px auto 0; }
+  .C-head { display: flex; align-items: center; gap: 10px; padding: 8px 16px 12px; border-bottom: 1px solid var(--line); }
+  .C-head .who { flex: 1; } .C-head b { font: 600 17px/1.2 "Fraunces", Georgia, serif; display: block; }
+  .C-head small { font-size: 13px; color: var(--muted); } .C-head small.typing { color: var(--clay); font-weight: 600; }
+  .C-head .x { border: 0; background: var(--cream); width: 34px; height: 34px; border-radius: 50%; font-size: 18px; color: var(--ink); }
+  .C-list { flex: 1; overflow-y: auto; padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .C-s { display: flex; gap: 10px; max-width: 92%; }
+  .C-s .avatar { width: 26px; height: 26px; margin-top: 2px; }
+  .C-s p { white-space: pre-line; }
+  .C-me { align-self: flex-end; background: var(--cream); border: 1px solid var(--line); padding: 8px 14px; border-radius: 999px; max-width: 80%; }
+  .C-me.long { border-radius: 16px; }
+  .C-card { margin: 8px 0 4px 36px; border: 1.5px solid var(--clay); border-radius: 14px; padding: 4px 14px; }
+  .C-card div { display: grid; grid-template-columns: 110px 1fr; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+  .C-card div:last-child { border: 0; } .C-card span { color: var(--muted); }
+  .C-dock { border-top: 1px solid var(--line); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+  .C-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .C-chips button { flex: none; background: var(--clay); color: #fff; border: 0; border-radius: 999px; padding: 9px 16px; font-weight: 500; }
+  .C-err { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--err); }
+  .C-err button { margin-left: auto; background: none; border: 0; color: var(--err); font-weight: 700; text-decoration: underline; }
+  .C-ended { display: flex; align-items: center; gap: 12px; } .C-ended p { flex: 1; font-size: 14px; color: var(--muted); }
+  .C-pill { background: #E6F0E0; color: #2D5A1E; border-radius: 999px; padding: 10px 16px; font-weight: 600; }
+  @media (min-width: 900px) {
+    .C-scrim { background: rgba(43,29,20,.15); }
+    .C-sheet { left: auto; top: 0; width: 440px; border-radius: 0; box-shadow: -10px 0 40px rgba(0,0,0,.15); }
+    .C-sheet .C-grab { display: none; } .C-head { padding-top: 56px; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<nav class="proto-bar" id="bar" aria-label="Prototype controls">
+  <button class="keep" id="prev" aria-label="Previous variant">←</button>
+  <span class="v keep" id="vlabel"></span>
+  <button class="keep" id="next" aria-label="Next variant">→</button>
+  <select id="jump" aria-label="Jump to state">
+    <option value="">Jump to…</option>
+    <option value="fresh">Greeting (start)</option>
+    <option value="typing">Sazi is typing</option>
+    <option value="slow">Taking longer</option>
+    <option value="error">Reply failed</option>
+    <option value="avail">Quick replies: availability</option>
+    <option value="sched">Quick replies: schedule</option>
+    <option value="zone">Quick replies: confirm zone</option>
+    <option value="summary">Summary</option>
+    <option value="summaryEs">Summary (Spanish)</option>
+    <option value="sent">Ended: application sent</option>
+    <option value="license">Ended: no license (Spanish)</option>
+    <option value="exit">Ended: left voluntarily</option>
+  </select>
+  <select id="mode" aria-label="How the next reply arrives">
+    <option value="normal">Next reply: 2 s</option>
+    <option value="slow">Next reply: slow</option>
+    <option value="fail">Next reply: fails</option>
+  </select>
+  <button class="keep" id="min" aria-label="Hide controls">▾</button>
+</nav>
+<div class="proto-note" id="note"></div>
+
+<script>
+/* ======================= Simulated Sazi (prototype only) ======================= */
+const SLOW_NOTICE_MS = 6000;   // real: 20 s (top of the 7–20 s range). Shortened here.
+const SLOW_REPLY_MS = 12000;
+const NORMAL_MS = 2000;
+const FAIL_MS = 3000;          // real: no answer after 60 s, or a network/server error
+
+const T = {
+  en: {
+    greet: "Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery Driver position. I'll ask you a few questions to create your application; it takes about 3 minutes. What's your full name?",
+    license: n => `Thanks, ${n}. Do you have a valid driver's license?`,
+    licConfirm: "Just to confirm: you don't have a valid driver's license right now?",
+    zone: "Got it. Which neighborhood (colonia) and city do you live in?",
+    zoneConfirm: "Just to confirm: Del Carmen, Coyoacán?",
+    zoneAgain: "Okay. Which neighborhood (colonia) and city do you live in?",
+    avail: "Very good. Are you looking for full-time, part-time or weekends only?",
+    sched: "Got it. Which shift do you prefer: morning, afternoon, evening or flexible?",
+    exp: "Have you done delivery work before? If so, how many years and where?",
+    start: "Thanks. From what day could you start?",
+    summaryIntro: "Got it, from Monday, December 28. Here's your summary:",
+    summaryAgain: "Here's your updated summary:",
+    summaryAsk: "Is everything correct?",
+    what: "Which detail would you like to change?",
+    exitConfirm: "Just to confirm: do you want to stop your application? Your answers won't be saved.",
+    back: "Okay, let's continue.",
+    endSent: n => `Thanks, ${n}! Your application has been sent. A recruiter from Grupo Sazón will contact you.`,
+    endLicense: n => `Thanks for being upfront, ${n}. A valid driver's license is required for this position, so we can't continue for now. We wish you the best!`,
+    endExit: n => `No problem, ${n}. Take care!`,
+    labels: ["Name", "Driver's license", "Zone", "Availability", "Schedule", "Experience", "Start date"],
+    yes: "Yes", startDate: "Monday, December 28", zoneVal: "Del Carmen, Coyoacán",
+  },
+  es: {
+    license: n => `Gracias, ${n}. ¿Tienes licencia de conducir vigente?`,
+    licConfirm: "Solo para confirmar: ¿ahora mismo no tienes una licencia de conducir vigente?",
+    zone: "Perfecto. ¿En qué colonia y ciudad vives?",
+    zoneConfirm: "Solo para confirmar: ¿Del Carmen, Coyoacán?",
+    zoneAgain: "De acuerdo. ¿En qué colonia y ciudad vives?",
+    avail: "Muy bien. ¿Buscas tiempo completo, medio tiempo o solo fines de semana?",
+    sched: "Perfecto. ¿Qué turno prefieres: mañana, tarde, noche o flexible?",
+    exp: "¿Has trabajado antes como repartidor? Si es así, ¿cuántos años y dónde?",
+    start: "Gracias. ¿A partir de qué día podrías empezar?",
+    summaryIntro: "Perfecto, a partir del lunes 28 de diciembre. Este es tu resumen:",
+    summaryAgain: "Este es tu resumen actualizado:",
+    summaryAsk: "¿Está todo correcto?",
+    what: "¿Qué dato quieres cambiar?",
+    exitConfirm: "Solo para confirmar: ¿quieres dejar tu solicitud? Tus respuestas no se guardarán.",
+    back: "De acuerdo, sigamos.",
+    endSent: n => `¡Gracias, ${n}! Tu solicitud fue enviada. Una persona del equipo de reclutamiento de Grupo Sazón se pondrá en contacto contigo.`,
+    endLicense: n => `Gracias por tu sinceridad, ${n}. Para este puesto la licencia de conducir es obligatoria, así que no podemos continuar por ahora. ¡Te deseamos mucho éxito!`,
+    endExit: n => `Sin problema, ${n}. ¡Que te vaya bien!`,
+    labels: ["Nombre", "Licencia de conducir", "Zona", "Disponibilidad", "Turno", "Experiencia", "Fecha de inicio"],
+    yes: "Sí", startDate: "lunes 28 de diciembre", zoneVal: "Del Carmen, Coyoacán",
+  },
+};
+// Fixed quick replies per pending step (docs/diseno/personalidad-agente.md, «Textos de los botones»)
+const QR = {
+  en: { license: ["Yes", "No"], licConfirm: ["I don't have one", "I do have one"], zoneConfirm: ["Yes", "No"],
+        avail: ["Full-time", "Part-time", "Weekends only"], sched: ["Morning", "Afternoon", "Evening", "Flexible"],
+        exitConfirm: ["Yes, leave", "No, continue"], summary: ["Yes, all good", "I need to change something"] },
+  es: { license: ["Sí", "No"], licConfirm: ["No tengo", "Sí tengo"], zoneConfirm: ["Sí", "No"],
+        avail: ["Tiempo completo", "Medio tiempo", "Solo fines de semana"], sched: ["Mañana", "Tarde", "Noche", "Flexible"],
+        exitConfirm: ["Sí, salir", "No, seguir"], summary: ["Sí, todo bien", "Quiero cambiar algo"] },
+};
+// Progress shown by variant B (step number out of 8, from flujo-conversacion.md)
+const PROGRESS = { name: [1, "Your name"], license: [2, "Driver's license"], licConfirm: [2, "Driver's license"], zone: [3, "Where you live"], zoneConfirm: [3, "Where you live"],
+  avail: [4, "Availability"], sched: [5, "Schedule"], exp: [6, "Experience"], start: [7, "Start date"], summary: [8, "Review"], what: [8, "Review"], exitConfirm: [null, ""] };
+
+const S = { variant: 'A', view: 'chat', sheetOpen: true, mode: 'normal', confirmLeave: false };
+let C; // conversation
+function newConversation() {
+  C = { lang: 'en', msgs: [{ from: 'sazi', text: T.en.greet }], pending: 'name', resumeTo: null, data: {}, status: 'idle', ended: null, lastText: null, draft: '', timers: [] };
+}
+const isEs = t => /\b(hola|soy|sí|tengo|quiero|vivo|completo|medio|fines|mañana|tarde|noche|salir|seguir|todo bien|lunes|años|cambiar)\b/i.test(t);
+const isEn = t => /\b(hi|hello|yes|i'm|my|have|full-time|part-time|weekends|morning|afternoon|evening|leave|continue|all good|change|years|monday)\b/i.test(t);
+const ask = k => { const v = T[C.lang][k]; return typeof v === 'function' ? v(C.data.name) : v; };
+
+function summaryMsg(intro) {
+  const L = T[C.lang], d = C.data;
+  const vals = [d.fullName, L.yes, L.zoneVal, d.avail, d.sched, d.exp, L.startDate];
+  const fields = L.labels.map((l, i) => [l, vals[i]]);
+  return { from: 'sazi', intro, fields, ask: L.summaryAsk,
+           text: `${intro}\n${fields.map(([l, v]) => `• ${l}: ${v}`).join('\n')}\n${L.summaryAsk}` };
+}
+function sazi(k) { C.msgs.push({ from: 'sazi', text: ask(k) }); C.pending = k; }
+function end(kind, k) { C.msgs.push({ from: 'sazi', text: ask(k) }); C.pending = null; C.ended = kind; }
+
+function respond(text) {
+  const t = text.trim(), p = C.pending;
+  if (isEs(t)) C.lang = 'es'; else if (isEn(t)) C.lang = 'en';
+  if (/\b(stop|quit|ya no quiero|cancelar)\b/i.test(t) && p !== 'exitConfirm') { C.resumeTo = p; return sazi('exitConfirm'); }
+  switch (p) {
+    case 'name': { const n = t.replace(/^(hola,?|hi,?|hello,?)\s*(soy|i'm|i am)?\s*/i, ''); C.data.fullName = n; C.data.name = n.split(/\s+/)[0]; return sazi('license'); }
+    case 'license': return /^no\b/i.test(t) ? sazi('licConfirm') : sazi('zone');
+    case 'licConfirm': return /don't|no tengo|^no\b/i.test(t) ? end('license', 'endLicense') : sazi('zone');
+    case 'zone': return sazi('zoneConfirm');
+    case 'zoneConfirm': return /^no\b/i.test(t) ? sazi('zoneAgain') || (C.pending = 'zone') : sazi('avail');
+    case 'avail': C.data.avail = t; return sazi('sched');
+    case 'sched': C.data.sched = t; return sazi('exp');
+    case 'exp': C.data.exp = t; return sazi('start');
+    case 'start': C.msgs.push(summaryMsg(ask('summaryIntro'))); C.pending = 'summary'; return;
+    case 'summary':
+      if (/^(yes|sí|si)\b/i.test(t)) return end('sent', 'endSent');
+      if (/change|cambiar|^no\b/i.test(t)) return sazi('what');
+      C.msgs.push(summaryMsg(ask('summaryAgain'))); C.pending = 'summary'; return;
+    case 'what': C.msgs.push(summaryMsg(ask('summaryAgain'))); C.pending = 'summary'; return;
+    case 'exitConfirm':
+      if (/^(yes|sí|si)\b/i.test(t)) return end('exit', 'endExit');
+      { const back = C.resumeTo; C.msgs.push({ from: 'sazi', text: ask('back') + ' ' + (back === 'summary' ? ask('summaryAsk') : ask(back)) }); C.pending = back; return; }
+  }
+}
+function clearTimers() { C.timers.forEach(clearTimeout); C.timers = []; }
+function send(text, fromButton) {
+  if (!text.trim() || C.ended || C.status === 'typing' || C.status === 'slow') return;
+  C.msgs.push({ from: 'me', text: text.trim(), button: !!fromButton });
+  C.draft = ''; C.lastText = text;
+  wait();
+}
+function wait() {
+  clearTimers(); C.status = 'typing'; render();
+  const m = S.mode;
+  if (m === 'fail') C.timers.push(setTimeout(() => { C.status = 'error'; render(); }, FAIL_MS));
+  else if (m === 'slow') {
+    C.timers.push(setTimeout(() => { C.status = 'slow'; render(); }, SLOW_NOTICE_MS));
+    C.timers.push(setTimeout(() => { respond(C.lastText); C.status = 'idle'; render(true); }, SLOW_REPLY_MS));
+  } else C.timers.push(setTimeout(() => { respond(C.lastText); C.status = 'idle'; render(true); }, NORMAL_MS));
+}
+function retry() { S.mode = 'normal'; document.getElementById('mode').value = 'normal'; wait(); }
+function replay(lines) { newConversation(); lines.forEach(l => { C.msgs.push({ from: 'me', text: l }); respond(l); }); }
+
+const JUMPS = {
+  fresh: () => newConversation(),
+  typing: () => { replay(["Mario López"]); C.msgs.push({ from: 'me', text: 'Yes' }); C.lastText = 'Yes'; C.status = 'typing'; },
+  slow: () => { replay(["Mario López"]); C.msgs.push({ from: 'me', text: 'Yes' }); C.lastText = 'Yes'; C.status = 'slow'; },
+  error: () => { replay(["Mario López"]); C.msgs.push({ from: 'me', text: 'Yes' }); C.lastText = 'Yes'; C.status = 'error'; },
+  zone: () => replay(["Mario López", "Yes", "near Viveros, CDMX"]),
+  avail: () => replay(["Mario López", "Yes", "Del Carmen, Coyoacán", "Yes"]),
+  sched: () => replay(["Mario López", "Yes", "Del Carmen, Coyoacán", "Yes", "Full-time"]),
+  summary: () => replay(["Mario López", "Yes", "Del Carmen, Coyoacán", "Yes", "Full-time", "Evening", "Yes, 2 years with Rappi", "next Monday"]),
+  summaryEs: () => replay(["Hola, soy Ana Ruiz", "Sí", "Del Carmen, Coyoacán", "Sí", "Medio tiempo", "Tarde", "No, nunca", "el lunes"]),
+  sent: () => replay(["Mario López", "Yes", "Del Carmen, Coyoacán", "Yes", "Full-time", "Evening", "Yes, 2 years with Rappi", "next Monday", "Yes, all good"]),
+  license: () => replay(["Hola, soy Ana Ruiz", "No", "No tengo"]),
+  exit: () => replay(["Mario López", "Yes", "stop", "Yes, leave"]),
+};
+
+/* ======================= Rendering ======================= */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const BOWL = s => `<svg width="${s}" height="${s}" viewBox="0 0 28 28" aria-hidden="true"><path d="M4 15h20a10 10 0 0 1-20 0z" fill="#C4512D"/><path d="M9 11c0-3 3-3 3-6M14 11c0-3 3-3 3-6M19 11c0-3 3-3 3-6" stroke="#8E3519" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`;
+const SEND = `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l18-8L3 4v6l12 2-12 2z" fill="currentColor"/></svg>`;
+const busy = () => C.status === 'typing' || C.status === 'slow';
+const qr = () => (!C.ended && C.status === 'idle' && QR[C.lang][C.pending]) || [];
+const lastSaziIdx = () => { for (let i = C.msgs.length - 1; i >= 0; i--) if (C.msgs[i].from === 'sazi') return i; return -1; };
+const UI = { slow: "This is taking a little longer than usual…", err: "Sazi couldn't reply.", retry: "Try again", typing: "Sazi is typing…",
+  placeholder: "Type your answer…", ended: "This conversation has ended.", backJob: "Back to the job" };
+
+function composer(cls = 'composer') {
+  return `<form class="${cls}" data-form><label class="sr" for="in">Your message</label>
+    <textarea id="in" rows="1" placeholder="${UI.placeholder}" ${C.ended ? 'disabled' : ''}>${esc(C.draft)}</textarea>
+    <button class="send" type="submit" aria-label="Send" ${busy() ? 'disabled' : ''}>${SEND}</button></form>`;
+}
+function leaveModal() {
+  return S.confirmLeave ? `<div class="modal-bg"><div class="modal"><h3>Leave the chat?</h3><p>Your answers won't be saved. You can apply again anytime.</p>
+    <div class="row"><button class="btn ghost" data-act="stay">Stay</button><button class="btn" data-act="leave">Leave</button></div></div></div>` : '';
+}
+function jobPage(applyLabel = 'Apply now', badge = '') {
+  return `<div class="job"><header><span class="logo">${BOWL(28)} Grupo Sazón</span></header>
+    <section class="hero"><div class="kicker">Delivery Driver · CDMX</div><h1>Deliver our food. Drive on your own schedule.</h1><p>(Job page from the brand prototype, shortened.)</p></section>
+    <dl class="band"><div><dt>Role</dt><dd>Delivery Driver</dd></div><div><dt>Zones</dt><dd>5 alcaldías</dd></div><div><dt>Availability</dt><dd>Full-time, part-time, weekends</dd></div><div><dt>Shifts</dt><dd>Morning to evening</dd></div></dl>
+    <div class="more">What you'll do · What you need · Where we deliver · How to apply…</div>
+    <div class="sticky"><small>Delivery Driver · CDMX<br>About 5 minutes, by chat</small>${badge || `<button class="btn" data-act="apply">${applyLabel}</button>`}</div></div>`;
+}
+
+/* ---------- A ---------- */
+function renderA() {
+  if (S.view === 'job') return jobPage();
+  const li = lastSaziIdx();
+  let h = `<div class="A"><header class="A-head"><button class="back" data-act="back" aria-label="Back to the job">←</button>
+    <div class="avatar">${BOWL(22)}</div><div><b>Sazi</b><small>${busy() ? UI.typing : 'Grupo Sazón · Delivery Driver application'}</small></div></header>
+    <main class="A-list" id="scroll" aria-live="polite"><div class="A-day">Today</div>`;
+  C.msgs.forEach((m, i) => {
+    const nextSame = C.msgs[i + 1] && C.msgs[i + 1].from === m.from;
+    h += `<div class="A-row ${m.from}">${m.from === 'sazi' ? `<div class="avatar ${nextSame ? 'hide' : ''}">${BOWL(16)}</div>` : ''}<div class="A-b">${esc(m.text)}</div></div>`;
+    if (i === li && qr().length) h += `<div class="A-chips">${qr().map(b => `<button data-qr="${esc(b)}">${esc(b)}</button>`).join('')}</div>`;
+  });
+  if (busy()) h += `<div class="A-row sazi"><div class="avatar">${BOWL(16)}</div><div class="A-b"><span class="dots"><i></i><i></i><i></i></span></div></div>`;
+  if (C.status === 'slow') h += `<div class="A-sys">${UI.slow}</div>`;
+  if (C.status === 'error') h += `<div class="A-err"><span>${UI.err} Your message wasn't lost.</span><button data-act="retry">↻ ${UI.retry}</button></div>`;
+  h += `</main><footer class="A-foot">`;
+  h += C.ended ? `<div class="A-ended"><p>${UI.ended}</p><button class="btn" data-act="leave">${UI.backJob}</button></div>` : composer();
+  return h + `</footer>${leaveModal()}</div>`;
+}
+
+/* ---------- B ---------- */
+function renderB() {
+  if (S.view === 'job') return jobPage();
+  if (C.ended) {
+    const cfg = { sent: ['✓', 'Application sent', ''], license: ['✕', "We can't continue", 'soft'], exit: ['👋', 'Application stopped', 'soft'] }[C.ended];
+    const last = C.msgs[C.msgs.length - 1].text;
+    return `<div class="B"><div class="B-end"><div class="ico ${cfg[2]}">${cfg[0]}</div><h2>${cfg[1]}</h2><p>${esc(last)}</p>
+      <button class="btn" data-act="leave">${UI.backJob}</button><button class="tx" data-act="transcript">See the conversation</button></div></div>`;
+  }
+  const li = lastSaziIdx(), cur = C.msgs[li];
+  const step = PROGRESS[C.pending] || [null, ''];
+  const past = C.msgs.slice(0, li).slice(-4);
+  let h = `<div class="B"><header class="B-head"><button class="back" data-act="back" aria-label="Back to the job">←</button>
+    <div class="B-prog"><small>${step[0] ? `Step ${step[0]} of 8 · ${step[1]}` : 'Paused'}</small><div class="B-bar"><i style="width:${(step[0] || 0) / 8 * 100}%"></i></div></div></header>
+    <main class="B-body" id="scroll" aria-live="polite"><div class="B-past">${past.map(m => `<div class="${m.from}">${esc(m.from === 'sazi' && m.fields ? m.intro : m.text)}</div>`).join('')}</div>`;
+  h += `<div class="B-now"><div class="avatar">${BOWL(22)}</div><div class="q">${esc(cur.fields ? cur.intro : cur.text)}</div></div>`;
+  if (cur.fields) h += `<div class="B-card">${cur.fields.map(([l, v]) => `<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}</div><p style="margin-top:14px;font-weight:600">${esc(cur.ask)}</p>`;
+  const mine = C.msgs.slice(li + 1).filter(m => m.from === 'me');
+  mine.forEach(m => h += `<div class="B-me">${esc(m.text)}</div>`);
+  if (busy()) h += `<div class="B-wait"><span class="dots"><i></i><i></i><i></i></span>${C.status === 'slow' ? `<span>${UI.slow}</span>` : ''}</div>`;
+  if (C.status === 'error') h += `<div class="B-err"><span>${UI.err} Your answer is still here.</span><button data-act="retry">${UI.retry}</button></div>`;
+  if (qr().length) h += `<div class="B-opts">${qr().map(b => `<button data-qr="${esc(b)}">${esc(b)}</button>`).join('')}</div>`;
+  return h + `</main><footer class="B-foot">${composer()}</footer>${leaveModal()}</div>`;
+}
+
+/* ---------- C ---------- */
+function renderC() {
+  const started = C.msgs.length > 1;
+  const badge = C.ended === 'sent' && !S.sheetOpen ? `<span class="C-pill">✓ Application sent</span>` : '';
+  const label = started && !C.ended ? 'Continue application' : 'Apply now';
+  let h = `<div class="C-wrap">${jobPage(label, badge)}`;
+  if (!S.sheetOpen) return h + '</div>';
+  h += `<div class="C-scrim" data-act="close"></div><section class="C-sheet" role="dialog" aria-label="Chat with Sazi"><div class="C-grab"></div>
+    <header class="C-head"><div class="avatar">${BOWL(22)}</div><div class="who"><b>Sazi</b>
+    <small class="${busy() ? 'typing' : ''}">${busy() ? UI.typing : C.ended ? 'Conversation ended' : 'Virtual hiring assistant'}</small></div>
+    <button class="x" data-act="close" aria-label="Close chat">✕</button></header><main class="C-list" id="scroll" aria-live="polite">`;
+  C.msgs.forEach(m => {
+    if (m.from === 'me') h += `<div class="C-me ${m.text.length > 30 ? 'long' : ''}">${esc(m.text)}</div>`;
+    else if (m.fields) h += `<div class="C-s"><div class="avatar">${BOWL(14)}</div><p>${esc(m.intro)}</p></div><div class="C-card">${m.fields.map(([l, v]) => `<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}</div><div class="C-s"><div class="avatar" style="visibility:hidden"></div><p>${esc(m.ask)}</p></div>`;
+    else h += `<div class="C-s"><div class="avatar">${BOWL(14)}</div><p>${esc(m.text)}</p></div>`;
+  });
+  if (busy()) h += `<div class="C-s"><div class="avatar">${BOWL(14)}</div><p><span class="dots"><i></i><i></i><i></i></span>${C.status === 'slow' ? `<br><small style="color:var(--muted)">${UI.slow}</small>` : ''}</p></div>`;
+  h += `</main><footer class="C-dock">`;
+  if (C.status === 'error') h += `<div class="C-err">⚠ ${UI.err}<button data-act="retry">${UI.retry}</button></div>`;
+  if (qr().length) h += `<div class="C-chips">${qr().map(b => `<button data-qr="${esc(b)}">${esc(b)}</button>`).join('')}</div>`;
+  h += C.ended ? `<div class="C-ended"><p>${UI.ended}</p><button class="btn" data-act="close">${UI.backJob}</button></div>` : composer();
+  return h + `</footer></section></div>`;
+}
+
+const NOTES = {
+  A: 'A · Messaging: back arrow asks before leaving; ending swaps the composer for a closing bar.',
+  B: 'B · Step by step: progress bar, one big question, summary card, full-screen ending.',
+  C: 'C · Sheet over the job page: closing the sheet keeps the conversation; "Continue application" reopens it.',
+};
+function render(scrollBottom = true) {
+  const app = document.getElementById('app');
+  const focused = document.activeElement && document.activeElement.id === 'in';
+  app.innerHTML = { A: renderA, B: renderB, C: renderC }[S.variant]();
+  const ta = document.getElementById('in');
+  if (ta && focused) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  const sc = document.getElementById('scroll');
+  if (sc && scrollBottom) sc.scrollTop = sc.scrollHeight;
+  document.getElementById('vlabel').textContent = `${S.variant} (${{ A: 'Messaging', B: 'Step by step', C: 'Sheet over job' }[S.variant]})`;
+  document.getElementById('note').textContent = NOTES[S.variant] + (S.mode !== 'normal' ? ` · next reply: ${S.mode}` : '');
+}
+
+/* ======================= Events ======================= */
+document.addEventListener('click', e => {
+  const q = e.target.closest('[data-qr]'); if (q) return send(q.dataset.qr, true);
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const act = a.dataset.act;
+  if (act === 'retry') retry();
+  if (act === 'back') { if (C.msgs.length > 1 && !C.ended) S.confirmLeave = true; else { S.view = 'job'; } }
+  if (act === 'stay') S.confirmLeave = false;
+  if (act === 'leave') { S.confirmLeave = false; clearTimers(); S.view = 'job'; newConversation(); }
+  if (act === 'apply') { if (S.variant === 'C') { if (C.ended) newConversation(); S.sheetOpen = true; } else { newConversation(); S.view = 'chat'; } }
+  if (act === 'close') S.sheetOpen = false;
+  if (act === 'transcript') { const t = C.msgs.map(m => (m.from === 'sazi' ? 'Sazi: ' : 'You: ') + m.text).join('\n\n'); alert(t); }
+  render();
+});
+document.addEventListener('submit', e => { e.preventDefault(); const ta = document.getElementById('in'); send(ta.value); });
+document.addEventListener('input', e => { if (e.target.id === 'in') { C.draft = e.target.value; e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px'; } });
+document.addEventListener('keydown', e => {
+  if (e.target.id === 'in' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(e.target.value); return; }
+  if (e.target.matches('input, textarea, select, [contenteditable]')) return;
+  if (e.key === 'ArrowLeft') stepV(-1);
+  if (e.key === 'ArrowRight') stepV(1);
+});
+const VARIANTS = ['A', 'B', 'C'];
+function showV(v) {
+  S.variant = VARIANTS.includes(v) ? v : 'A'; S.view = 'chat'; S.sheetOpen = true; S.confirmLeave = false;
+  try { const u = new URL(location.href); u.searchParams.set('variant', S.variant); history.replaceState(null, '', u); } catch (_) {}
+  render();
+}
+function stepV(d) { showV(VARIANTS[(VARIANTS.indexOf(S.variant) + d + 3) % 3]); }
+document.getElementById('prev').onclick = () => stepV(-1);
+document.getElementById('next').onclick = () => stepV(1);
+document.getElementById('min').onclick = e => { const b = document.getElementById('bar'); b.classList.toggle('min'); e.target.textContent = b.classList.contains('min') ? '▸' : '▾'; };
+document.getElementById('jump').onchange = e => { const k = e.target.value; if (!k) return; clearTimers(); JUMPS[k](); S.view = 'chat'; S.sheetOpen = true; S.confirmLeave = false; e.target.value = ''; render(); };
+document.getElementById('mode').onchange = e => { S.mode = e.target.value; render(false); };
+
+newConversation();
+showV(new URLSearchParams(location.search).get('variant') ?? 'A');
+</script>
+</body>
+</html>
