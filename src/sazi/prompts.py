@@ -92,7 +92,8 @@ Fields:
 last name given on its own). null if what they wrote is not a person's name ("no sé", "3", "ok").
 - has_valid_license: true / false only if the message is about their driver's license: an answer \
 to Sazi's question about the license, or words about it ("I don't have a license", "my license \
-expired", "sí tengo licencia"). A "no" to any other question (a zone to confirm, the summary) is not \
+expired", "sí tengo licencia"). When Sazi asks whether they have a valid driver's license, a bare \
+"yes" / "sí" is true and a bare "no" is false. A "no" to any other question (a zone to confirm, the summary) is not \
 about the license: null. A number, a name or a place alone: null. When Sazi asks to confirm that \
 they don't have a license, a bare "yes", "no" or "right" goes only in confirmation (has_valid_license \
 null); fill has_valid_license only if they say it in words ("no, I don't have one" → false; "I do \
