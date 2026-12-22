@@ -87,14 +87,14 @@ class ZoneCatalog:
             return "ask_colonia" if _simplify(place) else "ask_postal_code"
         for alcaldia, names in _ALCALDIA_NAMES.items():
             if words in names:
-                return _in_alcaldia(alcaldia, set())
+                return _in_alcaldia(alcaldia)
         found = self._colonias(words)
         alcaldias = {row.alcaldia for row in found}
         if len(alcaldias) == 1:
-            return _in_alcaldia(alcaldias.pop(), {row.colonia for row in found})
+            return _in_alcaldia(alcaldias.pop(), found)
         if alcaldias:
             return "ask_postal_code"
-        return self._by_alcaldia_in(words)
+        return self._by_alcaldia_named_in(words)
 
     def _colonias(self, words: list[str], alcaldia: str | None = None) -> list[CatalogRow]:
         """The rows whose colonia starts with these words, in any alcaldía or in that one."""
@@ -102,10 +102,10 @@ class ZoneCatalog:
             row
             for row in self.rows
             if (alcaldia is None or row.alcaldia == alcaldia)
-            and _starts_with(_names(row.colonia), words)
+            and _starts_with(_name_words(row.colonia), words)
         ]
 
-    def _by_alcaldia_in(self, words: list[str]) -> ZoneMatch | ZoneQuestion:
+    def _by_alcaldia_named_in(self, words: list[str]) -> ZoneMatch | ZoneQuestion:
         """The alcaldía named among other words ("Del Carmen, Coyoacán"), with the colonia if the
         other words name one there; several alcaldías need the postal code."""
         named: dict[str, list[str]] = {}
@@ -117,9 +117,9 @@ class ZoneCatalog:
         with_colonia = {a: rows for a, rows in with_colonia.items() if rows}
         if len(with_colonia) == 1:
             alcaldia, rows = with_colonia.popitem()
-            return _in_alcaldia(alcaldia, {row.colonia for row in rows})
+            return _in_alcaldia(alcaldia, rows)
         if len(named) == 1:
-            return _in_alcaldia(named.popitem()[0], set())
+            return _in_alcaldia(named.popitem()[0])
         return "ask_postal_code"
 
     def _by_postal_code(self, code: str) -> ZoneMatch | ZoneQuestion:
@@ -129,7 +129,7 @@ class ZoneCatalog:
         found = [row for row in self.rows if row.postal_code == code]
         if not found:
             return "ask_postal_code_again"
-        return _in_alcaldia(found[0].alcaldia, {row.colonia for row in found})
+        return _in_alcaldia(found[0].alcaldia, found)
 
 
 # Where the official file is; the script downloads it from there, the agent never does.
@@ -165,9 +165,10 @@ def write_catalog(path: Path, rows: Iterable[CatalogRow]) -> None:
         writer.writerows(astuple(row) for row in rows)
 
 
-def _in_alcaldia(alcaldia: str, colonias: set[str]) -> ZoneMatch:
-    """The match for an alcaldía, naming the colonia if there is exactly one."""
+def _in_alcaldia(alcaldia: str, rows: Iterable[CatalogRow] = ()) -> ZoneMatch:
+    """The match for an alcaldía, naming the colonia if the rows have exactly one."""
     zone = _SERVICE_ZONES.get(alcaldia, OUT_OF_SERVICE_AREA)
+    colonias = {row.colonia for row in rows}
     if len(colonias) == 1:
         return ZoneMatch(zone, f"{colonias.pop()}, {alcaldia}")
     return ZoneMatch(zone, alcaldia, alcaldia_only=True)
@@ -195,9 +196,9 @@ _LEADING_WORDS = frozenset({"col", "colonia", "alcaldia", "delegacion"})
 _CITY_NAMES = (["ciudad", "de", "mexico"], ["mexico", "city"], ["cdmx"], ["df"], ["d", "f"])
 
 
-def _names(text: str) -> list[str]:
+def _name_words(name: str) -> list[str]:
     """The words that count in a name: no articles."""
-    return [w for w in _simplify(text) if w not in _ARTICLES]
+    return [w for w in _simplify(name) if w not in _ARTICLES]
 
 
 def _without_noise(words: list[str]) -> list[str]:
@@ -231,6 +232,6 @@ def _simplify(text: str) -> list[str]:
 
 # Each alcaldía's names as the lookup compares them.
 _ALCALDIA_NAMES = {
-    alcaldia: [_names(name) for name in (alcaldia, *other_names)]
+    alcaldia: [_name_words(name) for name in (alcaldia, *other_names)]
     for alcaldia, other_names in _ALCALDIAS.items()
 }

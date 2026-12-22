@@ -15,6 +15,7 @@ import pytest
 
 from sazi.interview import Interview
 from sazi.models import ProviderError
+
 from fakes import SAMPLE_CATALOG, FakeExtractor, FakeWriter, extraction
 
 GREETING = (
