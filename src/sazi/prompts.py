@@ -110,7 +110,8 @@ to confirm, copy the new place.
 is not Mexico City ("Monterrey", "Ecatepec"); false for anything in Mexico City or for Mexico City \
 itself ("CDMX").
 - availability: full_time / part_time / weekends_only. Several options ("part-time, weekends \
-only") → "unclear".
+only") → "unclear". A shift is not availability: "only weekends, evenings" → weekends_only (and \
+preferred_shift "evening").
 - preferred_shift: morning / afternoon / evening / flexible. Several shifts → "unclear" \
 (unless they say any shift works: "flexible").
 - has_delivery_experience: true if they have done any delivery or driving work (app delivery, \
