@@ -305,7 +305,8 @@ START_EXAMPLES: dict[Language, str] = {
     'semanas".',
 }
 
-Closing = Literal["application_created", "closed_no_license"]
+# The interview's ends, each with its fixed closing.
+Closing = Literal["application_created", "closed_no_license", "closed_withdrawal"]
 
 # The closings' instruction and fixed message. Source: docs/diseno/personalidad-agente.md.
 CLOSINGS: dict[Closing, tuple[str, dict[Language, str]]] = {
@@ -327,6 +328,11 @@ CLOSINGS: dict[Closing, tuple[str, dict[Language, str]]] = {
             "es": "Gracias por tu sinceridad, {name}. Para este puesto la licencia de conducir es "
             "obligatoria, así que no podemos continuar por ahora. ¡Te deseamos mucho éxito!",
         },
+    ),
+    "closed_withdrawal": (
+        "They confirmed they want to stop the interview, so it ends here and nothing is saved. "
+        "Write the fixed closing.",
+        {"en": "No problem, {name}. Take care!", "es": "Sin problema, {name}. ¡Que te vaya bien!"},
     ),
 }
 

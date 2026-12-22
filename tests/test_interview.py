@@ -1132,3 +1132,27 @@ def test_the_license_closing_in_spanish_is_the_spanish_fixed_text() -> None:
     )
     assert f'"{closing}"' in writer.last_instruction
     assert "Write in Spanish." in writer.last_instruction
+
+
+def test_after_the_license_closing_the_interview_takes_no_more_messages() -> None:
+    interview, extractor, _ = walk(1, extraction(has_valid_license=False), extraction(confirmation="yes"))
+    interview.respond("no")
+    interview.respond("right")
+    calls = len(extractor.calls)
+
+    with pytest.raises(RuntimeError):
+        interview.respond("wait, I do have one")
+    assert len(extractor.calls) == calls
+
+
+def test_back_from_the_summary_the_confirmation_does_not_replace_data_already_given() -> None:
+    # Corrections in the summary are another rule: here only the license changes.
+    back_to_yes = extraction(has_valid_license=True, zone_place="Roma", availability="part_time")
+    interview, _, _ = walk(8, extraction(has_valid_license=False), back_to_yes)
+    interview.respond("I don't have a license")
+
+    reply = interview.respond("I do have one, and I moved to Roma, part time")
+
+    assert reply.step == "show_summary"
+    assert reply.turn.accepted == {"has_valid_license": True}
+    assert reply.message == SUMMARY.format(start="Thursday, January 14")

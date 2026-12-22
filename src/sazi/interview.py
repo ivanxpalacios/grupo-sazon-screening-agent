@@ -38,12 +38,13 @@ Step = Literal[
     "confirm_withdrawal",
     "show_summary",
 ]
-End = Literal["application_created", "closed_no_license", "closed_withdrawal"]
+End = prompts.Closing
 
 IMPLEMENTED_STEPS: frozenset[Step] = frozenset(
     {
-        "ask_name", "ask_license", "confirm_no_license", "ask_zone", "ask_postal_code", "confirm_zone", "ask_availability",
-        "ask_schedule", "ask_experience", "ask_start", "show_summary",
+        "ask_name", "ask_license", "confirm_no_license", "ask_zone", "ask_postal_code",
+        "confirm_zone", "ask_availability", "ask_schedule", "ask_experience", "ask_start",
+        "show_summary",
     }
 )
 
@@ -138,7 +139,7 @@ class Interview:
         # Start answers that gave no valid date: from the second, Sazi adds examples.
         self._failed_start_answers = 0
         self._application: dict[str, Any] | None = None
-        self._end: prompts.Closing | None = None
+        self._end: End | None = None
         self._conversation: list[Message] = []
 
     def start(self) -> Reply:
@@ -148,16 +149,15 @@ class Interview:
     def respond(self, message: str) -> TurnReply:
         """Extracts, applies the rules and writes Sazi's reply."""
         pending = self._step
+        if self._end is not None:
+            raise RuntimeError(f"The interview has already ended ({self._end}).")
         if pending not in IMPLEMENTED_STEPS:
             raise NotImplementedError(f"Step {pending} is not implemented yet.")
         self._conversation.append({"role": "user", "content": message})
 
         raw, data, extraction_seconds = self._extract(message)
         self._take_language(data)
-        accepted = self._take_license_correction(data)
-        # A license corrected to no in the summary doesn't let a yes create the application.
-        if not (accepted and pending == "show_summary"):
-            accepted = self._take(pending, data, message) | accepted
+        accepted = self._take_license_correction(data) | self._take(pending, data, message)
         self._step = self._next_step()
 
         seconds = {"extraction": extraction_seconds}
@@ -311,18 +311,20 @@ class Interview:
         return {"has_valid_license": True, **self._take_later_data(data, message)}
 
     def _take_later_data(self, data: dict[str, Any], message: str) -> dict[str, Any]:
-        """The data after the license that came in the same message, when it is valid."""
+        """The data still missing after the license that came in the same message. Data already
+        given is kept: changing it is a correction, which this step doesn't handle."""
         accepted: dict[str, Any] = {}
-        if self._look_up_zone(data) is not None:
-            accepted |= self._take_zone(data, message)
-        if availability := _option(data, "availability", AVAILABILITY):
-            self._availability = accepted["availability"] = availability
-        if shift := _option(data, "preferred_shift", SHIFTS):
-            self._shift = accepted["preferred_shift"] = shift
-        if isinstance(data.get("has_delivery_experience"), bool):
-            accepted |= self._take_experience(data)
-        if data.get("start_form") is not None:
-            accepted |= self._take_start(data)
+        if self._zone is None and self._zone_to_confirm is None:
+            accepted |= self._take("ask_zone", data, message)
+        if self._availability is None:
+            accepted |= self._take("ask_availability", data, message)
+        if self._shift is None:
+            accepted |= self._take("ask_schedule", data, message)
+        if self._experience is None:
+            accepted |= self._take("ask_experience", data, message)
+        # Only with a start answer: one without a date counts as a failed attempt.
+        if self._start_date is None and data.get("start_form") is not None:
+            accepted |= self._take("ask_start", data, message)
         return accepted
 
     # ------------------------------------------------------------ zone
@@ -455,8 +457,9 @@ class Interview:
         return prompts.EXPERIENCE_VALUE[lang].format(years=years, places=", ".join(e.places))
 
     def _take_summary_confirmation(self, data: dict[str, Any]) -> dict[str, Any]:
-        """A yes creates the application; anything else shows the summary again."""
-        if data.get("confirmation") != "yes":
+        """A yes creates the application; anything else shows the summary again. A license just
+        corrected to no goes first to its confirmation, so the yes creates nothing."""
+        if data.get("confirmation") != "yes" or not self._license:
             return {}
         self._application = self._create_application()
         self._end = "application_created"
