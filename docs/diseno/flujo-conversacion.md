@@ -42,6 +42,9 @@ flowchart TD
 ### Notas sobre las etapas
 
 - **1 · Saludo:** presenta al agente, agradece el interés en la vacante (por su nombre), explica que hará unas preguntas para crear la solicitud y dice cuántos minutos dura. El texto exacto está en [personalidad-agente.md](personalidad-agente.md#6-mensajes-fijos). Pasa directamente a pedir el nombre.
+- **2 · Nombre completo:** el saludo ya termina pidiendo el nombre completo. Si el candidato da una sola palabra, el agente la guarda como nombre de pila y pide el apellido (qué cuenta como nombre válido está en [campos-solicitud.md](campos-solicitud.md#nombre-completo)). Preguntas de referencia, para cuando hay que volver a pedirlas:
+  - nombre completo: "What's your full name?" / "¿Cuál es tu nombre completo?"
+  - apellido: "What's your last name?" / "¿Cuál es tu apellido?"
 - **3 · Licencia de conducir:** es la **única pregunta eliminatoria**. Antes de cerrar por un "No", el agente lo confirma, porque esa salida no tiene vuelta atrás.
 - **4 · Colonia y ciudad:** el agente pregunta en qué colonia y ciudad vive el candidato. La alcaldía no la deduce el modelo: se busca en el catálogo de códigos postales de Correos de México, que da la alcaldía de cada colonia y de cada código postal. El resultado es una zona de servicio de la lista de la vacante, o fuera de la zona de servicio si no coincide con ninguna (la lista y las reglas de búsqueda están en [campos-solicitud.md](campos-solicitud.md#zona)).
   - Si el candidato solo dice la ciudad ("CDMX"), el agente pregunta la colonia.
