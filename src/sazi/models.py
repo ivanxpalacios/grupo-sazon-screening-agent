@@ -1,7 +1,8 @@
+import time
 import tomllib
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any, Protocol
 
 Message = dict[str, str]
@@ -60,6 +61,9 @@ class ConfigError(Exception):
     pass
 
 
+PROVIDERS = ("ollama", "groq")
+
+
 def load_models_config(
     path: Path, *, extraction: str | None = None, writing: str | None = None
 ) -> ModelsConfig:
@@ -75,10 +79,10 @@ def load_models_config(
         if override is not None:
             provider, model = _parse_provider_model(override)
             stage = replace(stage, provider=provider, model=model)
-        if stage.provider not in _PROVIDERS:
+        if stage.provider not in PROVIDERS:
             raise ConfigError(
                 f"Unknown provider in stage {name}: {stage.provider!r}. "
-                f"Available: {', '.join(_PROVIDERS)}."
+                f"Available: {', '.join(PROVIDERS)}."
             )
         stages[name] = stage
     if stages["extraction"].temperature != 0:
@@ -94,9 +98,25 @@ def _parse_provider_model(value: str) -> tuple[str, str]:
     return provider, model
 
 
-def make_client(stage: StageConfig) -> ModelClient:
-    client_class = _PROVIDERS[stage.provider]
-    return client_class(stage)
+def make_clients(
+    config: ModelsConfig, env: Mapping[str, str | None]
+) -> tuple[ModelClient, ModelClient]:
+    """The extraction and writing clients. Fails at startup, before any call, if a stage uses
+    Groq and `env` has no `GROQ_API_KEY`."""
+    api_key = env.get("GROQ_API_KEY")
+    clients: list[ModelClient] = []
+    for name, stage in (("extraction", config.extraction), ("writing", config.writing)):
+        if stage.provider == "groq":
+            if not api_key:
+                raise ConfigError(
+                    f"Stage {name} uses Groq ({stage.label}) but GROQ_API_KEY is missing. "
+                    "Put it in .env as GROQ_API_KEY=..."
+                )
+            clients.append(GroqClient(stage, api_key=api_key))
+        else:
+            clients.append(OllamaClient(stage))
+    extraction, writing = clients
+    return extraction, writing
 
 
 class OllamaClient:
@@ -134,4 +154,97 @@ class OllamaClient:
         return response.message.content or ""
 
 
-_PROVIDERS: dict[str, Callable[[StageConfig], ModelClient]] = {"ollama": OllamaClient}
+MAX_RATE_LIMIT_RETRIES = 3
+"""How many times the Groq client retries after running out of the free limit."""
+MAX_RATE_LIMIT_WAIT_S = 60
+"""The longest wait the Groq client accepts; a longer one (the daily limit) is not waited out."""
+DEFAULT_RATE_LIMIT_WAIT_S = 10
+"""The wait when Groq does not say how long (no `retry-after` header)."""
+
+GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+# Groq serves the gpt-oss models under the `openai/` prefix; `groq:gpt-oss-120b` is the same model.
+_GPT_OSS = {"gpt-oss-120b": "openai/gpt-oss-120b", "gpt-oss-20b": "openai/gpt-oss-20b"}
+
+
+class GroqClient:
+    """Groq's free tier through the OpenAI-compatible client. When Groq runs out of the free limit,
+    it waits what Groq says and retries the same model; it never switches to another one."""
+
+    def __init__(
+        self,
+        stage: StageConfig,
+        *,
+        api_key: str,
+        sdk: Any = None,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self.stage = stage
+        self._sleep = sleep
+        if sdk is None:
+            from openai import OpenAI
+
+            # Without the client's own retries: this client waits for the rate limit itself.
+            sdk = OpenAI(base_url=GROQ_BASE_URL, api_key=api_key, max_retries=0)
+        self._sdk = sdk
+
+    def complete(self, messages: list[Message], schema: dict[str, Any] | None = None) -> str:
+        request: dict[str, Any] = {
+            "model": _GPT_OSS.get(self.stage.model, self.stage.model),
+            "messages": messages,
+            "temperature": self.stage.temperature,
+            "max_completion_tokens": self.stage.num_predict,
+            "timeout": self.stage.timeout_s,
+        }
+        if self.stage.model in _GPT_OSS:
+            # gpt-oss always reasons: `think` only chooses how much.
+            request["reasoning_effort"] = "medium" if self.stage.think else "low"
+        if schema is not None:
+            request["response_format"] = {
+                "type": "json_schema", "json_schema": {"name": "extraction", "schema": schema},
+            }
+        choice = self._create(request).choices[0]
+        if choice.finish_reason == "length":
+            raise ProviderError(
+                f"Groq's answer was cut off at num_predict = {self.stage.num_predict} tokens "
+                f"({self.stage.model}); the model's reasoning counts toward it."
+            )
+        content: str | None = choice.message.content
+        return content or ""
+
+    def _create(self, request: dict[str, Any]) -> Any:
+        from openai import APIError, APITimeoutError, RateLimitError
+
+        retries = 0
+        while True:
+            try:
+                return self._sdk.chat.completions.create(**request)
+            except RateLimitError as e:
+                wait = _retry_after(e.response.headers)
+                if wait > MAX_RATE_LIMIT_WAIT_S:
+                    raise RateLimited(
+                        f"Groq's free limit ran out and it asks to wait {wait:.0f} s, more than "
+                        f"{MAX_RATE_LIMIT_WAIT_S} s ({self.stage.model})."
+                    ) from e
+                if retries == MAX_RATE_LIMIT_RETRIES:
+                    raise RateLimited(
+                        f"Groq's free limit ran out after {MAX_RATE_LIMIT_RETRIES} retries "
+                        f"({self.stage.model})."
+                    ) from e
+                retries += 1
+                self._sleep(wait)
+            except APITimeoutError as e:
+                raise ModelTimeout(
+                    f"Groq did not respond within {self.stage.timeout_s} s ({self.stage.model})."
+                ) from e
+            except APIError as e:
+                raise ProviderError(f"Groq returned an error: {e}") from e
+
+
+def _retry_after(headers: Mapping[str, str]) -> float:
+    """Seconds Groq asks to wait, from its `retry-after` header."""
+    try:
+        return float(headers["retry-after"])
+    except (KeyError, ValueError):
+        return DEFAULT_RATE_LIMIT_WAIT_S
+
+

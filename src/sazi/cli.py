@@ -3,17 +3,20 @@ development cases)."""
 
 import argparse
 import json
+import os
 import sys
 import time
 from datetime import date, datetime
 from pathlib import Path
+
+from dotenv import dotenv_values
 
 from sazi.evaluation import (
     REASON_LABELS, Case, CaseError, Run, batch_directory, run_batch, select_cases,
 )
 from sazi.interview import Clock, Interview, TurnReply
 from sazi.models import (
-    ConfigError, ModelClient, ModelError, ModelsConfig, load_models_config, make_client,
+    ConfigError, ModelClient, ModelError, ModelsConfig, load_models_config, make_clients,
 )
 from sazi.start_date import MEXICO_CITY
 from sazi.transcript import Transcript
@@ -21,6 +24,8 @@ from sazi.zones import CatalogMissing, ZoneCatalog, load_catalog
 
 ROOT = Path(__file__).resolve().parents[2]
 MODELS_TOML = ROOT / "models.toml"
+# Secrets such as GROQ_API_KEY, ignored by git.
+DOTENV = ROOT / ".env"
 RESULTS = ROOT / "results"
 CHAT_RESULTS = RESULTS / "chat"
 CASES = ROOT / "cases"
@@ -71,14 +76,13 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         config = load_models_config(MODELS_TOML, extraction=args.extraction, writing=args.writing)
+        clients = make_clients(config, env={**dotenv_values(DOTENV), **os.environ})
     except ConfigError as e:
         print(e, file=sys.stderr)
         return 2
     if args.command == "cases":
-        return cases(config, zones, args.numbers, every=args.all, runs=args.runs)
-    return chat(
-        make_client(config.extraction), make_client(config.writing), zones, clock_for(args.today)
-    )
+        return cases(config, clients, zones, args.numbers, every=args.all, runs=args.runs)
+    return chat(*clients, zones, clock_for(args.today))
 
 
 def _positive(value: str) -> int:
@@ -141,7 +145,13 @@ def chat(
 
 
 def cases(
-    config: ModelsConfig, zones: ZoneCatalog, numbers: list[int], *, every: bool, runs: int
+    config: ModelsConfig,
+    clients: tuple[ModelClient, ModelClient],
+    zones: ZoneCatalog,
+    numbers: list[int],
+    *,
+    every: bool,
+    runs: int,
 ) -> int:
     """Runs a batch of development cases with the real model and writes the report."""
     try:
@@ -152,7 +162,6 @@ def cases(
     if not chosen:
         print(f"No hay casos que correr en {CASES.relative_to(ROOT)}.", file=sys.stderr)
         return 2
-    clients = (make_client(config.extraction), make_client(config.writing))
     directory = batch_directory(RESULTS, now(), config)
     print(f"{GREY}Extracción: {config.extraction.label} · redacción: {config.writing.label}. "
           f"{len(chosen)} casos × {runs} ejecuciones. Ctrl-C para parar.{END}\n")
