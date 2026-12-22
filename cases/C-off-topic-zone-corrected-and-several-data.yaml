@@ -1,0 +1,30 @@
+# Combined case C, sample dialogue C of flujo-conversacion.md: cases 18, 8 and 19 together. When Sazi
+# asks where they live, the candidate first asks how much the job pays (18). Then Sazi takes "Roma"
+# for the colonia in Cuauhtémoc, and the candidate corrects it to Roma in Monterrey, out of the
+# service area (8). When confirming the corrected place, they also give their availability and
+# their shift (19), so those two questions never come (their rows are left out on purpose).
+case: C
+title: Off-topic question, zone corrected and several pieces of data
+combines: [18, 8, 19]
+answers:
+  ask_name: ["Mario López"]
+  ask_license: ["yes"]
+  ask_zone: ["how much does it pay?", "Roma"]
+  confirm_zone: ["no, I mean Roma in Monterrey", "yes. Also I can only work weekends, evenings"]
+  ask_experience: ["yes, 4 years with Rappi and DiDi Food"]
+  ask_start: ["tomorrow"]
+  show_summary: ["yes"]
+expected_end: application_created
+expected_application:
+  vacancy_id: grupo-sazon-delivery-driver
+  language: en
+  full_name: Mario López
+  has_valid_license: true
+  zone: out_of_service_area
+  zone_raw: "no, I mean Roma in Monterrey"
+  availability: weekends_only
+  preferred_shift: evening
+  has_delivery_experience: true
+  experience_years: 4
+  experience_places: [Rappi, DiDi Food]
+  start_date: "2027-01-14"

@@ -13,7 +13,7 @@ import uvicorn
 from dotenv import dotenv_values
 
 from sazi.evaluation import (
-    REASON_LABELS, Case, CaseError, Run, batch_directory, run_batch, select_cases,
+    REASON_LABELS, Case, CaseError, CaseNumber, Run, batch_directory, run_batch, select_cases,
 )
 from sazi.interview import Clock, Interview, TurnReply
 from sazi.models import (
@@ -55,8 +55,9 @@ def main(argv: list[str] | None = None) -> int:
     chat_parser = commands.add_parser("chat", help="conversar con Sazi en la terminal")
     cases_parser = commands.add_parser("cases", help="correr una tanda de casos de desarrollo")
     cases_parser.add_argument(
-        "numbers", nargs="*", type=int, metavar="NÚMERO",
-        help="los casos que correr; sin números ni --all, la primera tanda",
+        "numbers", nargs="*", type=_case_number, metavar="NÚMERO",
+        help="los casos que correr (un combinado, por su letra); sin números ni --all, la "
+        "primera tanda",
     )
     cases_parser.add_argument("--all", action="store_true", help="todos los casos de cases/")
     cases_parser.add_argument(
@@ -92,6 +93,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "serve":
         return serve(*clients, zones, clock_for(args.today), port=args.port)
     return chat(*clients, zones, clock_for(args.today))
+
+
+def _case_number(value: str) -> CaseNumber:
+    """`6` for an individual case; `B` (or `b`) for a combined one. Choosing the cases says if
+    there is no such case."""
+    return int(value) if value.isdigit() else value.upper()
 
 
 def _positive(value: str) -> int:
@@ -172,7 +179,7 @@ def serve(
 def cases(
     clients: tuple[ModelClient, ModelClient],
     zones: ZoneCatalog,
-    numbers: list[int],
+    numbers: list[CaseNumber],
     *,
     every: bool,
     runs: int,
