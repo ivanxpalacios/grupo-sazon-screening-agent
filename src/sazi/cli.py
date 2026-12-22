@@ -1,4 +1,4 @@
-"""Línea de comandos: `sazi chat` (conversar con Sazi en la terminal)."""
+"""Command line: `sazi chat` (chat with Sazi in the terminal)."""
 
 import argparse
 import sys
@@ -41,7 +41,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def chat(extraction: ModelClient, writing: ModelClient) -> int:
-    """Iván hace de candidato. Termina al llegar a un paso que aún no está implementado."""
+    """Iván plays the candidate. Ends on reaching a step that isn't implemented yet."""
     started_at = now()
     interview = Interview(
         extraction=extraction,

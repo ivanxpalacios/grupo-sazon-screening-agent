@@ -1,4 +1,4 @@
-"""Transcripción de una conversación ya hecha, en JSON y en Markdown."""
+"""Transcript of a finished conversation, in JSON and Markdown."""
 
 import json
 from datetime import datetime

@@ -1,6 +1,6 @@
-"""Catálogo de zonas (extracto del catálogo de códigos postales de Correos de México).
+"""Zone catalog (an extract of Correos de México's postal code catalog).
 
-Aún vacío: la búsqueda de la zona llega en un ticket posterior.
+Still empty: zone lookup arrives in a later ticket.
 """
 
 from dataclasses import dataclass

@@ -1,7 +1,7 @@
-"""Pruebas de la entrevista con clientes de modelo falsos y un reloj fijo.
+"""Interview tests with fake model clients and a fixed clock.
 
-Solo comprueban lo que se ve desde fuera: el mensaje de Sazi, el paso, lo que aceptó el código
-y lo que recibe cada modelo.
+They only check what is visible from outside: Sazi's message, the step, what the code accepted
+and what each model receives.
 """
 
 import json
@@ -30,7 +30,7 @@ def _stage(temperature: float) -> StageConfig:
 
 
 def extraction(**fields: Any) -> dict[str, Any]:
-    """Un JSON de extracción completo: lo no indicado va en null (o false en las señales)."""
+    """A full extraction JSON: anything not given is null (or false for the signals)."""
     base: dict[str, Any] = {
         "full_name": None, "has_valid_license": None, "zone_place": None,
         "zone_outside_mexico_city": None, "availability": None, "preferred_shift": None,
@@ -44,7 +44,7 @@ def extraction(**fields: Any) -> dict[str, Any]:
 
 
 class FakeExtractor:
-    """Devuelve, en orden, JSON de extracción ya escrito."""
+    """Returns pre-written extraction JSON, in order."""
 
     def __init__(self, *outputs: dict[str, Any]) -> None:
         self.stage = _stage(0)
@@ -57,7 +57,7 @@ class FakeExtractor:
 
 
 class FakeWriter:
-    """Devuelve un texto reconocible y guarda lo que recibió."""
+    """Returns a recognizable text and keeps what it received."""
 
     def __init__(self) -> None:
         self.stage = _stage(0.7)
@@ -69,7 +69,7 @@ class FakeWriter:
 
     @property
     def last_instruction(self) -> str:
-        """El mensaje de sistema que el código pone al final, con el paso."""
+        """The system message the code puts last, with the step."""
         last = self.calls[-1][-1]
         assert last["role"] == "system"
         return last["content"]

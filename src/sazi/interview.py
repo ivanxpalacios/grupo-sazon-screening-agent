@@ -93,7 +93,7 @@ class Interview:
         """Extracts, applies the rules and writes Sazi's reply."""
         pending = self._step
         if pending not in IMPLEMENTED_STEPS:
-            raise NotImplementedError(f"El paso {pending} aún no está implementado.")
+            raise NotImplementedError(f"Step {pending} is not implemented yet.")
         self._conversation.append({"role": "user", "content": message})
 
         raw, data, extraction_seconds = self._extract(message)
@@ -179,9 +179,9 @@ class Interview:
         try:
             data = json.loads(raw)
         except json.JSONDecodeError as e:
-            raise ProviderError(f"La extracción no devolvió un JSON válido: {raw[:200]!r}") from e
+            raise ProviderError(f"Extraction did not return valid JSON: {raw[:200]!r}") from e
         if not isinstance(data, dict):
-            raise ProviderError(f"La extracción no devolvió un objeto JSON: {raw[:200]!r}")
+            raise ProviderError(f"Extraction did not return a JSON object: {raw[:200]!r}")
         return raw, data, seconds
 
     def _instruction(self, situation: Situation) -> str:
