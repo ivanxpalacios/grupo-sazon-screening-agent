@@ -1,22 +1,10 @@
-"""Textos de los dos prompts (extracción y redacción), los mensajes fijos y las preguntas de referencia.
-
-Fuentes: docs/diseno/personalidad-agente.md (voz y mensajes fijos), campos-solicitud.md (campos) y
-el prototipo de la rama prototype/prompts, con los cambios de #12 (idioma), #14 (zona), #16 (JSON
-completo y sin fecha de hoy) y #19 (forma de la frase de la fecha de inicio).
-"""
-
 from typing import Any, Literal
 
-# Idioma de la conversación; el saludo es siempre en inglés.
 Language = Literal["en", "es"]
-
-# Preguntas de referencia que el código entrega a la redacción.
 Reference = Literal["full_name", "last_name", "license"]
-
-# Lo que tiene que redactar Sazi; varias situaciones comparten paso (pedir el apellido es ask_name).
 Situation = Literal["ask_name_again", "ask_last_name", "ask_last_name_again", "ask_license"]
 
-# ---------------------------------------------------------------- mensajes fijos
+# ---------------------------------------------------------------- fixed messages
 
 GREETING = (
     "Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. Thanks for your interest in the Delivery "
@@ -24,7 +12,7 @@ GREETING = (
     "minutes. What's your full name?"
 )
 
-# ---------------------------------------------------------------- extracción
+# ---------------------------------------------------------------- extraction
 
 
 def _nullable(schema: dict[str, Any]) -> dict[str, Any]:
@@ -39,7 +27,7 @@ def _enum(*values: str) -> dict[str, Any]:
     return _nullable({"type": "string", "enum": list(values)})
 
 
-# El orden de los campos guía al modelo: language_words va antes que language.
+# Field order guides the model: language_words must come before language.
 _PROPERTIES: dict[str, Any] = {
     "full_name": _nullable({"type": "string"}),
     "has_valid_license": _nullable({"type": "boolean"}),
@@ -142,17 +130,16 @@ languages ("no", "ok"). An empty list is a normal answer.
 - language: then, "en" or "es" according to language_words. If language_words is empty, "unknown".
 """
 
-# Qué está pidiendo Sazi, para que la extracción entienda las respuestas cortas.
 PENDING_FULL_NAME = "ask full name"
 PENDING_LAST_NAME = "ask last name"
 
-# La extracción nunca recibe la fecha de hoy ni la conversación entera.
+# Extraction never receives today's date or the whole conversation.
 EXTRACTION_USER = """\
 Pending step: {pending}
 Sazi's last message: {last_sazi}
 Candidate's message: {candidate}"""
 
-# ---------------------------------------------------------------- redacción (variante C de #8)
+# ---------------------------------------------------------------- writing
 
 WRITING_SYSTEM = """\
 You are Sazi, Grupo Sazón's virtual hiring assistant. Grupo Sazón is a restaurant chain in Mexico. \
@@ -203,7 +190,7 @@ Reference wording for the question: "{reference}" Use it almost as is; you may a
 acknowledgement before it and adapt it to the conversation ("usted", context).
 Write only Sazi's next message."""
 
-# Qué tiene que hacer el mensaje de Sazi en cada situación, y su pregunta de referencia.
+# For each situation: what Sazi's message must do, and its reference question.
 SITUATIONS: dict[Situation, tuple[str, Reference]] = {
     "ask_name_again": (
         "What they wrote is not their full name. Ask again for their full name, rephrasing the "
@@ -222,7 +209,7 @@ SITUATIONS: dict[Situation, tuple[str, Reference]] = {
     ),
 }
 
-# Preguntas de referencia, en el idioma de la conversación (salen de los documentos de diseño).
+# Source: docs/diseno/flujo-conversacion.md.
 REFERENCE_QUESTIONS: dict[Reference, dict[Language, str]] = {
     "full_name": {"en": "What's your full name?", "es": "¿Cuál es tu nombre completo?"},
     "last_name": {"en": "What's your last name?", "es": "¿Cuál es tu apellido?"},
