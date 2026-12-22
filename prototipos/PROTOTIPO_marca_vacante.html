@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<!--
+  PROTOTIPO, desechable. Ticket #42 «Aspecto de la marca y página de la vacante» (mapa #40).
+  Tres propuestas de marca y de página de la vacante, cambiables con ?variant=A|B|C
+  (barra flotante abajo o flechas del teclado). Primero para el celular.
+  Abrir: doble clic en este archivo, o `python3 -m http.server` en prototipos/ y entrar a
+  http://localhost:8000/PROTOTIPO_marca_vacante.html
+  No es código de producción: la interfaz real se construye en web/ con React + Vite.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery Driver · Grupo Sazón (PROTOTYPE)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Work+Sans:wght@400;500;600&family=Archivo+Black&family=Archivo:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { -webkit-font-smoothing: antialiased; }
+  [data-variant] { display: none; }
+  body[data-current="A"] [data-variant="A"],
+  body[data-current="B"] [data-variant="B"],
+  body[data-current="C"] [data-variant="C"] { display: block; }
+  button { font: inherit; cursor: pointer; }
+
+  /* ---------- Prototype switcher (not part of the design) ---------- */
+  .proto-bar {
+    position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%);
+    z-index: 1000; display: flex; align-items: center; gap: 4px;
+    background: #111; color: #fff; border-radius: 999px; padding: 4px;
+    font: 600 13px/1 ui-monospace, Menlo, monospace;
+    box-shadow: 0 6px 24px rgba(0,0,0,.35); outline: 2px dashed #ff0; max-width: calc(100vw - 24px);
+  }
+  .proto-bar button { background: #333; color: #fff; border: 0; border-radius: 999px; width: 32px; height: 32px; }
+  .proto-bar span { padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .proto-toast {
+    position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 1001;
+    background: #111; color: #ff0; padding: 10px 14px; border-radius: 8px;
+    font: 500 13px/1.3 ui-monospace, Menlo, monospace; display: none; max-width: 90vw;
+  }
+
+  /* =================================================================
+     VARIANT A · "Cocina de casa": warm, editorial, long scroll
+     Terracotta + cream, serif display. Sticky Apply bar on mobile.
+     ================================================================= */
+  .a { --clay: #C4512D; --clay-dark: #8E3519; --cream: #FBF3E6; --ink: #2B1D14; --muted: #6E5A4B; --line: #E8D8C2;
+       background: var(--cream); color: var(--ink); font: 400 16px/1.55 "Work Sans", system-ui, sans-serif; min-height: 100vh; padding-bottom: 96px; }
+  .a-header { display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+  .a-logo { font: 800 22px/1 "Fraunces", Georgia, serif; letter-spacing: -.01em; color: var(--clay-dark); display: flex; align-items: center; gap: 8px; }
+  .a-hero { padding: 32px 20px 24px; }
+  .a-kicker { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--clay); }
+  .a-hero h1 { font: 800 40px/1.05 "Fraunces", Georgia, serif; margin: 8px 0 12px; letter-spacing: -.02em; }
+  .a-hero p { color: var(--muted); font-size: 17px; }
+  .a-band { background: var(--clay); color: #fff; padding: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+  .a-band dt { font-size: 12px; opacity: .8; text-transform: uppercase; letter-spacing: .06em; }
+  .a-band dd { font-weight: 600; }
+  .a-section { padding: 28px 20px 4px; }
+  .a-section h2 { font: 600 24px/1.2 "Fraunces", Georgia, serif; margin-bottom: 12px; }
+  .a-section ul { list-style: none; }
+  .a-section li { padding: 10px 0 10px 28px; border-bottom: 1px solid var(--line); position: relative; }
+  .a-section li::before { content: ""; position: absolute; left: 4px; top: 18px; width: 10px; height: 10px; border-radius: 50%; background: var(--clay); }
+  .a-section li strong { font-weight: 600; }
+  .a-zones { display: flex; flex-wrap: wrap; gap: 8px; }
+  .a-zones span { border: 1px solid var(--clay); color: var(--clay-dark); padding: 6px 12px; border-radius: 999px; font-size: 14px; }
+  .a-how { counter-reset: s; }
+  .a-how li::before { counter-increment: s; content: counter(s); width: 20px; height: 20px; top: 11px; left: 0; color: #fff; font-size: 12px; font-weight: 600; display: grid; place-items: center; }
+  .a-sticky { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(251,243,230,.96); backdrop-filter: blur(6px); border-top: 1px solid var(--line); padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; z-index: 10; }
+  .a-sticky small { color: var(--muted); font-size: 13px; line-height: 1.3; flex: 1; }
+  .a-btn { background: var(--clay); color: #fff; border: 0; border-radius: 12px; padding: 14px 26px; font-weight: 600; font-size: 17px; box-shadow: 0 2px 0 var(--clay-dark); }
+  .a-btn:active { transform: translateY(1px); box-shadow: none; }
+  .a-footer { padding: 32px 20px; color: var(--muted); font-size: 13px; }
+  @media (min-width: 768px) {
+    .a-header, .a-hero, .a-section, .a-footer { max-width: 720px; margin-inline: auto; }
+    .a-band { grid-template-columns: repeat(4, 1fr); padding: 24px calc(50% - 340px); }
+    .a-hero h1 { font-size: 56px; }
+    .a-sticky { justify-content: center; }
+    .a-sticky small { flex: 0 1 auto; }
+  }
+
+  /* =================================================================
+     VARIANT B · "Chile y comal": bold, app-like, quick-fact chips
+     Chili red + corn yellow, heavy grotesque. Apply above the fold,
+     details folded into accordions.
+     ================================================================= */
+  .b { --red: #D7261E; --red-dark: #A01812; --corn: #FFC83D; --ink: #1A1A1A; --paper: #FFFFFF; --soft: #F4F1EC;
+       background: var(--soft); color: var(--ink); font: 400 16px/1.5 "Archivo", system-ui, sans-serif; min-height: 100vh; }
+  .b-top { background: var(--red); color: #fff; padding: 14px 16px 72px; position: relative; overflow: hidden; }
+  .b-top::after { content: ""; position: absolute; right: -60px; top: -40px; width: 220px; height: 220px; border-radius: 50%; background: var(--corn); opacity: .9; }
+  .b-brand { display: flex; align-items: center; gap: 10px; position: relative; z-index: 1; }
+  .b-badge { width: 40px; height: 40px; border-radius: 50%; background: var(--corn); color: var(--red-dark); display: grid; place-items: center; font: 400 16px/1 "Archivo Black", sans-serif; border: 3px solid #fff; }
+  .b-brand b { font: 400 18px/1 "Archivo Black", sans-serif; letter-spacing: .01em; }
+  .b-top h1 { position: relative; z-index: 1; font: 400 44px/0.95 "Archivo Black", sans-serif; text-transform: uppercase; margin-top: 36px; letter-spacing: -.01em; }
+  .b-top h1 em { font-style: normal; color: var(--corn); }
+  .b-top p { position: relative; z-index: 1; margin-top: 10px; font-weight: 600; }
+  .b-card { background: var(--paper); margin: -52px 12px 0; border-radius: 20px; padding: 18px; position: relative; z-index: 2; box-shadow: 0 10px 30px rgba(0,0,0,.12); }
+  .b-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .b-chip { background: var(--soft); border-radius: 10px; padding: 8px 10px; font-size: 14px; font-weight: 600; display: flex; gap: 6px; align-items: center; }
+  .b-chip i { font-style: normal; }
+  .b-chip.must { background: var(--corn); }
+  .b-btn { display: block; width: 100%; background: var(--ink); color: #fff; border: 0; border-radius: 14px; padding: 18px; font: 400 20px/1 "Archivo Black", sans-serif; text-transform: uppercase; letter-spacing: .02em; }
+  .b-btn span { color: var(--corn); }
+  .b-under { text-align: center; font-size: 13px; color: #555; margin-top: 10px; }
+  .b-acc { margin: 16px 12px; }
+  .b-acc details { background: var(--paper); border-radius: 16px; margin-bottom: 10px; overflow: hidden; }
+  .b-acc summary { list-style: none; padding: 18px; font-weight: 700; font-size: 17px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+  .b-acc summary::-webkit-details-marker { display: none; }
+  .b-acc summary::after { content: "+"; font: 400 22px/1 "Archivo Black", sans-serif; color: var(--red); }
+  .b-acc details[open] summary::after { content: "–"; }
+  .b-acc .body { padding: 0 18px 18px; color: #333; }
+  .b-acc .body li { margin: 6px 0 6px 18px; }
+  .b-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .b-grid div { background: var(--soft); border-radius: 10px; padding: 10px; font-size: 14px; }
+  .b-grid b { display: block; font-size: 12px; text-transform: uppercase; color: var(--red-dark); letter-spacing: .04em; }
+  .b-bottom { margin: 20px 12px 140px; }
+  .b-foot { text-align: center; color: #777; font-size: 12px; margin-top: 16px; }
+  @media (min-width: 768px) {
+    .b-top { padding: 20px calc(50% - 360px) 96px; }
+    .b-top h1 { font-size: 72px; }
+    .b-card, .b-acc, .b-bottom { max-width: 720px; margin-inline: auto; }
+    .b-card { margin-top: -64px; padding: 28px; }
+    .b-btn { width: auto; display: inline-block; padding: 18px 40px; }
+  }
+
+  /* =================================================================
+     VARIANT C · "Cilantro": clean, calm, chat-forward
+     Deep green + lime on white, neutral sans. The page leads with a
+     preview of the chat with Sazi; split layout on large screens.
+     ================================================================= */
+  .c { --green: #0F5132; --green-2: #1E7A4C; --lime: #C8F169; --ink: #12201A; --muted: #5B6B63; --line: #E3EAE6; --bg: #FFFFFF;
+       background: var(--bg); color: var(--ink); font: 400 16px/1.55 "Inter", system-ui, sans-serif; min-height: 100vh; }
+  .c-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; }
+  .c-logo { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; color: var(--green); letter-spacing: -.01em; }
+  .c-tag { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+  .c-layout { display: block; }
+  .c-panel { background: var(--green); color: #fff; margin: 0 12px; border-radius: 24px; padding: 24px 20px; }
+  .c-panel .role { font-size: 13px; color: var(--lime); font-weight: 600; letter-spacing: .02em; }
+  .c-panel h1 { font-size: 32px; line-height: 1.1; font-weight: 700; margin: 6px 0 4px; letter-spacing: -.02em; }
+  .c-panel .loc { opacity: .85; font-size: 15px; }
+  .c-chat { background: rgba(255,255,255,.08); border-radius: 16px; padding: 14px; margin: 20px 0; display: flex; flex-direction: column; gap: 8px; }
+  .c-msg { max-width: 85%; padding: 9px 12px; border-radius: 14px; font-size: 14px; line-height: 1.35; }
+  .c-msg.sazi { background: #fff; color: var(--ink); border-bottom-left-radius: 4px; }
+  .c-msg.you { background: var(--lime); color: var(--green); align-self: flex-end; border-bottom-right-radius: 4px; font-weight: 500; }
+  .c-msg.typing { background: #fff; color: var(--muted); font-style: italic; border-bottom-left-radius: 4px; }
+  .c-btn { width: 100%; background: var(--lime); color: var(--green); border: 0; border-radius: 14px; padding: 16px; font-weight: 700; font-size: 17px; display: flex; justify-content: center; gap: 8px; }
+  .c-meta { text-align: center; font-size: 13px; opacity: .8; margin-top: 10px; }
+  .c-details { padding: 24px 20px 140px; }
+  .c-details h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; margin: 24px 0 10px; }
+  .c-details h2:first-child { margin-top: 0; }
+  .c-rows > div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .c-rows dt { color: var(--muted); }
+  .c-rows dd { font-weight: 600; text-align: right; }
+  .c-req { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: #F3F8F5; margin-bottom: 8px; }
+  .c-req .dot { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--green-2); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700; margin-top: 1px; }
+  .c-req.opt .dot { background: #fff; border: 2px solid var(--green-2); color: var(--green-2); }
+  .c-req small { display: block; color: var(--muted); font-size: 13px; }
+  .c-foot { color: var(--muted); font-size: 12px; margin-top: 28px; }
+  @media (min-width: 900px) {
+    .c-header { max-width: 1120px; margin: 0 auto; padding: 20px 24px; }
+    .c-layout { display: grid; grid-template-columns: 420px 1fr; gap: 48px; max-width: 1120px; margin: 0 auto; padding: 0 24px; align-items: start; }
+    .c-panel { position: sticky; top: 20px; margin: 0; padding: 32px 28px; }
+    .c-panel h1 { font-size: 40px; }
+    .c-details { padding: 8px 0 120px; }
+  }
+</style>
+</head>
+<body data-current="A">
+
+<!-- ============================ VARIANT A ============================ -->
+<div class="a" data-variant="A" data-name="Cocina de casa">
+  <header class="a-header">
+    <div class="a-logo">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+        <path d="M4 15h20a10 10 0 0 1-20 0z" fill="#C4512D"/>
+        <path d="M9 11c0-3 3-3 3-6M14 11c0-3 3-3 3-6M19 11c0-3 3-3 3-6" stroke="#8E3519" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      </svg>
+      Grupo Sazón
+    </div>
+  </header>
+
+  <section class="a-hero">
+    <div class="a-kicker">Now hiring · Mexico City</div>
+    <h1>Deliver our food. Drive on your own schedule.</h1>
+    <p>We're looking for Delivery Drivers to bring Grupo Sazón's dishes from our kitchens to our customers' doors.</p>
+  </section>
+
+  <dl class="a-band">
+    <div><dt>Role</dt><dd>Delivery Driver</dd></div>
+    <div><dt>Where</dt><dd>5 alcaldías, CDMX</dd></div>
+    <div><dt>Hours</dt><dd>Full-time, part-time or weekends</dd></div>
+    <div><dt>Shifts</dt><dd>Morning, afternoon, evening</dd></div>
+  </dl>
+
+  <section class="a-section">
+    <h2>What you'll do</h2>
+    <ul>
+      <li>Pick up orders from our restaurants and deliver them hot and on time.</li>
+      <li>Greet customers with a smile and handle each order with care.</li>
+      <li>Work with our kitchen team to keep deliveries moving at busy hours.</li>
+    </ul>
+  </section>
+
+  <section class="a-section">
+    <h2>What you need</h2>
+    <ul>
+      <li><strong>A valid driver's license.</strong> This one is required.</li>
+      <li><strong>To live in one of our zones</strong> (see below).</li>
+      <li><strong>Delivery experience is welcome, not required.</strong> Rappi, DiDi Food, Uber Eats or any driving job counts.</li>
+    </ul>
+  </section>
+
+  <section class="a-section">
+    <h2>Where we deliver</h2>
+    <div class="a-zones">
+      <span>Iztapalapa</span><span>Gustavo A. Madero</span><span>Álvaro Obregón</span><span>Tlalpan</span><span>Coyoacán</span>
+    </div>
+  </section>
+
+  <section class="a-section">
+    <h2>How to apply</h2>
+    <ul class="a-how">
+      <li>Tap <strong>Apply now</strong>.</li>
+      <li>Chat with Sazi, our virtual hiring assistant. It takes about 5 minutes.</li>
+      <li>Our hiring team reviews your application and contacts you.</li>
+    </ul>
+  </section>
+
+  <footer class="a-footer">© 2026 Grupo Sazón · Demo page, not a real job posting.</footer>
+
+  <div class="a-sticky">
+    <small>Delivery Driver · CDMX<br>About 5 minutes, by chat</small>
+    <button class="a-btn" data-apply>Apply now</button>
+  </div>
+</div>
+
+<!-- ============================ VARIANT B ============================ -->
+<div class="b" data-variant="B" data-name="Chile y comal">
+  <header class="b-top">
+    <div class="b-brand"><div class="b-badge">GS</div><b>GRUPO SAZÓN</b></div>
+    <h1>We're hiring <em>drivers</em></h1>
+    <p>Delivery Driver · Mexico City</p>
+  </header>
+
+  <section class="b-card">
+    <div class="b-chips">
+      <div class="b-chip must"><i>🪪</i> Driver's license required</div>
+      <div class="b-chip"><i>📍</i> 5 alcaldías in CDMX</div>
+      <div class="b-chip"><i>🕒</i> Full-time · Part-time · Weekends</div>
+      <div class="b-chip"><i>🌙</i> Morning to evening shifts</div>
+      <div class="b-chip"><i>🛵</i> No experience needed</div>
+    </div>
+    <button class="b-btn" data-apply>Apply now <span>→</span></button>
+    <p class="b-under">5-minute chat with Sazi, our virtual hiring assistant</p>
+  </section>
+
+  <section class="b-acc">
+    <details open>
+      <summary>The job</summary>
+      <div class="body">
+        <ul>
+          <li>Pick up orders at our restaurants and deliver them hot and on time.</li>
+          <li>Be the friendly face of Grupo Sazón at the door.</li>
+          <li>Keep things moving with the kitchen at rush hour.</li>
+        </ul>
+      </div>
+    </details>
+    <details>
+      <summary>Zones</summary>
+      <div class="body">
+        <div class="b-grid">
+          <div>Iztapalapa</div><div>Gustavo A. Madero</div><div>Álvaro Obregón</div><div>Tlalpan</div><div>Coyoacán</div>
+        </div>
+      </div>
+    </details>
+    <details>
+      <summary>Hours and shifts</summary>
+      <div class="body">
+        <div class="b-grid">
+          <div><b>Availability</b>Full-time, part-time or weekends only</div>
+          <div><b>Shifts</b>Morning, afternoon, evening or flexible</div>
+        </div>
+      </div>
+    </details>
+    <details>
+      <summary>Requirements</summary>
+      <div class="body">
+        <ul>
+          <li><strong>Valid driver's license</strong> (required).</li>
+          <li>Live in one of our zones.</li>
+          <li>Delivery or driving experience is a plus, not a must.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <section class="b-bottom">
+    <button class="b-btn" data-apply>Apply now <span>→</span></button>
+    <p class="b-foot">© 2026 Grupo Sazón · Demo page, not a real job posting.</p>
+  </section>
+</div>
+
+<!-- ============================ VARIANT C ============================ -->
+<div class="c" data-variant="C" data-name="Cilantro">
+  <header class="c-header">
+    <div class="c-logo">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+        <circle cx="13" cy="13" r="12" fill="#0F5132"/>
+        <path d="M13 20c0-6 2-10 6-12-1 5-3 8-6 12zM13 20c0-5-2-8-6-10 0 5 2 8 6 10z" fill="#C8F169"/>
+      </svg>
+      Grupo Sazón
+    </div>
+    <span class="c-tag">Careers</span>
+  </header>
+
+  <div class="c-layout">
+    <aside class="c-panel">
+      <div class="role">Now hiring</div>
+      <h1>Delivery Driver</h1>
+      <div class="loc">Mexico City · 5 alcaldías</div>
+
+      <div class="c-chat" aria-label="Preview of the chat with Sazi">
+        <div class="c-msg sazi">Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. What's your full name?</div>
+        <div class="c-msg you">Daniela Ruiz</div>
+        <div class="c-msg typing">Sazi is typing…</div>
+      </div>
+
+      <button class="c-btn" data-apply>Apply now <span aria-hidden="true">→</span></button>
+      <div class="c-meta">A short chat · about 5 minutes · no CV needed</div>
+    </aside>
+
+    <main class="c-details">
+      <h2>At a glance</h2>
+      <dl class="c-rows">
+        <div><dt>Availability</dt><dd>Full-time, part-time or weekends only</dd></div>
+        <div><dt>Shifts</dt><dd>Morning, afternoon, evening or flexible</dd></div>
+        <div><dt>Zones</dt><dd>Iztapalapa, Gustavo A. Madero, Álvaro Obregón, Tlalpan, Coyoacán</dd></div>
+        <div><dt>Start</dt><dd>When it works for you</dd></div>
+      </dl>
+
+      <h2>What you'll do</h2>
+      <p>Pick up orders at our restaurants and deliver them hot and on time to customers in your zone. You'll be the person our customers see, so care and punctuality matter more than speed.</p>
+
+      <h2>Requirements</h2>
+      <div class="c-req"><div class="dot">✓</div><div><strong>Valid driver's license</strong><small>Required. We can't move forward without it.</small></div></div>
+      <div class="c-req"><div class="dot">✓</div><div><strong>Live in one of our zones</strong><small>So your deliveries stay close to home.</small></div></div>
+      <div class="c-req opt"><div class="dot">+</div><div><strong>Delivery experience</strong><small>Welcome, not required. Rappi, DiDi Food, Uber Eats or any driving job counts.</small></div></div>
+
+      <h2>What happens after you apply</h2>
+      <p>Sazi saves your answers and our hiring team reviews them. If you're a good fit, they'll contact you for next steps.</p>
+
+      <p class="c-foot">© 2026 Grupo Sazón · Demo page, not a real job posting.</p>
+    </main>
+  </div>
+</div>
+
+<!-- ============================ PROTOTYPE UI ============================ -->
+<div class="proto-toast" id="toast"></div>
+<nav class="proto-bar" aria-label="Prototype variant switcher">
+  <button id="prev" aria-label="Previous variant">←</button>
+  <span id="label"></span>
+  <button id="next" aria-label="Next variant">→</button>
+</nav>
+
+<script>
+  const variants = ['A', 'B', 'C'];
+  const label = document.getElementById('label');
+  function show(v) {
+    if (!variants.includes(v)) v = 'A';
+    document.body.dataset.current = v;
+    const name = document.querySelector(`[data-variant="${v}"]`).dataset.name;
+    label.textContent = `${v} (${name})`;
+    try {
+      const url = new URL(location.href);
+      url.searchParams.set('variant', v);
+      history.replaceState(null, '', url);
+    } catch (e) { /* file:// in some browsers */ }
+    window.scrollTo(0, 0);
+  }
+  function step(d) {
+    const i = variants.indexOf(document.body.dataset.current);
+    show(variants[(i + d + variants.length) % variants.length]);
+  }
+  document.getElementById('prev').onclick = () => step(-1);
+  document.getElementById('next').onclick = () => step(1);
+  document.addEventListener('keydown', e => {
+    const t = e.target;
+    if (t.matches('input, textarea, [contenteditable]')) return;
+    if (e.key === 'ArrowLeft') step(-1);
+    if (e.key === 'ArrowRight') step(1);
+  });
+  const toast = document.getElementById('toast');
+  document.querySelectorAll('[data-apply]').forEach(b => b.onclick = () => {
+    toast.textContent = 'Prototype: Apply now opens the chat with Sazi (ticket «Pantalla de chat y sus estados»).';
+    toast.style.display = 'block';
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toast.style.display = 'none', 2500);
+  });
+  show(new URLSearchParams(location.search).get('variant') ?? 'A');
+</script>
+</body>
+</html>
