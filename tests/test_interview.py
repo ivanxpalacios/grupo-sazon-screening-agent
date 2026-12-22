@@ -595,17 +595,49 @@ def test_a_shift_option_moves_on_to_the_experience_question() -> None:
 
 
 @pytest.mark.parametrize(("turns", "field"), [(4, "availability"), (5, "preferred_shift")])
-@pytest.mark.parametrize("value", ["unclear", None])
-def test_a_closed_option_that_is_not_one_of_the_options_is_asked_again(
-    turns: int, field: str, value: str | None
-) -> None:
-    interview, _, writer = walk(turns, extraction(**{field: value}))
+def test_a_closed_option_without_an_answer_is_asked_again_rephrasing(turns: int, field: str) -> None:
+    interview, _, writer = walk(turns, extraction(**{field: None}))
 
-    reply = interview.respond("both, I guess")
+    reply = interview.respond("hmm")
 
     assert reply.step == ("ask_availability" if turns == 4 else "ask_schedule")
     assert reply.turn.accepted == {}
     assert "rephrasing" in writer.last_instruction
+    assert "pick only one" not in writer.last_instruction
+
+
+def test_an_unclear_availability_gets_the_options_clarified_and_asks_to_pick_one() -> None:
+    interview, _, writer = walk(4, extraction(availability="unclear"))
+
+    reply = interview.respond("part time, only weekends")
+
+    assert reply.step == "ask_availability"
+    assert reply.turn.accepted == {}
+    assert "Clarify the three options and ask them to pick only one" in writer.last_instruction
+    assert "rephrasing" not in writer.last_instruction
+    assert "full-time, part-time or weekends only" in writer.last_instruction
+
+
+def test_an_unclear_shift_gets_the_options_clarified_with_flexible_for_several() -> None:
+    interview, _, writer = walk(5, extraction(preferred_shift="unclear"))
+
+    reply = interview.respond("mornings and afternoons")
+
+    assert reply.step == "ask_schedule"
+    assert reply.turn.accepted == {}
+    assert "Clarify the four options and ask them to pick only one" in writer.last_instruction
+    assert "flexible" in writer.last_instruction
+    assert "rephrasing" not in writer.last_instruction
+
+
+def test_an_unclear_option_on_another_step_does_not_change_how_sazi_asks_again() -> None:
+    interview, _, writer = walk(6, extraction(preferred_shift="unclear"))
+
+    reply = interview.respond("hmm, mornings and afternoons")
+
+    assert reply.step == "ask_experience"
+    assert "rephrasing" in writer.last_instruction
+    assert "Clarify" not in writer.last_instruction
 
 
 def test_complete_experience_moves_on_to_the_start_question_with_the_years_rounded() -> None:
@@ -646,6 +678,132 @@ def test_a_yes_without_valid_years_and_places_asks_for_the_missing_details(
     reply = interview.respond("yes")
 
     assert reply.step == "ask_experience_details"
+
+
+YES_WITHOUT_DETAILS = extraction(has_delivery_experience=True)
+
+
+def test_a_bare_yes_to_experience_asks_for_the_years_and_the_places() -> None:
+    interview, _, writer = walk(6, YES_WITHOUT_DETAILS)
+
+    reply = interview.respond("yes")
+
+    assert reply.step == "ask_experience_details"
+    assert reply.turn.accepted == {
+        "has_delivery_experience": True, "experience_years": None, "experience_places": None
+    }
+    assert "you still need to know for how many years and where" in writer.last_instruction
+    assert "For how many years, and where?" in writer.last_instruction
+    assert "Have you done delivery work before?" not in writer.last_instruction
+
+
+def test_the_details_answer_moves_on_to_the_start_question() -> None:
+    interview, extractor, writer = walk(
+        6, YES_WITHOUT_DETAILS, extraction(experience_years=3, experience_places=["Rappi"])
+    )
+    interview.respond("yes")
+
+    reply = interview.respond("3 years at Rappi")
+
+    assert reply.step == "ask_start"
+    assert reply.turn.accepted == {"experience_years": 3, "experience_places": ["Rappi"]}
+    assert "From what day could you start?" in writer.last_instruction
+    pending = extractor.calls[-1][0][-1]["content"]
+    assert "Pending step: ask delivery experience details: for how many years and where" in pending
+
+
+def test_with_the_places_given_sazi_asks_only_for_the_years_or_the_months() -> None:
+    interview, _, writer = walk(6, extraction(has_delivery_experience=True, experience_places=["Rappi"]))
+
+    reply = interview.respond("yes, with Rappi, less than a year")
+
+    assert reply.step == "ask_experience_details"
+    assert "you still need to know for how many years." in writer.last_instruction
+    assert "where" not in writer.last_instruction.split("Reference wording")[0]
+    assert "less than a year, ask how many months" in writer.last_instruction
+    assert "How many years have you done delivery work?" in writer.last_instruction
+
+
+def test_with_the_years_given_sazi_asks_only_for_the_places() -> None:
+    interview, _, writer = walk(6, extraction(has_delivery_experience=True, experience_years=2))
+
+    reply = interview.respond("yes, 2 years")
+
+    assert reply.step == "ask_experience_details"
+    assert "you still need to know where (which apps or companies)." in writer.last_instruction
+    assert "months" not in writer.last_instruction
+    assert "Where did you do delivery work?" in writer.last_instruction
+
+
+def test_months_given_for_the_missing_years_are_kept_in_years_rounded_to_one_decimal() -> None:
+    interview, _, _ = walk(
+        6,
+        extraction(has_delivery_experience=True, experience_places=["Rappi"]),
+        extraction(experience_years=8 / 12),
+    )
+    interview.respond("yes, with Rappi, less than a year")
+
+    reply = interview.respond("8 months")
+
+    assert reply.step == "ask_start"
+    assert reply.turn.accepted == {"experience_years": 0.7}
+
+
+@pytest.mark.parametrize(
+    "details",
+    [extraction(), extraction(experience_years=0), extraction(experience_places=[])],
+)
+def test_details_that_are_not_valid_are_asked_again_rephrasing(details: dict[str, Any]) -> None:
+    interview, _, writer = walk(6, YES_WITHOUT_DETAILS, details)
+    interview.respond("yes")
+
+    reply = interview.respond("hmm")
+
+    assert reply.step == "ask_experience_details"
+    assert reply.turn.accepted == {}
+    assert "rephrasing" in writer.last_instruction
+
+
+def test_saying_no_when_asked_for_the_details_leaves_no_experience() -> None:
+    interview, _, _ = walk(6, YES_WITHOUT_DETAILS, extraction(has_delivery_experience=False))
+    interview.respond("yes")
+
+    reply = interview.respond("actually no, I've never done it")
+
+    assert reply.step == "ask_start"
+    assert reply.turn.accepted == {
+        "has_delivery_experience": False, "experience_years": None, "experience_places": None
+    }
+
+
+def test_a_no_that_comes_with_details_does_not_remove_the_experience() -> None:
+    # Gemma has read a bare "3" as a no to yes/no fields (#16).
+    interview, _, _ = walk(
+        6,
+        extraction(has_delivery_experience=True, experience_places=["Rappi"]),
+        extraction(has_delivery_experience=False, experience_years=3),
+    )
+    interview.respond("yes, with Rappi")
+
+    reply = interview.respond("3")
+
+    assert reply.step == "ask_start"
+    assert reply.turn.accepted == {"experience_years": 3}
+
+
+def test_driving_work_counts_as_experience_in_the_summary() -> None:
+    interview, _, _ = walk(
+        6,
+        extraction(has_delivery_experience=True),
+        extraction(experience_years=1.5, experience_places=["una distribuidora de refrescos"]),
+        extraction(start_form="tomorrow"),
+    )
+    interview.respond("yes")
+    interview.respond("a year and a half as a driver for a soda distributor")
+
+    reply = interview.respond("tomorrow")
+
+    assert "- Delivery experience: Yes, 1.5 years (una distribuidora de refrescos)" in reply.message
 
 
 def test_an_answer_that_does_not_say_whether_they_have_experience_is_asked_again() -> None:

@@ -3,7 +3,8 @@ from typing import Any, Literal
 Language = Literal["en", "es"]
 Reference = Literal[
     "full_name", "last_name", "license", "confirm_no_license", "zone", "colonia", "postal_code",
-    "confirm_zone", "availability", "shift", "experience", "start", "confirm_withdrawal",
+    "confirm_zone", "availability", "shift", "experience", "experience_years", "experience_places",
+    "experience_details", "start", "confirm_withdrawal",
 ]
 Situation = Literal[
     "ask_name", "ask_last_name", "ask_license", "confirm_no_license", "ask_zone", "ask_colonia",
@@ -106,13 +107,17 @@ to confirm, copy the new place.
 - zone_outside_mexico_city: with zone_place. true only if the place is a city or municipality that \
 is not Mexico City ("Monterrey", "Ecatepec"); false for anything in Mexico City or for Mexico City \
 itself ("CDMX").
-- availability: full_time / part_time / weekends_only.
+- availability: full_time / part_time / weekends_only. Several options ("part-time, weekends \
+only") → "unclear".
 - preferred_shift: morning / afternoon / evening / flexible. Several shifts → "unclear" \
 (unless they say any shift works: "flexible").
 - has_delivery_experience: true if they have done any delivery or driving work (app delivery, \
-courier, driver for a distributor, taxi...), false if they say they have none.
+courier, driver for a distributor, chofer, taxi...), false if they say they have none. When Sazi \
+asks whether they have done delivery work, a bare "yes" / "sí" is true and a bare "no" is false. \
+When Sazi asks only how long or where, a bare number or place leaves it null.
 - experience_years: how long, converted to years (months / 12, not rounded). null if they don't \
-say, or if they only say "less than a year".
+say, or if they only say "less than a year". If Sazi asked how many months, a bare number is \
+months ("8" → 8 / 12).
 - experience_places: the platforms or companies they worked for. Write known platforms like this: \
 Rappi, DiDi Food, Uber Eats, Uber, DiDi. Anything else exactly as the candidate wrote it.
 - start_form: the shape of their answer about the day they can start. null if they don't talk about it.
@@ -159,6 +164,7 @@ PENDING_STEPS: dict[str, str] = {
     "ask_availability": "ask availability",
     "ask_schedule": "ask preferred shift",
     "ask_experience": "ask delivery experience",
+    "ask_experience_details": "ask delivery experience details: {missing}",
     "ask_start": "ask start date",
     "confirm_withdrawal": "confirm the candidate wants to stop the interview",
     "show_summary": "confirm summary",
@@ -243,6 +249,20 @@ ASK_AGAIN = (
     " What they wrote doesn't answer the question. Ask again, rephrasing the question. "
     "Never say the answer was wrong."
 )
+
+# Instead of ASK_AGAIN when the extraction says "unclear": the candidate answered a closed option
+# with a combination or something vague.
+CLARIFY_OPTIONS: dict[Situation, str] = {
+    "ask_availability": (
+        " Their answer doesn't match exactly one option (a combination or something vague). "
+        "Clarify the three options and ask them to pick only one. Never say the answer was wrong."
+    ),
+    "ask_schedule": (
+        " Their answer doesn't match exactly one option (several shifts or something vague). "
+        "Clarify the four options and ask them to pick only one; if several shifts work for them, "
+        "they can choose flexible. Never say the answer was wrong."
+    ),
+}
 
 # For each situation: what Sazi's message must do, and its reference question.
 SITUATIONS: dict[Situation, tuple[str, Reference]] = {
@@ -362,6 +382,9 @@ WITHDRAWAL_CLOSING_WITHOUT_NAME: dict[Language, str] = {
 # What ask_experience_details says is still missing.
 EXPERIENCE_DETAILS = {"years": "for how many years", "places": "where (which apps or companies)"}
 
+# Appended to ask_experience_details when the years are missing: "less than a year" is no number.
+LESS_THAN_A_YEAR = " If they said it was less than a year, ask how many months instead."
+
 # Source: docs/diseno/flujo-conversacion.md and docs/diseno/campos-solicitud.md.
 REFERENCE_QUESTIONS: dict[Reference, dict[Language, str]] = {
     "full_name": {"en": "What's your full name?", "es": "¿Cuál es tu nombre completo?"},
@@ -398,6 +421,18 @@ REFERENCE_QUESTIONS: dict[Reference, dict[Language, str]] = {
     "experience": {
         "en": "Have you done delivery work before? If so, for how many years and where?",
         "es": "¿Has trabajado antes en reparto? Si es así, ¿cuántos años y dónde?",
+    },
+    "experience_years": {
+        "en": "How many years have you done delivery work?",
+        "es": "¿Cuántos años has trabajado en reparto?",
+    },
+    "experience_places": {
+        "en": "Where did you do delivery work? For example, which apps or companies?",
+        "es": "¿Dónde has trabajado en reparto? Por ejemplo, ¿en qué aplicaciones o empresas?",
+    },
+    "experience_details": {
+        "en": "For how many years, and where?",
+        "es": "¿Cuántos años y dónde?",
     },
     "start": {"en": "From what day could you start?", "es": "¿Desde qué día podrías empezar?"},
     "confirm_withdrawal": {
