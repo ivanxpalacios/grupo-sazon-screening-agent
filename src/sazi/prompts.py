@@ -267,6 +267,13 @@ SITUATIONS: dict[Situation, tuple[str, Reference]] = {
     ),
 }
 
+# Appended to ASK_AGAIN for the start date from the candidate's second answer without a date.
+START_EXAMPLES: dict[Language, str] = {
+    "en": ' Add up to three example answers, like these: "right away, next Monday or in two weeks".',
+    "es": ' Add up to three example answers, like these: "de inmediato, el próximo lunes o en dos '
+    'semanas".',
+}
+
 Closing = Literal["application_created"]
 
 # The closings' instruction and fixed message. Source: docs/diseno/personalidad-agente.md.

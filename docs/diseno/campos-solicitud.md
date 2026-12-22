@@ -141,7 +141,7 @@ Se elige uno solo. Si el candidato menciona varios turnos, Sazi le pide elegir u
 
 La fecha de inicio: el día a partir del cual el candidato puede empezar. Se guarda como una fecha concreta, sin hora.
 
-- **Pregunta abierta, sin opciones:** "¿Desde qué día podrías empezar?". Al repreguntar, Sazi reformula; desde el segundo intento da como máximo tres ejemplos ("por ejemplo: de inmediato, el próximo lunes o el 4 de enero").
+- **Pregunta abierta, sin opciones:** "¿Desde qué día podrías empezar?". Al repreguntar, Sazi reformula; desde el segundo intento da como máximo tres ejemplos ("por ejemplo: de inmediato, el próximo lunes o en dos semanas"; sin fechas concretas, que podrían haber pasado ya).
 - **Quién la calcula:** el modelo solo copia la forma de la frase (tabla de abajo); el código calcula la fecha. El modelo no recibe la fecha de hoy.
 - **Día de referencia ("hoy"):** el día en que el candidato da la respuesta, en hora de Ciudad de México. La fecha no se recalcula al crear la solicitud, aunque la conversación cruce la medianoche: se guarda la que Sazi confirmó.
 - **Confirmación implícita:** el código escribe la fecha en el reconocimiento ("Perfecto, a partir del lunes 21 de diciembre") y Sazi sigue sin esperar un sí. Si está mal, el candidato la corrige en el resumen.
@@ -154,11 +154,12 @@ La fecha de inicio: el día a partir del cual el candidato puede empezar. Se gua
 | Día de la semana | "el lunes", "este lunes", "next Monday" | el próximo lunes después de hoy; si hoy es lunes, el de la semana que viene |
 | Día y mes | "el 4 de enero" | ese día, en el año en curso |
 | Fin de mes | "a fin de mes" | el último día del mes en curso |
-| Solo el mes | "en enero" | el día 1 de ese mes (el próximo enero) |
+| Solo el mes | "en enero" | el día 1 de ese mes (el próximo enero); si es el mes en curso, Sazi repregunta |
 | Ninguna | "cuando me desocupe", "después de las fiestas" | no hay fecha: Sazi repregunta |
 
 - **Expresiones mexicanas:** "de hoy en ocho" es una semana (7 días) y "en quince días" son dos semanas (14 días).
 - **Día y mes ya pasado** ("el 10 de diciembre" cuando hoy es 18 de diciembre): no se pasa al año siguiente; Sazi repregunta.
+- **Solo el mes, y es el mes en curso** ("en enero" el 13 de enero): el día 1 ya pasó y el del año siguiente está a casi un año, lejos de lo que quiso decir el candidato; Sazi repregunta.
 - **Más de 365 días después de hoy:** no es válida; Sazi repregunta.
 - **Cómo la escribe Sazi:** en el idioma de la conversación, con día de la semana, día y mes, y el año solo si no es el año en curso ("el lunes 4 de enero de 2027" / "Monday, January 4, 2027"). Si es hoy: "a partir de hoy, viernes 18 de diciembre".
 

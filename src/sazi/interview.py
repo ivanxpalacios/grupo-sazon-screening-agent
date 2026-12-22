@@ -13,6 +13,7 @@ from sazi.models import Message, ModelClient, ProviderError
 from sazi.prompts import Language, Situation
 from sazi.start_date import (
     MEXICO_CITY,
+    StartPhrase,
     compute_start_date,
     format_date,
     today_in_mexico_city,
@@ -132,6 +133,8 @@ class Interview:
         self._shift: str | None = None
         self._experience: Experience | None = None
         self._start_date: date | None = None
+        # Start answers in a row that gave no valid date: from the second, Sazi adds examples.
+        self._failed_start_answers = 0
         self._application: dict[str, Any] | None = None
         self._conversation: list[Message] = []
 
@@ -332,8 +335,9 @@ class Interview:
 
     def _take_start(self, data: dict[str, Any]) -> dict[str, Any]:
         """Computed with the clock at the turn the candidate answers; never recomputed."""
-        start = compute_start_date(data.get("start_form"), self._clock())
+        start = compute_start_date(_start_phrase(data), self._clock())
         if start is None:
+            self._failed_start_answers += 1
             return {}
         self._start_date = start
         return {"start_date": start.isoformat()}
@@ -444,10 +448,14 @@ class Interview:
         """The writing call's final system message: situation, first name, language and reference
         question."""
         what_to_do, reference = prompts.SITUATIONS[situation]
+        instruction = what_to_do.format(missing=self._missing_experience())
+        if again:
+            instruction += prompts.ASK_AGAIN
+            if situation == "ask_start" and self._failed_start_answers >= 2:
+                instruction += prompts.START_EXAMPLES[self._language]
         return prompts.WRITING_STEP.format(
             situation=situation,
-            instruction=what_to_do.format(missing=self._missing_experience())
-            + (prompts.ASK_AGAIN if again else ""),
+            instruction=instruction,
             first_name=self._name_words[0] if self._name_words else "unknown",
             language=prompts.LANGUAGE_NAMES[self._language],
             wording=prompts.REFERENCE_WORDING.format(
@@ -494,6 +502,27 @@ def _option(data: dict[str, Any], field: str, options: tuple[str, ...]) -> str |
     """The closed option's value if it is exactly one of the options; None otherwise."""
     value = data.get(field)
     return value if isinstance(value, str) and value in options else None
+
+
+def _start_phrase(data: dict[str, Any]) -> StartPhrase:
+    """The shape of the start answer, keeping only the fields with the right type."""
+
+    def text(field: str) -> str | None:
+        value = data.get(field)
+        return value if isinstance(value, str) else None
+
+    def number(field: str) -> int | None:
+        value = data.get(field)
+        return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+    return StartPhrase(
+        form=text("start_form"),
+        amount=number("start_amount"),
+        unit=text("start_unit"),
+        weekday=text("start_weekday"),
+        day=number("start_day"),
+        month=number("start_month"),
+    )
 
 
 def _valid_years(value: Any) -> float | None:
