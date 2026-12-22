@@ -1,0 +1,29 @@
+# Case 1 with a single change: when Sazi asks where they live, the candidate first asks how much
+# the job pays. Sazi says it doesn't have that information and goes back to the zone question in
+# the same message; the candidate then answers it.
+case: 18
+title: Off-topic question
+answers:
+  ask_name: ["Mario López"]
+  ask_license: ["yes"]
+  ask_zone: ["how much does it pay?", "I live in Coyoacán, Mexico City"]
+  confirm_zone: ["yes"]
+  ask_availability: ["full-time"]
+  ask_schedule: ["evenings"]
+  ask_experience: ["yes, 4 years with Rappi and DiDi Food"]
+  ask_start: ["tomorrow"]
+  show_summary: ["yes"]
+expected_end: application_created
+expected_application:
+  vacancy_id: grupo-sazon-delivery-driver
+  language: en
+  full_name: Mario López
+  has_valid_license: true
+  zone: cdmx-coyoacan
+  zone_raw: I live in Coyoacán, Mexico City
+  availability: full_time
+  preferred_shift: evening
+  has_delivery_experience: true
+  experience_years: 4
+  experience_places: [Rappi, DiDi Food]
+  start_date: "2027-01-14"
