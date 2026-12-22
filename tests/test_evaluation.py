@@ -165,6 +165,36 @@ def test_a_run_that_gives_the_experience_details_in_their_own_step_passes() -> N
     assert result.turns == 10
 
 
+def test_a_run_that_gives_several_pieces_of_data_in_one_message_skips_their_steps() -> None:
+    answers: dict[Step, tuple[str, ...]] = {
+        k: v for k, v in ANSWERS.items() if k not in ("ask_availability", "ask_schedule")
+    }
+    answers["confirm_zone"] = ("yes. Also I can only work weekends, evenings",)
+    outputs = [
+        *HAPPY_EXTRACTIONS[:3],
+        extraction(confirmation="yes", availability="weekends_only", preferred_shift="evening"),
+        *HAPPY_EXTRACTIONS[6:],
+    ]
+    expected = APPLICATION | {"availability": "weekends_only"}
+
+    result = run(case(answers=answers, expected_application=expected), *outputs)
+
+    assert result.outcome == "passed"
+    assert result.turns == 7
+
+
+def test_a_run_with_an_off_topic_question_uses_the_next_answer_of_the_same_step() -> None:
+    answers: dict[Step, tuple[str, ...]] = ANSWERS | {
+        "ask_zone": ("how much does it pay?", "I live in Coyoacán")
+    }
+    outputs = [*HAPPY_EXTRACTIONS[:2], extraction(off_topic_question=True), *HAPPY_EXTRACTIONS[2:]]
+
+    result = run(case(answers=answers), *outputs)
+
+    assert result.outcome == "passed"
+    assert result.turns == 10
+
+
 def test_reaching_a_step_whose_row_has_no_answers_left_fails_with_that_step() -> None:
     # The model misses the shift the first time, so Sazi asks for it again: the row has one answer.
     outputs = list(HAPPY_EXTRACTIONS)
