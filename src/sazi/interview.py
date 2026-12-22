@@ -175,7 +175,8 @@ class Interview:
                 self._step == pending or self._zone_question == "ask_postal_code_again"
             )
             going_back = pending == "confirm_withdrawal" and accepted == {"confirmation": "no"}
-            unclear = again and data.get(OPTION_FIELDS.get(pending, "")) == "unclear"
+            option_field = OPTION_FIELDS.get(pending)
+            unclear = again and option_field is not None and data.get(option_field) == "unclear"
             instruction = self._instruction(self._situation(), again, going_back, unclear)
             text, seconds["writing"] = self._write(instruction)
         self._conversation.append({"role": "assistant", "content": text})
@@ -401,14 +402,19 @@ class Interview:
         missing = self._experience.missing if self._experience else []
         return " and ".join(prompts.EXPERIENCE_DETAILS[m] for m in missing)
 
-    def _experience_details_reference(self) -> prompts.Reference:
-        """The reference question for the details still missing: years, places or both."""
+    def _experience_details(
+        self, reference: prompts.Reference, instruction: str
+    ) -> tuple[prompts.Reference, str]:
+        """Narrows ask_experience_details to the details still missing: the reference question for
+        the years or the places alone, and the months when the years are missing."""
         missing = self._experience.missing if self._experience else []
+        if "years" in missing:
+            instruction += prompts.LESS_THAN_A_YEAR
         if missing == ["years"]:
-            return "experience_years"
+            return "experience_years", instruction
         if missing == ["places"]:
-            return "experience_places"
-        return "experience_details"
+            return "experience_places", instruction
+        return reference, instruction
 
     def _place_to_confirm(self) -> str:
         if self._zone_to_confirm is None:
@@ -435,7 +441,11 @@ class Interview:
                 years=_valid_years(data.get("experience_years")),
                 places=_valid_places(data.get("experience_places")),
             )
+        return self._accepted_experience()
+
+    def _accepted_experience(self) -> dict[str, Any]:
         e = self._experience
+        assert e is not None
         return {
             "has_delivery_experience": e.has,
             "experience_years": e.years,
@@ -451,9 +461,7 @@ class Interview:
         places = _valid_places(data.get("experience_places"))
         if data.get("has_delivery_experience") is False and years is None and places is None:
             self._experience = Experience(has=False)
-            return {
-                "has_delivery_experience": False, "experience_years": None, "experience_places": None
-            }
+            return self._accepted_experience()
         accepted: dict[str, Any] = {}
         if years is not None:
             accepted["experience_years"] = years
@@ -589,7 +597,7 @@ class Interview:
         return self._name_words[0] if self._name_words else "unknown"
 
     def _instruction(
-        self, situation: Situation, again: bool, going_back: bool, unclear: bool = False
+        self, situation: Situation, again: bool, going_back: bool, unclear: bool
     ) -> str:
         """The writing call's final system message: situation, first name, language and reference
         question. `going_back`: the candidate chose not to stop, so Sazi goes back to the question
@@ -598,9 +606,7 @@ class Interview:
         what_to_do, reference = prompts.SITUATIONS[situation]
         instruction = what_to_do.format(missing=self._missing_experience())
         if situation == "ask_experience_details":
-            reference = self._experience_details_reference()
-            if self._experience is not None and "years" in self._experience.missing:
-                instruction += prompts.LESS_THAN_A_YEAR
+            reference, instruction = self._experience_details(reference, instruction)
         if going_back:
             instruction = prompts.BACK_AFTER_WITHDRAWAL[self._language] + instruction
         if again and unclear:

@@ -313,7 +313,7 @@ SITUATIONS: dict[Situation, tuple[str, Reference]] = {
     ),
     "ask_experience_details": (
         "They have delivery experience, but you still need to know {missing}. Ask only for that.",
-        "experience",
+        "experience_details",  # the interview narrows it to the years or the places
     ),
     "ask_start": (
         "Acknowledge their answer briefly, then ask from what day they could start. It's an open "

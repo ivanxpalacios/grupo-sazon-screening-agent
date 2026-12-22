@@ -719,7 +719,7 @@ def test_with_the_places_given_sazi_asks_only_for_the_years_or_the_months() -> N
 
     assert reply.step == "ask_experience_details"
     assert "you still need to know for how many years." in writer.last_instruction
-    assert "where" not in writer.last_instruction.split("Reference wording")[0]
+    assert "Where did you do delivery work?" not in writer.last_instruction
     assert "less than a year, ask how many months" in writer.last_instruction
     assert "How many years have you done delivery work?" in writer.last_instruction
 
