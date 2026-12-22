@@ -387,6 +387,17 @@ describe('the quick replies', () => {
     expect(quickReplies()).not.toBeNull()
   })
 
+  it('keeps what the candidate was typing when they press a button', async () => {
+    const fake = new FakeSazi(sazi(LICENSE, ['Yes', 'No']), sazi('Where do you live?'))
+    const user = await atTheLicense(fake)
+
+    await user.type(screen.getByPlaceholderText('Type your answer…'), 'I live in Coyo')
+    await user.click(within(quickReplies()!).getByRole('button', { name: 'Yes' }))
+
+    expect(fake.sent.at(-1)?.text).toBe('Yes')
+    expect(screen.getByPlaceholderText('Type your answer…')).toHaveValue('I live in Coyo')
+  })
+
   it('shows no buttons when Sazi sends none', async () => {
     await atTheLicense(new FakeSazi(sazi(LICENSE)))
 

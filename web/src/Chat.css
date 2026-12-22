@@ -125,11 +125,14 @@
   font-weight: 500;
 }
 
-.quick-reply:hover,
-.quick-reply:focus-visible {
+.quick-reply:hover {
   background: var(--clay);
   color: var(--white);
-  outline: none;
+}
+
+.quick-reply:focus-visible {
+  outline: 3px solid var(--clay-dark);
+  outline-offset: 2px;
 }
 
 .dots {
