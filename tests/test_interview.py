@@ -595,17 +595,49 @@ def test_a_shift_option_moves_on_to_the_experience_question() -> None:
 
 
 @pytest.mark.parametrize(("turns", "field"), [(4, "availability"), (5, "preferred_shift")])
-@pytest.mark.parametrize("value", ["unclear", None])
-def test_a_closed_option_that_is_not_one_of_the_options_is_asked_again(
-    turns: int, field: str, value: str | None
-) -> None:
-    interview, _, writer = walk(turns, extraction(**{field: value}))
+def test_a_closed_option_without_an_answer_is_asked_again_rephrasing(turns: int, field: str) -> None:
+    interview, _, writer = walk(turns, extraction(**{field: None}))
 
-    reply = interview.respond("both, I guess")
+    reply = interview.respond("hmm")
 
     assert reply.step == ("ask_availability" if turns == 4 else "ask_schedule")
     assert reply.turn.accepted == {}
     assert "rephrasing" in writer.last_instruction
+    assert "pick only one" not in writer.last_instruction
+
+
+def test_an_unclear_availability_gets_the_options_clarified_and_asks_to_pick_one() -> None:
+    interview, _, writer = walk(4, extraction(availability="unclear"))
+
+    reply = interview.respond("part time, only weekends")
+
+    assert reply.step == "ask_availability"
+    assert reply.turn.accepted == {}
+    assert "Clarify the three options and ask them to pick only one" in writer.last_instruction
+    assert "rephrasing" not in writer.last_instruction
+    assert "full-time, part-time or weekends only" in writer.last_instruction
+
+
+def test_an_unclear_shift_gets_the_options_clarified_with_flexible_for_several() -> None:
+    interview, _, writer = walk(5, extraction(preferred_shift="unclear"))
+
+    reply = interview.respond("mornings and afternoons")
+
+    assert reply.step == "ask_schedule"
+    assert reply.turn.accepted == {}
+    assert "Clarify the four options and ask them to pick only one" in writer.last_instruction
+    assert "flexible" in writer.last_instruction
+    assert "rephrasing" not in writer.last_instruction
+
+
+def test_an_unclear_option_on_another_step_does_not_change_how_sazi_asks_again() -> None:
+    interview, _, writer = walk(6, extraction(preferred_shift="unclear"))
+
+    reply = interview.respond("hmm, mornings and afternoons")
+
+    assert reply.step == "ask_experience"
+    assert "rephrasing" in writer.last_instruction
+    assert "Clarify" not in writer.last_instruction
 
 
 def test_complete_experience_moves_on_to_the_start_question_with_the_years_rounded() -> None:
@@ -646,6 +678,132 @@ def test_a_yes_without_valid_years_and_places_asks_for_the_missing_details(
     reply = interview.respond("yes")
 
     assert reply.step == "ask_experience_details"
+
+
+YES_WITHOUT_DETAILS = extraction(has_delivery_experience=True)
+
+
+def test_a_bare_yes_to_experience_asks_for_the_years_and_the_places() -> None:
+    interview, _, writer = walk(6, YES_WITHOUT_DETAILS)
+
+    reply = interview.respond("yes")
+
+    assert reply.step == "ask_experience_details"
+    assert reply.turn.accepted == {
+        "has_delivery_experience": True, "experience_years": None, "experience_places": None
+    }
+    assert "you still need to know for how many years and where" in writer.last_instruction
+    assert "For how many years, and where?" in writer.last_instruction
+    assert "Have you done delivery work before?" not in writer.last_instruction
+
+
+def test_the_details_answer_moves_on_to_the_start_question() -> None:
+    interview, extractor, writer = walk(
+        6, YES_WITHOUT_DETAILS, extraction(experience_years=3, experience_places=["Rappi"])
+    )
+    interview.respond("yes")
+
+    reply = interview.respond("3 years at Rappi")
+
+    assert reply.step == "ask_start"
+    assert reply.turn.accepted == {"experience_years": 3, "experience_places": ["Rappi"]}
+    assert "From what day could you start?" in writer.last_instruction
+    pending = extractor.calls[-1][0][-1]["content"]
+    assert "Pending step: ask delivery experience details: for how many years and where" in pending
+
+
+def test_with_the_places_given_sazi_asks_only_for_the_years_or_the_months() -> None:
+    interview, _, writer = walk(6, extraction(has_delivery_experience=True, experience_places=["Rappi"]))
+
+    reply = interview.respond("yes, with Rappi, less than a year")
+
+    assert reply.step == "ask_experience_details"
+    assert "you still need to know for how many years." in writer.last_instruction
+    assert "Where did you do delivery work?" not in writer.last_instruction
+    assert "less than a year, ask how many months" in writer.last_instruction
+    assert "How many years have you done delivery work?" in writer.last_instruction
+
+
+def test_with_the_years_given_sazi_asks_only_for_the_places() -> None:
+    interview, _, writer = walk(6, extraction(has_delivery_experience=True, experience_years=2))
+
+    reply = interview.respond("yes, 2 years")
+
+    assert reply.step == "ask_experience_details"
+    assert "you still need to know where (which apps or companies)." in writer.last_instruction
+    assert "months" not in writer.last_instruction
+    assert "Where did you do delivery work?" in writer.last_instruction
+
+
+def test_months_given_for_the_missing_years_are_kept_in_years_rounded_to_one_decimal() -> None:
+    interview, _, _ = walk(
+        6,
+        extraction(has_delivery_experience=True, experience_places=["Rappi"]),
+        extraction(experience_years=8 / 12),
+    )
+    interview.respond("yes, with Rappi, less than a year")
+
+    reply = interview.respond("8 months")
+
+    assert reply.step == "ask_start"
+    assert reply.turn.accepted == {"experience_years": 0.7}
+
+
+@pytest.mark.parametrize(
+    "details",
+    [extraction(), extraction(experience_years=0), extraction(experience_places=[])],
+)
+def test_details_that_are_not_valid_are_asked_again_rephrasing(details: dict[str, Any]) -> None:
+    interview, _, writer = walk(6, YES_WITHOUT_DETAILS, details)
+    interview.respond("yes")
+
+    reply = interview.respond("hmm")
+
+    assert reply.step == "ask_experience_details"
+    assert reply.turn.accepted == {}
+    assert "rephrasing" in writer.last_instruction
+
+
+def test_saying_no_when_asked_for_the_details_leaves_no_experience() -> None:
+    interview, _, _ = walk(6, YES_WITHOUT_DETAILS, extraction(has_delivery_experience=False))
+    interview.respond("yes")
+
+    reply = interview.respond("actually no, I've never done it")
+
+    assert reply.step == "ask_start"
+    assert reply.turn.accepted == {
+        "has_delivery_experience": False, "experience_years": None, "experience_places": None
+    }
+
+
+def test_a_no_that_comes_with_details_does_not_remove_the_experience() -> None:
+    # Gemma has read a bare "3" as a no to yes/no fields (#16).
+    interview, _, _ = walk(
+        6,
+        extraction(has_delivery_experience=True, experience_places=["Rappi"]),
+        extraction(has_delivery_experience=False, experience_years=3),
+    )
+    interview.respond("yes, with Rappi")
+
+    reply = interview.respond("3")
+
+    assert reply.step == "ask_start"
+    assert reply.turn.accepted == {"experience_years": 3}
+
+
+def test_driving_work_counts_as_experience_in_the_summary() -> None:
+    interview, _, _ = walk(
+        6,
+        extraction(has_delivery_experience=True),
+        extraction(experience_years=1.5, experience_places=["una distribuidora de refrescos"]),
+        extraction(start_form="tomorrow"),
+    )
+    interview.respond("yes")
+    interview.respond("a year and a half as a driver for a soda distributor")
+
+    reply = interview.respond("tomorrow")
+
+    assert "- Delivery experience: Yes, 1.5 years (una distribuidora de refrescos)" in reply.message
 
 
 def test_an_answer_that_does_not_say_whether_they_have_experience_is_asked_again() -> None:
@@ -985,3 +1143,367 @@ def test_the_application_keeps_the_language_of_the_moment_the_summary_is_confirm
 
     assert reply.end == "application_created"
     assert reply.application is not None and reply.application["language"] == language
+
+
+# ------------------------------------------------------------ no to the license
+
+
+LICENSE_CLOSING = (
+    "Thanks for being upfront, Mario. A valid driver's license is required for this position, so "
+    "we can't continue for now. We wish you the best!"
+)
+
+
+def test_confirming_the_no_to_the_license_closes_with_the_fixed_text_and_saves_nothing() -> None:
+    interview, _, writer = walk(1, extraction(has_valid_license=False), extraction(confirmation="yes"))
+    interview.respond("no")
+
+    reply = interview.respond("that's right")
+
+    assert reply.end == "closed_no_license"
+    assert reply.application is None
+    assert f'"{LICENSE_CLOSING}"' in writer.last_instruction
+    assert "exactly" in writer.last_instruction
+
+
+def test_correcting_the_no_to_a_yes_goes_on_with_the_first_missing_data() -> None:
+    interview, _, writer = walk(1, extraction(has_valid_license=False), extraction(confirmation="no"))
+    interview.respond("no")
+
+    reply = interview.respond("no wait, I do")
+
+    assert reply.step == "ask_zone"
+    assert reply.end is None
+    assert reply.turn.accepted == {"has_valid_license": True}
+    assert "Which neighborhood (colonia) and city do you live in?" in writer.last_instruction
+
+
+@pytest.mark.parametrize(
+    ("answer", "end", "step"),
+    [
+        (extraction(has_valid_license=True, confirmation="yes"), None, "ask_zone"),
+        (extraction(has_valid_license=False, confirmation="no"), "closed_no_license", "confirm_no_license"),
+        (extraction(has_valid_license=None, confirmation="yes"), "closed_no_license", "confirm_no_license"),
+    ],
+    ids=["license yes wins over confirmation yes", "license no wins over confirmation no", "only confirmation"],
+)
+def test_when_confirming_the_license_in_the_message_wins_over_the_confirmation(
+    answer: dict[str, Any], end: str | None, step: str
+) -> None:
+    interview, _, _ = walk(1, extraction(has_valid_license=False), answer)
+    interview.respond("no")
+
+    reply = interview.respond("yes I have one")
+
+    assert reply.end == end
+    assert reply.step == step
+
+
+def test_an_answer_to_the_license_confirmation_without_a_yes_or_no_is_asked_again() -> None:
+    interview, _, writer = walk(1, extraction(has_valid_license=False), extraction())
+    interview.respond("no")
+
+    reply = interview.respond("hmm")
+
+    assert reply.step == "confirm_no_license"
+    assert reply.end is None
+    assert "rephrasing" in writer.last_instruction
+    assert "Just to confirm: you don't have a valid driver's license right now?" in writer.last_instruction
+
+
+def test_a_confirmation_is_ignored_when_sazi_is_not_waiting_for_one() -> None:
+    interview, _, writer = walk(1, extraction(confirmation="no"))
+
+    reply = interview.respond("no")
+
+    assert reply.step == "ask_license"
+    assert reply.turn.accepted == {}
+    assert "rephrasing" in writer.last_instruction
+
+
+def test_data_that_comes_with_the_correction_to_yes_is_saved() -> None:
+    correction = extraction(
+        has_valid_license=True, zone_place="Coyoacán", zone_outside_mexico_city=False,
+        availability="part_time", preferred_shift="morning",
+    )
+    interview, _, writer = walk(1, extraction(has_valid_license=False), correction)
+    interview.respond("no")
+
+    reply = interview.respond("sorry, I do have one. I live in Coyoacán, part time, mornings")
+
+    assert reply.step == "confirm_zone"
+    assert reply.turn.accepted == {
+        "has_valid_license": True,
+        "zone_to_confirm": "cdmx-coyoacan",
+        "availability": "part_time",
+        "preferred_shift": "morning",
+    }
+    assert "Just to confirm: Coyoacán, Mexico City?" in writer.last_instruction
+
+
+def test_a_license_corrected_to_no_in_the_summary_asks_to_confirm_it_and_back_to_the_summary() -> None:
+    interview, _, writer = walk(
+        8,
+        extraction(confirmation="yes", has_valid_license=False),
+        extraction(has_valid_license=True),
+    )
+
+    reply = interview.respond("actually I don't have a license")
+
+    assert reply.step == "confirm_no_license"
+    assert reply.end is None and reply.application is None
+    assert reply.turn.accepted == {"has_valid_license": False}
+    assert "Just to confirm: you don't have a valid driver's license right now?" in writer.last_instruction
+
+    reply = interview.respond("sorry, yes I do")
+
+    assert reply.step == "show_summary"
+    assert reply.message == SUMMARY.format(start="Thursday, January 14")
+
+
+def test_a_license_corrected_to_no_midway_keeps_the_answer_to_the_pending_step() -> None:
+    interview, _, _ = walk(
+        4, extraction(availability="part_time", has_valid_license=False), extraction(confirmation="yes")
+    )
+
+    reply = interview.respond("part time, and I just realized my license expired")
+
+    assert reply.step == "confirm_no_license"
+    assert reply.turn.accepted == {"availability": "part_time", "has_valid_license": False}
+    assert interview.respond("right").end == "closed_no_license"
+
+
+def test_the_license_closing_in_spanish_is_the_spanish_fixed_text() -> None:
+    no = extraction(has_valid_license=False, language_words=["no", "tengo"], language="es")
+    interview, extractor, writer = walk_in_spanish(1, no, extraction(confirmation="yes"))
+    interview.respond("no tengo")
+
+    reply = interview.respond("no")
+
+    assert extractor.calls[-1][0][-1]["content"].startswith(
+        "Pending step: confirm the candidate has no valid driver's license\n"
+    )
+    assert reply.end == "closed_no_license"
+    closing = (
+        "Gracias por tu sinceridad, Mario. Para este puesto la licencia de conducir es obligatoria, "
+        "así que no podemos continuar por ahora. ¡Te deseamos mucho éxito!"
+    )
+    assert f'"{closing}"' in writer.last_instruction
+    assert "Write in Spanish." in writer.last_instruction
+
+
+def test_after_the_license_closing_the_interview_takes_no_more_messages() -> None:
+    interview, extractor, _ = walk(1, extraction(has_valid_license=False), extraction(confirmation="yes"))
+    interview.respond("no")
+    interview.respond("right")
+    calls = len(extractor.calls)
+
+    with pytest.raises(RuntimeError):
+        interview.respond("wait, I do have one")
+    assert len(extractor.calls) == calls
+
+
+def test_back_from_the_summary_the_confirmation_does_not_replace_data_already_given() -> None:
+    # Corrections in the summary are another rule: here only the license changes.
+    back_to_yes = extraction(has_valid_license=True, zone_place="Roma", availability="part_time")
+    interview, _, _ = walk(8, extraction(has_valid_license=False), back_to_yes)
+    interview.respond("I don't have a license")
+
+    reply = interview.respond("I do have one, and I moved to Roma, part time")
+
+    assert reply.step == "show_summary"
+    assert reply.turn.accepted == {"has_valid_license": True}
+    assert reply.message == SUMMARY.format(start="Thursday, January 14")
+
+
+# ------------------------------------------------------------ withdrawal
+
+WITHDRAWAL_QUESTION = "Just to confirm: do you want to stop the interview here?"
+
+
+def test_wanting_to_quit_asks_to_confirm_it_and_ignores_the_rest_of_the_message() -> None:
+    stop = extraction(wants_to_quit=True, zone_place="Coyoacán", zone_outside_mexico_city=False)
+    interview, extractor, writer = walk(2, stop)
+
+    reply = interview.respond("I live in Coyoacán but actually, stop")
+
+    assert reply.step == "confirm_withdrawal"
+    assert reply.end is None and reply.application is None
+    assert reply.turn.accepted == {"wants_to_quit": True}
+    assert "confirm_withdrawal" in writer.last_instruction
+    assert WITHDRAWAL_QUESTION in writer.last_instruction
+
+
+def test_confirming_the_withdrawal_closes_with_the_fixed_text_and_saves_nothing() -> None:
+    interview, extractor, writer = walk(2, extraction(wants_to_quit=True), extraction(confirmation="yes"))
+    interview.respond("stop")
+
+    reply = interview.respond("yes")
+
+    assert extractor.calls[-1][0][-1]["content"].startswith(
+        "Pending step: confirm the candidate wants to stop the interview\n"
+    )
+    assert reply.end == "closed_withdrawal"
+    assert reply.application is None
+    assert '"No problem, Mario. Take care!"' in writer.last_instruction
+    assert "exactly" in writer.last_instruction
+    with pytest.raises(RuntimeError):
+        interview.respond("wait")
+
+
+def test_saying_again_that_they_want_to_stop_confirms_the_withdrawal() -> None:
+    interview, _, _ = walk(2, extraction(wants_to_quit=True), extraction(wants_to_quit=True))
+    interview.respond("stop")
+
+    assert interview.respond("I said stop").end == "closed_withdrawal"
+
+
+def test_not_wanting_to_stop_goes_back_to_the_pending_question() -> None:
+    interview, _, writer = walk(2, extraction(wants_to_quit=True), extraction(confirmation="no"))
+    interview.respond("stop")
+
+    reply = interview.respond("no, let's go on")
+
+    assert reply.step == "ask_zone"
+    assert reply.end is None
+    assert reply.turn.accepted == {"confirmation": "no"}
+    assert "Which neighborhood (colonia) and city do you live in?" in writer.last_instruction
+    assert "Going back to the previous question" in writer.last_instruction
+    assert "rephrasing" not in writer.last_instruction
+
+
+def test_an_answer_to_the_withdrawal_question_without_a_yes_or_no_is_asked_again() -> None:
+    interview, _, writer = walk(2, extraction(wants_to_quit=True), extraction())
+    interview.respond("stop")
+
+    reply = interview.respond("hmm")
+
+    assert reply.step == "confirm_withdrawal"
+    assert reply.end is None
+    assert "rephrasing" in writer.last_instruction
+    assert WITHDRAWAL_QUESTION in writer.last_instruction
+
+
+def test_data_that_comes_with_the_no_to_stopping_is_saved() -> None:
+    back = extraction(confirmation="no", zone_place="Coyoacán", zone_outside_mexico_city=False)
+    interview, _, writer = walk(2, extraction(wants_to_quit=True), back)
+    interview.respond("stop")
+
+    reply = interview.respond("no, sorry. I live in Coyoacán")
+
+    assert reply.step == "confirm_zone"
+    assert reply.turn.accepted == {"confirmation": "no", "zone_to_confirm": "cdmx-coyoacan"}
+    assert "Just to confirm: Coyoacán, Mexico City?" in writer.last_instruction
+    assert "Going back to the previous question" not in writer.last_instruction
+
+
+def test_the_no_to_stopping_is_not_read_as_a_no_to_the_confirmation_that_was_pending() -> None:
+    interview, _, _ = walk(3, extraction(wants_to_quit=True), extraction(confirmation="no"))
+    interview.respond("stop")
+
+    reply = interview.respond("no")
+
+    assert reply.step == "confirm_zone"
+    assert reply.turn.accepted == {"confirmation": "no"}
+
+
+def test_stopping_before_giving_a_name_closes_without_a_name() -> None:
+    interview, _, writer = make(extraction(wants_to_quit=True), extraction(confirmation="yes"))
+    interview.start()
+    interview.respond("stop")
+
+    reply = interview.respond("yes")
+
+    assert reply.end == "closed_withdrawal"
+    assert '"No problem. Take care!"' in writer.last_instruction
+    assert "first name: unknown." in writer.last_instruction
+
+
+def test_from_the_license_confirmation_a_no_to_stopping_goes_back_to_it() -> None:
+    stop = extraction(wants_to_quit=True, has_valid_license=True)
+    interview, _, writer = walk(1, extraction(has_valid_license=False), stop, extraction(confirmation="no"))
+    interview.respond("no")
+
+    asked = interview.respond("I do have one... no, forget it, stop")
+    reply = interview.respond("no")
+
+    assert asked.step == "confirm_withdrawal"
+    assert reply.step == "confirm_no_license"
+    assert "Just to confirm: you don't have a valid driver's license right now?" in writer.last_instruction
+
+
+def test_from_the_zone_confirmation_a_yes_in_the_stop_message_does_not_confirm_the_zone() -> None:
+    stop = extraction(wants_to_quit=True, confirmation="yes")
+    interview, _, writer = walk(3, stop, extraction(confirmation="no"))
+
+    asked = interview.respond("yes, but I want to stop")
+    reply = interview.respond("no")
+
+    assert asked.step == "confirm_withdrawal"
+    assert reply.step == "confirm_zone"
+    assert "Just to confirm: Coyoacán, Mexico City?" in writer.last_instruction
+
+
+def test_from_the_summary_stopping_creates_no_application_and_a_no_shows_the_summary_again() -> None:
+    stop = extraction(wants_to_quit=True, confirmation="yes")
+    interview, _, writer = walk(8, stop, extraction(confirmation="no"))
+
+    asked = interview.respond("yes... no, actually stop")
+    calls = len(writer.calls)
+    reply = interview.respond("no")
+
+    assert asked.step == "confirm_withdrawal"
+    assert asked.end is None and asked.application is None
+    assert reply.step == "show_summary"
+    assert reply.message == SUMMARY.format(start="Thursday, January 14")
+    assert len(writer.calls) == calls
+
+
+def test_from_the_summary_confirming_the_withdrawal_creates_no_application() -> None:
+    interview, _, _ = walk(8, extraction(wants_to_quit=True), extraction(confirmation="yes"))
+    interview.respond("stop")
+
+    reply = interview.respond("yes")
+
+    assert reply.end == "closed_withdrawal"
+    assert reply.application is None
+
+
+def test_after_a_partial_name_a_no_to_stopping_asks_for_the_last_name_again() -> None:
+    interview, _, writer = make(
+        extraction(full_name="Mario"), extraction(wants_to_quit=True), extraction(confirmation="no")
+    )
+    interview.start()
+    interview.respond("Mario")
+    interview.respond("stop")
+
+    reply = interview.respond("no")
+
+    assert reply.step == "ask_name"
+    assert "What's your last name?" in writer.last_instruction
+
+
+def test_a_license_no_in_the_stop_message_is_ignored() -> None:
+    stop = extraction(wants_to_quit=True, has_valid_license=False, availability="part_time")
+    interview, _, writer = walk(4, stop, extraction(confirmation="no"))
+
+    interview.respond("part time... no, I don't have a license anyway, stop")
+    reply = interview.respond("no")
+
+    assert reply.step == "ask_availability"
+    assert reply.turn.accepted == {"confirmation": "no"}
+
+
+def test_the_withdrawal_in_spanish_uses_the_spanish_question_and_closing() -> None:
+    stop = extraction(wants_to_quit=True, language_words=["ya", "quiero"], language="es")
+    yes = extraction(confirmation="yes", language_words=["sí"], language="es")
+    interview, _, writer = walk_in_spanish(2, stop, yes)
+
+    interview.respond("ya no quiero")
+    assert "Solo para confirmar: ¿quieres dejar la entrevista aquí?" in writer.last_instruction
+
+    reply = interview.respond("sí")
+
+    assert reply.end == "closed_withdrawal"
+    assert '"Sin problema, Mario. ¡Que te vaya bien!"' in writer.last_instruction
+    assert "Write in Spanish." in writer.last_instruction

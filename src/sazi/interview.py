@@ -38,18 +38,12 @@ Step = Literal[
     "confirm_withdrawal",
     "show_summary",
 ]
-End = Literal["application_created", "closed_no_license", "closed_withdrawal"]
-
-IMPLEMENTED_STEPS: frozenset[Step] = frozenset(
-    {
-        "ask_name", "ask_license", "ask_zone", "ask_postal_code", "confirm_zone", "ask_availability",
-        "ask_schedule", "ask_experience", "ask_start", "show_summary",
-    }
-)
-
+End = prompts.Closing
 
 AVAILABILITY = ("full_time", "part_time", "weekends_only")
 SHIFTS = ("morning", "afternoon", "evening", "flexible")
+# The closed options' steps and the extraction field each one reads.
+OPTION_FIELDS: dict[Step, str] = {"ask_availability": "availability", "ask_schedule": "preferred_shift"}
 
 
 @dataclass(frozen=True)
@@ -137,7 +131,10 @@ class Interview:
         self._start_date: date | None = None
         # Start answers that gave no valid date: from the second, Sazi adds examples.
         self._failed_start_answers = 0
+        # The candidate said they want to stop: Sazi waits for them to confirm it.
+        self._withdrawal_to_confirm = False
         self._application: dict[str, Any] | None = None
+        self._end: End | None = None
         self._conversation: list[Message] = []
 
     def start(self) -> Reply:
@@ -147,19 +144,26 @@ class Interview:
     def respond(self, message: str) -> TurnReply:
         """Extracts, applies the rules and writes Sazi's reply."""
         pending = self._step
-        if pending not in IMPLEMENTED_STEPS:
-            raise NotImplementedError(f"Step {pending} is not implemented yet.")
+        if self._end is not None:
+            raise RuntimeError(f"The interview has already ended ({self._end}).")
         self._conversation.append({"role": "user", "content": message})
 
         raw, data, extraction_seconds = self._extract(message)
         self._take_language(data)
-        accepted = self._take(pending, data, message)
+        if data.get("wants_to_quit") is True and pending != "confirm_withdrawal":
+            # First priority: the rest of the message is ignored.
+            self._withdrawal_to_confirm = True
+            accepted: dict[str, Any] = {"wants_to_quit": True}
+        elif pending == "confirm_withdrawal":
+            accepted = self._take_withdrawal_confirmation(data, message)
+        else:
+            accepted = self._take_license_correction(data) | self._take(pending, data, message)
         self._step = self._next_step()
 
         seconds = {"extraction": extraction_seconds}
         instruction: str | None = None
-        if self._application is not None:
-            instruction = self._closing_instruction("application_created")
+        if self._end is not None:
+            instruction = self._closing_instruction(self._end)
             text, seconds["writing"] = self._write(instruction)
         elif self._step == "show_summary":
             # Written by the code and sent as is.
@@ -170,7 +174,10 @@ class Interview:
             again = not accepted and (
                 self._step == pending or self._zone_question == "ask_postal_code_again"
             )
-            instruction = self._instruction(self._situation(), again)
+            going_back = pending == "confirm_withdrawal" and accepted == {"confirmation": "no"}
+            option_field = OPTION_FIELDS.get(pending)
+            unclear = again and option_field is not None and data.get(option_field) == "unclear"
+            instruction = self._instruction(self._situation(), again, going_back, unclear)
             text, seconds["writing"] = self._write(instruction)
         self._conversation.append({"role": "assistant", "content": text})
         turn = Turn(
@@ -181,9 +188,8 @@ class Interview:
             writing_instruction=instruction,
             seconds=seconds,
         )
-        end: End | None = "application_created" if self._application is not None else None
         return TurnReply(
-            message=text, step=self._step, end=end, application=self._application, turn=turn
+            message=text, step=self._step, end=self._end, application=self._application, turn=turn
         )
 
     def _take(self, pending: Step, data: dict[str, Any], message: str) -> dict[str, Any]:
@@ -193,6 +199,8 @@ class Interview:
                 return self._take_name(data, message)
             case "ask_license":
                 return self._take_license(data)
+            case "confirm_no_license":
+                return self._take_license_confirmation(data, message)
             case "ask_zone" | "ask_postal_code":
                 return self._take_zone(data, message)
             case "confirm_zone":
@@ -205,14 +213,20 @@ class Interview:
                 return {"preferred_shift": self._shift} if self._shift else {}
             case "ask_experience":
                 return self._take_experience(data)
+            case "ask_experience_details":
+                return self._take_experience_details(data)
             case "ask_start":
                 return self._take_start(data)
             case "show_summary":
                 return self._take_summary_confirmation(data)
-        raise NotImplementedError(f"Step {pending} is not implemented yet.")
+        # confirm_withdrawal is answered before any other step, in respond.
+        raise ValueError(f"Step {pending} is not answered here.")
 
     def _next_step(self) -> Step:
-        """The first piece of data still missing, in the order of the flow."""
+        """The withdrawal to confirm, if any; otherwise the first piece of data still missing, in
+        the order of the flow."""
+        if self._withdrawal_to_confirm:
+            return "confirm_withdrawal"
         if len(self._name_words) < 2:
             return "ask_name"
         if self._license is None:
@@ -242,6 +256,26 @@ class Interview:
         if self._step == "ask_zone" and self._zone_question == "ask_colonia":
             return "ask_colonia"
         return cast(Situation, self._step)
+
+    # ------------------------------------------------------------ withdrawal
+
+    def _take_withdrawal_confirmation(self, data: dict[str, Any], message: str) -> dict[str, Any]:
+        """A yes (or saying again that they want to stop) closes the interview. A no goes back to
+        the question that was pending, and the data in the message is saved as an answer to it."""
+        confirmation = data.get("confirmation")
+        if confirmation is None and data.get("wants_to_quit") is True:
+            confirmation = "yes"
+        if confirmation == "yes":
+            self._end = "closed_withdrawal"
+            return {"confirmation": "yes"}
+        if confirmation != "no":
+            return {}
+        self._withdrawal_to_confirm = False
+        # The no answers the withdrawal question, not the confirmation that was pending before it.
+        data = data | {"confirmation": None}
+        pending = self._next_step()
+        taken = self._take_license_correction(data) | self._take(pending, data, message)
+        return {"confirmation": "no", **taken}
 
     # ------------------------------------------------------------ language
 
@@ -282,6 +316,45 @@ class Interview:
             return {}
         self._license = has_license
         return {"has_valid_license": has_license}
+
+    def _take_license_correction(self, data: dict[str, Any]) -> dict[str, Any]:
+        """A no to a license already given as yes: Sazi asks to confirm it."""
+        if self._license is True and data.get("has_valid_license") is False:
+            self._license = False
+            return {"has_valid_license": False}
+        return {}
+
+    def _take_license_confirmation(self, data: dict[str, Any], message: str) -> dict[str, Any]:
+        """A confirmed no closes the interview; a yes to the license goes on. The license in the
+        message wins over the confirmation, which is read only when the license isn't there."""
+        has_license = data.get("has_valid_license")
+        if not isinstance(has_license, bool):
+            # Sazi asked "you don't have a license?": a yes confirms the no.
+            has_license = {"yes": False, "no": True}.get(str(data.get("confirmation")))
+        if has_license is None:
+            return {}
+        self._license = has_license
+        if not has_license:
+            self._end = "closed_no_license"
+            return {"has_valid_license": False}
+        return {"has_valid_license": True, **self._take_later_data(data, message)}
+
+    def _take_later_data(self, data: dict[str, Any], message: str) -> dict[str, Any]:
+        """The data still missing after the license that came in the same message. Data already
+        given is kept: changing it is a correction, which this step doesn't handle."""
+        accepted: dict[str, Any] = {}
+        if self._zone is None and self._zone_to_confirm is None:
+            accepted |= self._take("ask_zone", data, message)
+        if self._availability is None:
+            accepted |= self._take("ask_availability", data, message)
+        if self._shift is None:
+            accepted |= self._take("ask_schedule", data, message)
+        if self._experience is None:
+            accepted |= self._take("ask_experience", data, message)
+        # Only with a start answer: one without a date counts as a failed attempt.
+        if self._start_date is None and data.get("start_form") is not None:
+            accepted |= self._take("ask_start", data, message)
+        return accepted
 
     # ------------------------------------------------------------ zone
 
@@ -329,6 +402,20 @@ class Interview:
         missing = self._experience.missing if self._experience else []
         return " and ".join(prompts.EXPERIENCE_DETAILS[m] for m in missing)
 
+    def _experience_details(
+        self, reference: prompts.Reference, instruction: str
+    ) -> tuple[prompts.Reference, str]:
+        """Narrows ask_experience_details to the details still missing: the reference question for
+        the years or the places alone, and the months when the years are missing."""
+        missing = self._experience.missing if self._experience else []
+        if "years" in missing:
+            instruction += prompts.LESS_THAN_A_YEAR
+        if missing == ["years"]:
+            return "experience_years", instruction
+        if missing == ["places"]:
+            return "experience_places", instruction
+        return reference, instruction
+
     def _place_to_confirm(self) -> str:
         if self._zone_to_confirm is None:
             return ""
@@ -354,12 +441,39 @@ class Interview:
                 years=_valid_years(data.get("experience_years")),
                 places=_valid_places(data.get("experience_places")),
             )
+        return self._accepted_experience()
+
+    def _accepted_experience(self) -> dict[str, Any]:
         e = self._experience
+        assert e is not None
         return {
             "has_delivery_experience": e.has,
             "experience_years": e.years,
             "experience_places": e.places,
         }
+
+    def _take_experience_details(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Keeps the valid details that were missing. A no without details means they have no
+        experience after all; a no that comes with details is ignored (Gemma has read a bare "3"
+        as a no)."""
+        assert self._experience is not None
+        years = _valid_years(data.get("experience_years"))
+        places = _valid_places(data.get("experience_places"))
+        if data.get("has_delivery_experience") is False and years is None and places is None:
+            self._experience = Experience(has=False)
+            return self._accepted_experience()
+        accepted: dict[str, Any] = {}
+        if years is not None:
+            accepted["experience_years"] = years
+        if places is not None:
+            accepted["experience_places"] = places
+        known = self._experience
+        self._experience = Experience(
+            has=True,
+            years=known.years if years is None else years,
+            places=known.places if places is None else places,
+        )
+        return accepted
 
     # ------------------------------------------------------------ start date
 
@@ -413,10 +527,12 @@ class Interview:
         return prompts.EXPERIENCE_VALUE[lang].format(years=years, places=", ".join(e.places))
 
     def _take_summary_confirmation(self, data: dict[str, Any]) -> dict[str, Any]:
-        """A yes creates the application; anything else shows the summary again."""
-        if data.get("confirmation") != "yes":
+        """A yes creates the application; anything else shows the summary again. A license just
+        corrected to no goes first to its confirmation, so the yes creates nothing."""
+        if data.get("confirmation") != "yes" or not self._license:
             return {}
         self._application = self._create_application()
+        self._end = "application_created"
         return {"confirmation": "yes"}
 
     def _create_application(self) -> dict[str, Any]:
@@ -449,7 +565,9 @@ class Interview:
 
     def _pending_for_extraction(self) -> str:
         step = "ask_last_name" if self._step == "ask_name" and self._name_words else self._step
-        return prompts.PENDING_STEPS[step].format(place=self._place_to_confirm())
+        return prompts.PENDING_STEPS[step].format(
+            place=self._place_to_confirm(), missing=self._missing_experience()
+        )
 
     def _extract(self, message: str) -> tuple[str, dict[str, Any], float]:
         """Returns the raw JSON, the same JSON as a dict, and the seconds the call took."""
@@ -474,19 +592,33 @@ class Interview:
             raise ProviderError(f"Extraction did not return a JSON object: {raw[:200]!r}")
         return raw, data, seconds
 
-    def _instruction(self, situation: Situation, again: bool) -> str:
+    def _first_name(self) -> str:
+        """How the writing call names the candidate; "unknown" before they give a name."""
+        return self._name_words[0] if self._name_words else "unknown"
+
+    def _instruction(
+        self, situation: Situation, again: bool, going_back: bool, unclear: bool
+    ) -> str:
         """The writing call's final system message: situation, first name, language and reference
-        question."""
+        question. `going_back`: the candidate chose not to stop, so Sazi goes back to the question
+        that was pending. `unclear`: they answered a closed option with a combination or something
+        vague, so Sazi clarifies the options instead of rephrasing."""
         what_to_do, reference = prompts.SITUATIONS[situation]
         instruction = what_to_do.format(missing=self._missing_experience())
-        if again:
+        if situation == "ask_experience_details":
+            reference, instruction = self._experience_details(reference, instruction)
+        if going_back:
+            instruction = prompts.BACK_AFTER_WITHDRAWAL[self._language] + instruction
+        if again and unclear:
+            instruction += prompts.CLARIFY_OPTIONS[situation]
+        elif again:
             instruction += prompts.ASK_AGAIN
             if situation == "ask_start" and self._failed_start_answers >= 2:
                 instruction += prompts.START_EXAMPLES[self._language]
         return prompts.WRITING_STEP.format(
             situation=situation,
             instruction=instruction,
-            first_name=self._name_words[0] if self._name_words else "unknown",
+            first_name=self._first_name(),
             write_in=prompts.WRITE_IN[self._language],
             wording=prompts.REFERENCE_WORDING.format(
                 text=prompts.REFERENCE_QUESTIONS[reference][self._language].format(
@@ -498,14 +630,17 @@ class Interview:
     def _closing_instruction(self, closing: prompts.Closing) -> str:
         """The writing call's final system message for a closing: the fixed text to copy."""
         what_to_do, texts = prompts.CLOSINGS[closing]
+        if self._name_words:
+            text = texts[self._language].format(name=self._name_words[0])
+        else:
+            # Only a withdrawal can come before the name.
+            text = prompts.WITHDRAWAL_CLOSING_WITHOUT_NAME[self._language]
         return prompts.WRITING_STEP.format(
             situation=closing,
             instruction=what_to_do,
-            first_name=self._name_words[0],
+            first_name=self._first_name(),
             write_in=prompts.WRITE_IN[self._language],
-            wording=prompts.FIXED_WORDING.format(
-                text=texts[self._language].format(name=self._name_words[0])
-            ),
+            wording=prompts.FIXED_WORDING.format(text=text),
         )
 
     def _write(self, instruction: str) -> tuple[str, float]:

@@ -3,12 +3,13 @@ from typing import Any, Literal
 Language = Literal["en", "es"]
 Reference = Literal[
     "full_name", "last_name", "license", "confirm_no_license", "zone", "colonia", "postal_code",
-    "confirm_zone", "availability", "shift", "experience", "start",
+    "confirm_zone", "availability", "shift", "experience", "experience_years", "experience_places",
+    "experience_details", "start", "confirm_withdrawal",
 ]
 Situation = Literal[
     "ask_name", "ask_last_name", "ask_license", "confirm_no_license", "ask_zone", "ask_colonia",
     "ask_postal_code", "confirm_zone", "ask_availability", "ask_schedule", "ask_experience",
-    "ask_experience_details", "ask_start",
+    "ask_experience_details", "ask_start", "confirm_withdrawal",
 ]
 
 # ---------------------------------------------------------------- fixed messages
@@ -90,7 +91,14 @@ does not match exactly one option (a combination, something vague, "I don't know
 Fields:
 - full_name: the candidate's name exactly as they wrote it (even if it is only one word, like a \
 last name given on its own). null if what they wrote is not a person's name ("no sé", "3", "ok").
-- has_valid_license: true / false if they say whether they have a valid driver's license.
+- has_valid_license: true / false only if the message is about their driver's license: an answer \
+to Sazi's question about the license, or words about it ("I don't have a license", "my license \
+expired", "sí tengo licencia"). When Sazi asks whether they have a valid driver's license, a bare \
+"yes" / "sí" is true and a bare "no" is false. A "no" to any other question (a zone to confirm, the summary) is not \
+about the license: null. A number, a name or a place alone: null. When Sazi asks to confirm that \
+they don't have a license, a bare "yes", "no" or "right" goes only in confirmation (has_valid_license \
+null); fill has_valid_license only if they say it in words ("no, I don't have one" → false; "I do \
+have one" → true).
 - zone_place: where the candidate lives, copied exactly as they wrote it: a neighborhood (colonia), \
 a postal code, a borough (alcaldía), a landmark or a city. Don't add or translate anything \
 ("en la Lindavista" → "Lindavista"). Keep the words that make it a landmark ("near Viveros" → \
@@ -99,13 +107,17 @@ to confirm, copy the new place.
 - zone_outside_mexico_city: with zone_place. true only if the place is a city or municipality that \
 is not Mexico City ("Monterrey", "Ecatepec"); false for anything in Mexico City or for Mexico City \
 itself ("CDMX").
-- availability: full_time / part_time / weekends_only.
+- availability: full_time / part_time / weekends_only. Several options ("part-time, weekends \
+only") → "unclear".
 - preferred_shift: morning / afternoon / evening / flexible. Several shifts → "unclear" \
 (unless they say any shift works: "flexible").
 - has_delivery_experience: true if they have done any delivery or driving work (app delivery, \
-courier, driver for a distributor, taxi...), false if they say they have none.
+courier, driver for a distributor, chofer, taxi...), false if they say they have none. When Sazi \
+asks whether they have done delivery work, a bare "yes" / "sí" is true and a bare "no" is false. \
+When Sazi asks only how long or where, a bare number or place leaves it null.
 - experience_years: how long, converted to years (months / 12, not rounded). null if they don't \
-say, or if they only say "less than a year".
+say, or if they only say "less than a year". If Sazi asked how many months, a bare number is \
+months ("8" → 8 / 12).
 - experience_places: the platforms or companies they worked for. Write known platforms like this: \
 Rappi, DiDi Food, Uber Eats, Uber, DiDi. Anything else exactly as the candidate wrote it.
 - start_form: the shape of their answer about the day they can start. null if they don't talk about it.
@@ -129,7 +141,9 @@ they want to stop). "yes" if the candidate says what Sazi stated is right, "no" 
 Careful with negative statements: if Sazi asks "Just to confirm: you don't have a valid license?" \
 and the candidate answers "no, I don't", what Sazi stated is right, so confirmation is "yes". \
 null if Sazi's last message did not ask for a confirmation.
-- wants_to_quit: true if the candidate wants to stop the interview ("stop", "ya no quiero").
+- wants_to_quit: true if the candidate wants to stop the interview ("stop", "ya no quiero", \
+"I don't want to continue"). A "no" to one of Sazi's questions is not wanting to stop: false. When \
+Sazi asks whether they want to stop, their yes or no goes in confirmation.
 - off_topic_question: true if the candidate asks something that is not an answer to the interview \
 (pay, benefits, the company...).
 - language_words: first, copy the ordinary words from the candidate's message that show which language \
@@ -143,13 +157,16 @@ PENDING_STEPS: dict[str, str] = {
     "ask_name": "ask full name",
     "ask_last_name": "ask last name",
     "ask_license": "ask driver's license",
+    "confirm_no_license": "confirm the candidate has no valid driver's license",
     "ask_zone": "ask colonia and city",
     "ask_postal_code": "ask postal code or alcaldía",
     "confirm_zone": "confirm zone = {place}",
     "ask_availability": "ask availability",
     "ask_schedule": "ask preferred shift",
     "ask_experience": "ask delivery experience",
+    "ask_experience_details": "ask delivery experience details: {missing}",
     "ask_start": "ask start date",
+    "confirm_withdrawal": "confirm the candidate wants to stop the interview",
     "show_summary": "confirm summary",
 }
 
@@ -233,6 +250,20 @@ ASK_AGAIN = (
     "Never say the answer was wrong."
 )
 
+# Instead of ASK_AGAIN when the extraction says "unclear": the candidate answered a closed option
+# with a combination or something vague.
+CLARIFY_OPTIONS: dict[Situation, str] = {
+    "ask_availability": (
+        " Their answer doesn't match exactly one option (a combination or something vague). "
+        "Clarify the three options and ask them to pick only one. Never say the answer was wrong."
+    ),
+    "ask_schedule": (
+        " Their answer doesn't match exactly one option (several shifts or something vague). "
+        "Clarify the four options and ask them to pick only one; if several shifts work for them, "
+        "they can choose flexible. Never say the answer was wrong."
+    ),
+}
+
 # For each situation: what Sazi's message must do, and its reference question.
 SITUATIONS: dict[Situation, tuple[str, Reference]] = {
     "ask_name": ("Ask for their full name.", "full_name"),
@@ -282,13 +313,26 @@ SITUATIONS: dict[Situation, tuple[str, Reference]] = {
     ),
     "ask_experience_details": (
         "They have delivery experience, but you still need to know {missing}. Ask only for that.",
-        "experience",
+        "experience_details",  # the interview narrows it to the years or the places
     ),
     "ask_start": (
         "Acknowledge their answer briefly, then ask from what day they could start. It's an open "
         "question: give no options.",
         "start",
     ),
+    "confirm_withdrawal": (
+        "They said they want to stop the interview. Ask them to confirm it, without pressing them "
+        "or trying to convince them to stay.",
+        "confirm_withdrawal",
+    ),
+}
+
+# Put before the situation's instruction when the candidate chose not to stop the interview.
+BACK_AFTER_WITHDRAWAL: dict[Language, str] = {
+    "en": 'They chose not to stop the interview. Start with "Going back to the previous question:" '
+    "and ask the pending question. ",
+    "es": 'They chose not to stop the interview. Start with "Volviendo a la pregunta anterior:" '
+    "and ask the pending question. ",
 }
 
 # Appended to ASK_AGAIN for the start date from the candidate's second answer without a date.
@@ -298,7 +342,8 @@ START_EXAMPLES: dict[Language, str] = {
     'semanas".',
 }
 
-Closing = Literal["application_created"]
+# The interview's ends, each with its fixed closing.
+Closing = Literal["application_created", "closed_no_license", "closed_withdrawal"]
 
 # The closings' instruction and fixed message. Source: docs/diseno/personalidad-agente.md.
 CLOSINGS: dict[Closing, tuple[str, dict[Language, str]]] = {
@@ -311,10 +356,34 @@ CLOSINGS: dict[Closing, tuple[str, dict[Language, str]]] = {
             "reclutamiento de Grupo Sazón se pondrá en contacto contigo.",
         },
     ),
+    "closed_no_license": (
+        "They confirmed they don't have a valid driver's license, which this position requires, "
+        "so the interview ends here and nothing is saved. Write the fixed closing.",
+        {
+            "en": "Thanks for being upfront, {name}. A valid driver's license is required for this "
+            "position, so we can't continue for now. We wish you the best!",
+            "es": "Gracias por tu sinceridad, {name}. Para este puesto la licencia de conducir es "
+            "obligatoria, así que no podemos continuar por ahora. ¡Te deseamos mucho éxito!",
+        },
+    ),
+    "closed_withdrawal": (
+        "They confirmed they want to stop the interview, so it ends here and nothing is saved. "
+        "Write the fixed closing.",
+        {"en": "No problem, {name}. Take care!", "es": "Sin problema, {name}. ¡Que te vaya bien!"},
+    ),
+}
+
+# The withdrawal closing when the candidate leaves before giving a name: the same text without it.
+WITHDRAWAL_CLOSING_WITHOUT_NAME: dict[Language, str] = {
+    "en": "No problem. Take care!",
+    "es": "Sin problema. ¡Que te vaya bien!",
 }
 
 # What ask_experience_details says is still missing.
 EXPERIENCE_DETAILS = {"years": "for how many years", "places": "where (which apps or companies)"}
+
+# Appended to ask_experience_details when the years are missing: "less than a year" is no number.
+LESS_THAN_A_YEAR = " If they said it was less than a year, ask how many months instead."
 
 # Source: docs/diseno/flujo-conversacion.md and docs/diseno/campos-solicitud.md.
 REFERENCE_QUESTIONS: dict[Reference, dict[Language, str]] = {
@@ -353,7 +422,23 @@ REFERENCE_QUESTIONS: dict[Reference, dict[Language, str]] = {
         "en": "Have you done delivery work before? If so, for how many years and where?",
         "es": "¿Has trabajado antes en reparto? Si es así, ¿cuántos años y dónde?",
     },
+    "experience_years": {
+        "en": "How many years have you done delivery work?",
+        "es": "¿Cuántos años has trabajado en reparto?",
+    },
+    "experience_places": {
+        "en": "Where did you do delivery work? For example, which apps or companies?",
+        "es": "¿Dónde has trabajado en reparto? Por ejemplo, ¿en qué aplicaciones o empresas?",
+    },
+    "experience_details": {
+        "en": "For how many years, and where?",
+        "es": "¿Cuántos años y dónde?",
+    },
     "start": {"en": "From what day could you start?", "es": "¿Desde qué día podrías empezar?"},
+    "confirm_withdrawal": {
+        "en": "Just to confirm: do you want to stop the interview here?",
+        "es": "Solo para confirmar: ¿quieres dejar la entrevista aquí?",
+    },
 }
 
 # How Sazi names a place made of an alcaldía alone: "Coyoacán, Mexico City".

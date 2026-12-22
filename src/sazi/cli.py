@@ -11,7 +11,7 @@ from pathlib import Path
 from sazi.evaluation import (
     REASON_LABELS, Case, CaseError, Run, batch_directory, run_batch, select_cases,
 )
-from sazi.interview import IMPLEMENTED_STEPS, Clock, Interview, TurnReply
+from sazi.interview import Clock, Interview, TurnReply
 from sazi.models import (
     ConfigError, ModelClient, ModelError, ModelsConfig, load_models_config, make_client,
 )
@@ -91,8 +91,7 @@ def _positive(value: str) -> int:
 def chat(
     extraction: ModelClient, writing: ModelClient, zones: ZoneCatalog, clock: Clock = now
 ) -> int:
-    """Iván plays the candidate. Ends with the interview or on reaching a step that isn't
-    implemented yet."""
+    """Iván plays the candidate. Ends with the interview, an empty line or Ctrl-D."""
     started_at = now()
     interview = Interview(
         extraction=extraction,
@@ -111,8 +110,8 @@ def chat(
     print(f"{BOLD}Sazi:{END} {greeting.message}")
     status = 0
     try:
-        step, end = greeting.step, greeting.end
-        while end is None and step in IMPLEMENTED_STEPS:
+        end = greeting.end
+        while end is None:
             try:
                 message = input("\nTú: ").strip()
             except EOFError:
@@ -123,12 +122,12 @@ def chat(
             transcript.add_turn(message, reply)
             seconds = " · ".join(f"{k} {v:.1f} s" for k, v in reply.turn.seconds.items())
             print(f"{BOLD}Sazi:{END} {reply.message}  {GREY}({reply.step}; {seconds}){END}")
-            step, end = reply.step, reply.end
+            end = reply.end
             if reply.application is not None:
                 application = json.dumps(reply.application, ensure_ascii=False, indent=2)
                 print(f"\n{GREY}Final: {end}. Solicitud:{END}\n{application}")
-        if end is None and step not in IMPLEMENTED_STEPS:
-            print(f"\n{GREY}El paso {step} llega en el ticket siguiente: el chat termina aquí.{END}")
+            elif end is not None:
+                print(f"\n{GREY}Final: {end}. No se creó solicitud.{END}")
     except ModelError as e:
         transcript.note_error(f"{type(e).__name__}: {e}")
         print(f"\nError del modelo: {e}", file=sys.stderr)

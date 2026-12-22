@@ -115,6 +115,56 @@ def test_a_different_end_fails_with_its_own_reason() -> None:
     assert result.end == "application_created"
 
 
+def test_a_run_that_ends_in_the_expected_closing_without_an_application_passes() -> None:
+    answers: dict[Step, tuple[str, ...]] = {
+        "ask_name": ("Mario López",), "ask_license": ("no",), "confirm_no_license": ("no, I don't",),
+    }
+    outputs = [
+        HAPPY_EXTRACTIONS[0], extraction(has_valid_license=False), extraction(has_valid_license=False),
+    ]
+
+    result = run(case(answers=answers, expected_end="closed_no_license", expected_application=None), *outputs)
+
+    assert result.outcome == "passed"
+    assert result.end == "closed_no_license"
+    assert result.turns == 3
+
+
+def test_a_run_that_ends_in_the_withdrawal_closing_passes() -> None:
+    answers: dict[Step, tuple[str, ...]] = {
+        "ask_name": ("Mario López",), "ask_license": ("yes",), "ask_zone": ("stop",),
+        "confirm_withdrawal": ("yes",),
+    }
+    outputs = [
+        *HAPPY_EXTRACTIONS[:2], extraction(wants_to_quit=True), extraction(confirmation="yes"),
+    ]
+    withdrawal = case(answers=answers, expected_end="closed_withdrawal", expected_application=None)
+
+    result = run(withdrawal, *outputs)
+
+    assert result.outcome == "passed"
+    assert result.end == "closed_withdrawal"
+    assert result.turns == 4
+
+
+def test_a_run_that_gives_the_experience_details_in_their_own_step_passes() -> None:
+    answers: dict[Step, tuple[str, ...]] = ANSWERS | {
+        "ask_experience": ("yes",),
+        "ask_experience_details": ("4 years with Rappi and DiDi Food",),
+    }
+    outputs = [
+        *HAPPY_EXTRACTIONS[:6],
+        extraction(has_delivery_experience=True),
+        extraction(experience_years=4, experience_places=["Rappi", "DiDi Food"]),
+        *HAPPY_EXTRACTIONS[7:],
+    ]
+
+    result = run(case(answers=answers), *outputs)
+
+    assert result.outcome == "passed"
+    assert result.turns == 10
+
+
 def test_reaching_a_step_whose_row_has_no_answers_left_fails_with_that_step() -> None:
     # The model misses the shift the first time, so Sazi asks for it again: the row has one answer.
     outputs = list(HAPPY_EXTRACTIONS)
