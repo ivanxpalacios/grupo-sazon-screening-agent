@@ -61,9 +61,6 @@ class ConfigError(Exception):
     pass
 
 
-PROVIDERS = ("ollama", "groq")
-
-
 def load_models_config(
     path: Path, *, extraction: str | None = None, writing: str | None = None
 ) -> ModelsConfig:
@@ -79,10 +76,10 @@ def load_models_config(
         if override is not None:
             provider, model = _parse_provider_model(override)
             stage = replace(stage, provider=provider, model=model)
-        if stage.provider not in PROVIDERS:
+        if stage.provider not in _PROVIDERS:
             raise ConfigError(
                 f"Unknown provider in stage {name}: {stage.provider!r}. "
-                f"Available: {', '.join(PROVIDERS)}."
+                f"Available: {', '.join(_PROVIDERS)}."
             )
         stages[name] = stage
     if stages["extraction"].temperature != 0:
@@ -103,20 +100,10 @@ def make_clients(
 ) -> tuple[ModelClient, ModelClient]:
     """The extraction and writing clients. Fails at startup, before any call, if a stage uses
     Groq and `env` has no `GROQ_API_KEY`."""
-    api_key = env.get("GROQ_API_KEY")
-    clients: list[ModelClient] = []
-    for name, stage in (("extraction", config.extraction), ("writing", config.writing)):
-        if stage.provider == "groq":
-            if not api_key:
-                raise ConfigError(
-                    f"Stage {name} uses Groq ({stage.label}) but GROQ_API_KEY is missing. "
-                    "Put it in .env as GROQ_API_KEY=..."
-                )
-            clients.append(GroqClient(stage, api_key=api_key))
-        else:
-            clients.append(OllamaClient(stage))
-    extraction, writing = clients
-    return extraction, writing
+    return (
+        _PROVIDERS[config.extraction.provider](config.extraction, env),
+        _PROVIDERS[config.writing.provider](config.writing, env),
+    )
 
 
 class OllamaClient:
@@ -163,7 +150,9 @@ DEFAULT_RATE_LIMIT_WAIT_S = 10
 
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 # Groq serves the gpt-oss models under the `openai/` prefix; `groq:gpt-oss-120b` is the same model.
-_GPT_OSS = {"gpt-oss-120b": "openai/gpt-oss-120b", "gpt-oss-20b": "openai/gpt-oss-20b"}
+_GPT_OSS = {"gpt-oss-120b", "gpt-oss-20b"}
+GPT_OSS_REASONING_TOKENS = 1000
+"""Room for gpt-oss to reason on top of `num_predict`: its reasoning counts toward the limit."""
 
 
 class GroqClient:
@@ -189,13 +178,15 @@ class GroqClient:
 
     def complete(self, messages: list[Message], schema: dict[str, Any] | None = None) -> str:
         request: dict[str, Any] = {
-            "model": _GPT_OSS.get(self.stage.model, self.stage.model),
+            "model": self.stage.model,
             "messages": messages,
             "temperature": self.stage.temperature,
             "max_completion_tokens": self.stage.num_predict,
             "timeout": self.stage.timeout_s,
         }
         if self.stage.model in _GPT_OSS:
+            request["model"] = f"openai/{self.stage.model}"
+            request["max_completion_tokens"] += GPT_OSS_REASONING_TOKENS
             # gpt-oss always reasons: `think` only chooses how much.
             request["reasoning_effort"] = "medium" if self.stage.think else "low"
         if schema is not None:
@@ -205,8 +196,8 @@ class GroqClient:
         choice = self._create(request).choices[0]
         if choice.finish_reason == "length":
             raise ProviderError(
-                f"Groq's answer was cut off at num_predict = {self.stage.num_predict} tokens "
-                f"({self.stage.model}); the model's reasoning counts toward it."
+                f"Groq's answer was cut off at {request['max_completion_tokens']} tokens "
+                f"({self.stage.model}); raise num_predict in models.toml."
             )
         content: str | None = choice.message.content
         return content or ""
@@ -248,3 +239,21 @@ def _retry_after(headers: Mapping[str, str]) -> float:
         return DEFAULT_RATE_LIMIT_WAIT_S
 
 
+def _ollama(stage: StageConfig, env: Mapping[str, str | None]) -> ModelClient:
+    return OllamaClient(stage)
+
+
+def _groq(stage: StageConfig, env: Mapping[str, str | None]) -> ModelClient:
+    api_key = env.get("GROQ_API_KEY")
+    if not api_key:
+        raise ConfigError(
+            f"{stage.label} needs GROQ_API_KEY, and it is missing. "
+            "Put it in .env as GROQ_API_KEY=..."
+        )
+    return GroqClient(stage, api_key=api_key)
+
+
+_PROVIDERS: dict[str, Callable[[StageConfig, Mapping[str, str | None]], ModelClient]] = {
+    "ollama": _ollama,
+    "groq": _groq,
+}

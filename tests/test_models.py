@@ -10,7 +10,7 @@ import openai
 import pytest
 
 from sazi.models import (
-    DEFAULT_RATE_LIMIT_WAIT_S, MAX_RATE_LIMIT_RETRIES, MAX_RATE_LIMIT_WAIT_S, GroqClient,
+    DEFAULT_RATE_LIMIT_WAIT_S, GPT_OSS_REASONING_TOKENS, MAX_RATE_LIMIT_RETRIES, MAX_RATE_LIMIT_WAIT_S, GroqClient,
     ConfigError, ModelTimeout, OllamaClient, ProviderError, RateLimited, StageConfig,
     load_models_config, make_clients,
 )
@@ -40,14 +40,14 @@ class FakeOpenAI:
         return SimpleNamespace(choices=[SimpleNamespace(message=message, finish_reason=self._finish_reason)])
 
 
+REQUEST = httpx2.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
+
+
 def rate_limit(retry_after: str | None) -> openai.RateLimitError:
     """The error the OpenAI-compatible client raises when Groq answers 429."""
     headers = {} if retry_after is None else {"retry-after": retry_after}
     response = httpx2.Response(429, headers=headers, request=REQUEST)
     return openai.RateLimitError("Rate limit reached", response=response, body=None)
-
-
-REQUEST = httpx2.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
 
 
 class Sleeps:
@@ -74,7 +74,9 @@ def test_groq_imposes_the_schema_with_json_schema_and_limits_the_answer() -> Non
     assert call["model"] == "openai/gpt-oss-120b"
     assert call["messages"] == MESSAGES
     assert call["temperature"] == 0
-    assert call["max_completion_tokens"] == 400
+    # gpt-oss reasons before answering and its reasoning counts toward the limit: it gets room to
+    # reason on top of `num_predict`, which keeps meaning the length of the answer.
+    assert call["max_completion_tokens"] == 400 + GPT_OSS_REASONING_TOKENS
     assert call["timeout"] == 90
     assert call["response_format"] == {
         "type": "json_schema", "json_schema": {"name": "extraction", "schema": SCHEMA},
@@ -146,7 +148,6 @@ def test_any_other_groq_failure_is_a_provider_error(error: Exception) -> None:
 
 
 def test_an_answer_cut_off_by_the_length_limit_is_a_provider_error() -> None:
-    """gpt-oss reasons before answering, and its reasoning counts toward `num_predict`."""
     sdk = FakeOpenAI('{"full_name": "Mar', finish_reason="length")
 
     with pytest.raises(ProviderError, match="num_predict"):
@@ -170,6 +171,7 @@ def test_a_model_other_than_gpt_oss_goes_to_groq_by_its_own_name_without_reasoni
     groq(sdk, replace(EXTRACTION, model="llama-3.3-70b-versatile")).complete(MESSAGES)
 
     assert sdk.calls[0]["model"] == "llama-3.3-70b-versatile"
+    assert sdk.calls[0]["max_completion_tokens"] == 400
     assert "reasoning_effort" not in sdk.calls[0]
 
 
