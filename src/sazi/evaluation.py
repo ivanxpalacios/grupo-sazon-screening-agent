@@ -23,11 +23,13 @@ MAX_TURNS = 25
 
 Outcome = Literal["passed", "failed", "rate_limited"]
 Reason = Literal["different_end", "different_fields", "answers_exhausted", "max_turns", "model_error"]
+CaseNumber = int | str
+"""An individual case has a number (6); a combined case, a capital letter (B)."""
 
 
 @dataclass(frozen=True)
 class Case:
-    number: int
+    number: CaseNumber
     title: str
     today: datetime
     answers: dict[Step, tuple[str, ...]]
@@ -35,6 +37,8 @@ class Case:
     expected_end: End
     expected_application: dict[str, Any] | None
     path: Path
+    combines: tuple[int, ...] = ()
+    """The individual cases a combined case brings together; empty in an individual case."""
 
 
 class CaseError(Exception):
@@ -44,7 +48,9 @@ class CaseError(Exception):
 DEFAULT_TODAY = datetime(2027, 1, 13, 10, 0, tzinfo=MEXICO_CITY)
 _STEPS: frozenset[str] = frozenset(get_args(Step))
 _ENDS: frozenset[str] = frozenset(get_args(End))
-_CASE_FIELDS = {"case", "title", "today", "answers", "expected_end", "expected_application"}
+_CASE_FIELDS = {
+    "case", "title", "today", "answers", "expected_end", "expected_application", "combines"
+}
 
 
 def load_case(path: Path) -> Case:
@@ -59,8 +65,25 @@ def load_case(path: Path) -> Case:
     if unknown:
         raise CaseError(f"{path.name}: unknown fields {sorted(unknown)}.")
     number = data.get("case")
-    if not isinstance(number, int) or not path.name.startswith(f"{number:02d}-"):
-        raise CaseError(f"{path.name}: `case` must be the number at the start of the file name.")
+    combines = data.get("combines", [])
+    if isinstance(number, int) and not isinstance(number, bool):
+        if not path.name.startswith(f"{number:02d}-"):
+            raise CaseError(f"{path.name}: `case` must be the number at the start of the file name.")
+        if combines:
+            raise CaseError(f"{path.name}: only a combined case, with a letter, has `combines`.")
+    elif isinstance(number, str) and re.fullmatch(r"[A-Z]", number):
+        if not path.name.startswith(f"{number}-"):
+            raise CaseError(f"{path.name}: `case` must be the letter at the start of the file name.")
+        if not _is_case_list(combines) or len(combines) < 2:
+            raise CaseError(
+                f"{path.name}: a combined case lists in `combines` the numbers of at least two "
+                "individual cases."
+            )
+    else:
+        raise CaseError(
+            f"{path.name}: `case` must be a number (individual case) or a capital letter "
+            "(combined case)."
+        )
     title = data.get("title")
     if not isinstance(title, str):
         raise CaseError(f"{path.name}: `title` is missing.")
@@ -80,6 +103,13 @@ def load_case(path: Path) -> Case:
         expected_end=cast(End, end),
         expected_application=_dates_as_text(application) if application is not None else None,
         path=path,
+        combines=tuple(combines),
+    )
+
+
+def _is_case_list(value: Any) -> bool:
+    return isinstance(value, list) and all(
+        isinstance(n, int) and not isinstance(n, bool) for n in value
     )
 
 
@@ -88,15 +118,24 @@ FIRST_BATCH = frozenset({1, 2, 3, 4, 6, 8, 9, 12, 14, 18, 19, 21})
 
 
 def select_cases(
-    directory: Path, numbers: Sequence[int] = (), *, every: bool = False
+    directory: Path, numbers: Sequence[CaseNumber] = (), *, every: bool = False
 ) -> list[Case]:
-    """The cases with those numbers; with `every`, all of them; with neither, the first batch's
-    cases that exist. In order of their number."""
-    cases: dict[int, Case] = {}
-    for case in map(load_case, sorted(directory.glob("[0-9][0-9]-*.yaml"))):
+    """The cases with those numbers (or letters); with `every`, all of them; with neither, the
+    first batch's cases that exist. Individual cases first, in order of their number, then the
+    combined ones by letter."""
+    files = [*directory.glob("[0-9][0-9]-*.yaml"), *directory.glob("[A-Z]-*.yaml")]
+    cases: dict[CaseNumber, Case] = {}
+    for case in map(load_case, sorted(files)):
         if case.number in cases:
             raise CaseError(f"Two files for case {case.number}: {cases[case.number].path.name}, {case.path.name}.")
         cases[case.number] = case
+    for case in cases.values():
+        # A combined case only mixes situations already tried one by one.
+        if missing_individuals := [n for n in case.combines if n not in cases]:
+            raise CaseError(
+                f"{case.path.name} combines cases with no file in {directory}: "
+                f"{', '.join(map(str, missing_individuals))}. Write them before the combined case."
+            )
     if every:
         chosen = set(cases)
     elif numbers:
@@ -106,7 +145,7 @@ def select_cases(
             raise CaseError(f"No case file for {', '.join(map(str, sorted(missing)))} in {directory}.")
     else:
         chosen = set(FIRST_BATCH & set(cases))
-    return [cases[n] for n in sorted(chosen)]
+    return [cases[n] for n in sorted(chosen, key=lambda n: (isinstance(n, str), str(n).zfill(2)))]
 
 
 def _today(path: Path, value: Any) -> datetime:
@@ -408,7 +447,8 @@ def batch_directory(results: Path, started_at: datetime, models: ModelsConfig) -
 
 
 def transcript_stem(case: Case, index: int) -> str:
-    return f"case{case.number:02d}-run{index}"
+    number = f"{case.number:02d}" if isinstance(case.number, int) else case.number
+    return f"case{number}-run{index}"
 
 
 REASON_LABELS: dict[Reason, str] = {

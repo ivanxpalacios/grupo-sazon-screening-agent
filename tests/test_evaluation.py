@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from sazi.evaluation import (
-    Batch, Case, CaseError, FieldDifference, Run, load_case, run_batch, run_case, select_cases,
+    Batch, Case, CaseError, CaseNumber, FieldDifference, Run, load_case, run_batch, run_case, select_cases,
 )
 from sazi.interview import End, Step
 from sazi.models import Message, ModelClient, ModelTimeout, ProviderError, RateLimited
@@ -64,7 +64,7 @@ def case(
     answers: dict[Step, tuple[str, ...]] = ANSWERS,
     expected_end: End = "application_created",
     expected_application: dict[str, Any] | None = APPLICATION,
-    number: int = 1,
+    number: CaseNumber = 1,
 ) -> Case:
     return Case(
         number=number,
@@ -73,7 +73,7 @@ def case(
         answers=answers,
         expected_end=expected_end,
         expected_application=expected_application,
-        path=Path(f"cases/{number:02d}-test.yaml"),
+        path=Path(f"cases/{number}-test.yaml"),
     )
 
 
@@ -441,10 +441,83 @@ def test_numbers_choose_those_cases_and_a_missing_one_is_refused(tmp_path: Path)
         select_cases(directory, [1, 12])
 
 
+COMBINED_YAML = """\
+case: B
+title: Spanish and license "no" confirmed
+combines: [4, 2]
+answers:
+  ask_name: ["Hola, soy Ana Ruiz"]
+  ask_license: ["no"]
+  confirm_no_license: ["no, no tengo"]
+expected_end: closed_no_license
+"""
+
+
+def _combined_file(directory: Path, text: str = COMBINED_YAML) -> Path:
+    (directory / "B-combined.yaml").write_text(text)
+    return directory
+
+
+def test_a_combined_case_is_chosen_by_its_letter_and_lists_the_cases_it_combines(
+    tmp_path: Path,
+) -> None:
+    directory = _combined_file(_case_files(tmp_path, 2, 4))
+
+    [combined] = select_cases(directory, ["B"])
+
+    assert combined.number == "B"
+    assert combined.combines == (4, 2)
+    assert combined.expected_end == "closed_no_license"
+
+
+def test_combined_cases_are_left_out_of_the_first_batch_but_go_in_with_all(tmp_path: Path) -> None:
+    directory = _combined_file(_case_files(tmp_path, 4, 2))
+
+    assert [c.number for c in select_cases(directory)] == [2, 4]
+    assert [c.number for c in select_cases(directory, every=True)] == [2, 4, "B"]
+
+
+@pytest.mark.parametrize(
+    ("name", "text"),
+    [
+        ("B-combined.yaml", COMBINED_YAML.replace("combines: [4, 2]\n", "")),
+        ("B-combined.yaml", COMBINED_YAML.replace("[4, 2]", "[4]")),
+        ("B-combined.yaml", COMBINED_YAML.replace("[4, 2]", "[4, B]")),
+        ("B-combined.yaml", COMBINED_YAML.replace("case: B", "case: C")),
+        ("B-combined.yaml", COMBINED_YAML.replace("case: B", "case: b")),
+        ("02-combined.yaml", COMBINED_YAML.replace("case: B", "case: 2")),
+    ],
+    ids=["no list of cases", "a single case", "a letter in the list", "letter unlike the file's",
+         "small letter", "individual case with a list"],
+)
+def test_a_broken_combined_case_file_is_refused(tmp_path: Path, name: str, text: str) -> None:
+    path = tmp_path / name
+    path.write_text(text)
+
+    with pytest.raises(CaseError):
+        load_case(path)
+
+
+def test_a_combined_case_runs_in_a_batch_under_its_letter(tmp_path: Path) -> None:
+    batch(tmp_path, [case(number="C")], wrong_shift(), runs=1)
+
+    assert (tmp_path / "transcripts" / "caseC-run1.md").exists()
+    report = (tmp_path / "report.md").read_text()
+    assert "| C | happy path | 0/1 | no |" in report
+    assert "transcripts/caseC-run1.md" in report
+
+
+def test_a_combined_case_whose_individual_case_is_missing_is_refused(tmp_path: Path) -> None:
+    directory = _combined_file(_case_files(tmp_path, 2))
+
+    with pytest.raises(CaseError, match=r"B-combined\.yaml.*\b4\b"):
+        select_cases(directory, ["B"])
+
+
 def test_the_repo_cases_load() -> None:
     cases = select_cases(Path(__file__).resolve().parents[1] / "cases", every=True)
 
-    assert {1, 6} <= {c.number for c in cases}
+    assert {1, 6, "B", "C"} <= {c.number for c in cases}
 
 
 def test_ctrl_c_during_the_first_run_still_writes_the_report(tmp_path: Path) -> None:
