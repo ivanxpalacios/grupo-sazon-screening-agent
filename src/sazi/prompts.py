@@ -136,8 +136,19 @@ languages ("no", "ok"). An empty list is a normal answer.
 - language: then, "en" or "es" according to language_words. If language_words is empty, "unknown".
 """
 
-PENDING_FULL_NAME = "ask full name"
-PENDING_LAST_NAME = "ask last name"
+# The pending step as the extraction reads it, by step name.
+PENDING_STEPS: dict[str, str] = {
+    "ask_name": "ask full name",
+    "ask_last_name": "ask last name",
+    "ask_license": "ask driver's license",
+    "ask_zone": "ask colonia and city",
+    "confirm_zone": "confirm zone = {place}",
+    "ask_availability": "ask availability",
+    "ask_schedule": "ask preferred shift",
+    "ask_experience": "ask delivery experience",
+    "ask_start": "ask start date",
+    "show_summary": "confirm summary",
+}
 
 # Extraction never receives today's date or the whole conversation.
 EXTRACTION_USER = """\

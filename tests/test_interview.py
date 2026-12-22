@@ -695,3 +695,26 @@ def test_a_no_to_the_license_asks_to_confirm_it() -> None:
     assert reply.step == "confirm_no_license"
     assert reply.turn.accepted == {"has_valid_license": False}
     assert "Just to confirm: you don't have a valid driver's license right now?" in writer.last_instruction
+
+
+@pytest.mark.parametrize(
+    ("turns", "pending"),
+    [
+        (0, "ask full name"),
+        (1, "ask driver's license"),
+        (2, "ask colonia and city"),
+        (3, "confirm zone = Coyoacán, Mexico City"),
+        (4, "ask availability"),
+        (5, "ask preferred shift"),
+        (6, "ask delivery experience"),
+        (7, "ask start date"),
+        (8, "confirm summary"),
+    ],
+)
+def test_extraction_is_told_the_pending_step(turns: int, pending: str) -> None:
+    interview, extractor, _ = walk(turns, HAPPY_PATH[turns][1])
+
+    interview.respond(HAPPY_PATH[turns][0])
+
+    user = extractor.calls[-1][0][-1]["content"]
+    assert user.startswith(f"Pending step: {pending}\n")

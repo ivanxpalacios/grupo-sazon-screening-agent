@@ -60,13 +60,16 @@ class ZoneCatalog:
     rows: tuple[CatalogRow, ...] = ()
 
     def look_up(self, place: str) -> ZoneMatch | None:
-        """The alcaldía whose name appears as whole words in `place`; None if there is none."""
+        """The alcaldía whose name appears as whole words in `place`; None if none or several do."""
         words = f" {_simplify(place)} "
-        for alcaldia, other_names in _ALCALDIAS.items():
-            for name in (alcaldia, *other_names):
-                if f" {_simplify(name)} " in words:
-                    return ZoneMatch(_SERVICE_ZONES.get(alcaldia, OUT_OF_SERVICE_AREA), alcaldia)
-        return None
+        found = [
+            alcaldia
+            for alcaldia, other_names in _ALCALDIAS.items()
+            if any(f" {_simplify(name)} " in words for name in (alcaldia, *other_names))
+        ]
+        if len(found) != 1:
+            return None
+        return ZoneMatch(_SERVICE_ZONES.get(found[0], OUT_OF_SERVICE_AREA), found[0])
 
 
 def _simplify(text: str) -> str:

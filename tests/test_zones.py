@@ -36,3 +36,12 @@ def test_an_alcaldia_off_the_list_is_out_of_the_service_area(place: str, alcaldi
 @pytest.mark.parametrize("place", ["Roma", "CDMX", "near Viveros", "04100", "Coyoacan2"])
 def test_anything_that_is_not_an_alcaldia_name_is_not_found(place: str) -> None:
     assert ZoneCatalog().look_up(place) is None
+
+
+def test_a_place_that_names_several_alcaldias_is_not_found() -> None:
+    assert ZoneCatalog().look_up("Colonia Miguel Hidalgo, Tlalpan") is None
+
+
+def test_an_alcaldia_written_with_and_without_its_article_is_one_alcaldia() -> None:
+    match = ZoneMatch(zone="out_of_service_area", alcaldia="La Magdalena Contreras")
+    assert ZoneCatalog().look_up("La Magdalena Contreras") == match

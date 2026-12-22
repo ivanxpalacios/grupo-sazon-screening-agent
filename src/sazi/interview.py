@@ -52,6 +52,13 @@ SHIFTS = ("morning", "afternoon", "evening", "flexible")
 
 
 @dataclass(frozen=True)
+class FoundZone:
+    match: ZoneMatch
+    raw: str
+    """The whole message the zone came from (zone_raw)."""
+
+
+@dataclass(frozen=True)
 class Experience:
     has: bool
     years: float | None = None
@@ -118,9 +125,9 @@ class Interview:
         # Empty: no name; one word: first name only; two or more: full name.
         self._name_words: list[str] = []
         self._license: bool | None = None
-        # The zone found and the message it came from (zone_raw), first to confirm, then confirmed.
-        self._zone_to_confirm: tuple[ZoneMatch, str] | None = None
-        self._zone: tuple[ZoneMatch, str] | None = None
+        # The zone found, first to confirm, then confirmed.
+        self._zone_to_confirm: FoundZone | None = None
+        self._zone: FoundZone | None = None
         self._availability: str | None = None
         self._shift: str | None = None
         self._experience: Experience | None = None
@@ -184,9 +191,11 @@ class Interview:
             case "confirm_zone":
                 return self._take_zone_confirmation(data)
             case "ask_availability":
-                return self._take_availability(data)
+                self._availability = _option(data, "availability", AVAILABILITY)
+                return {"availability": self._availability} if self._availability else {}
             case "ask_schedule":
-                return self._take_shift(data)
+                self._shift = _option(data, "preferred_shift", SHIFTS)
+                return {"preferred_shift": self._shift} if self._shift else {}
             case "ask_experience":
                 return self._take_experience(data)
             case "ask_start":
@@ -259,11 +268,11 @@ class Interview:
     # ------------------------------------------------------------ license
 
     def _take_license(self, data: dict[str, Any]) -> dict[str, Any]:
-        license = data.get("has_valid_license")
-        if not isinstance(license, bool):
+        has_license = data.get("has_valid_license")
+        if not isinstance(has_license, bool):
             return {}
-        self._license = license
-        return {"has_valid_license": license}
+        self._license = has_license
+        return {"has_valid_license": has_license}
 
     # ------------------------------------------------------------ zone
 
@@ -274,7 +283,7 @@ class Interview:
         match = self._zones.look_up(place)
         if match is None:
             return {}
-        self._zone_to_confirm = (match, message)
+        self._zone_to_confirm = FoundZone(match, message)
         return {"zone_to_confirm": match.zone}
 
     def _take_zone_confirmation(self, data: dict[str, Any]) -> dict[str, Any]:
@@ -286,8 +295,7 @@ class Interview:
             self._zone_to_confirm = None
             return {}
         self._zone, self._zone_to_confirm = self._zone_to_confirm, None
-        match, raw = self._zone
-        return {"zone": match.zone, "zone_raw": raw}
+        return {"zone": self._zone.match.zone, "zone_raw": self._zone.raw}
 
     def _missing_experience(self) -> str:
         missing = self._experience.missing if self._experience else []
@@ -296,24 +304,8 @@ class Interview:
     def _place_to_confirm(self) -> str:
         if self._zone_to_confirm is None:
             return ""
-        match, _ = self._zone_to_confirm
-        return prompts.ALCALDIA_PLACE[self._language].format(alcaldia=match.alcaldia)
-
-    # ------------------------------------------------------------ closed options
-
-    def _take_availability(self, data: dict[str, Any]) -> dict[str, Any]:
-        value = data.get("availability")
-        if value not in AVAILABILITY:
-            return {}
-        self._availability = value
-        return {"availability": value}
-
-    def _take_shift(self, data: dict[str, Any]) -> dict[str, Any]:
-        value = data.get("preferred_shift")
-        if value not in SHIFTS:
-            return {}
-        self._shift = value
-        return {"preferred_shift": value}
+        alcaldia = self._zone_to_confirm.match.alcaldia
+        return prompts.ALCALDIA_PLACE[self._language].format(alcaldia=alcaldia)
 
     # ------------------------------------------------------------ experience
 
@@ -369,7 +361,7 @@ class Interview:
         values: dict[prompts.SummaryField, str] = {
             "full_name": " ".join(self._name_words),
             "license": prompts.YES[lang],
-            "zone": prompts.ALCALDIA_PLACE[lang].format(alcaldia=self._zone[0].alcaldia),
+            "zone": prompts.ALCALDIA_PLACE[lang].format(alcaldia=self._zone.match.alcaldia),
             "availability": prompts.OPTION_NAMES[self._availability][lang],
             "preferred_shift": prompts.OPTION_NAMES[self._shift][lang],
             "experience": self._experience_text(),
@@ -396,7 +388,6 @@ class Interview:
     def _create_application(self) -> dict[str, Any]:
         """The application: system data first, then the candidate's, as in campos-solicitud.md."""
         assert self._zone is not None and self._experience is not None and self._start_date
-        zone, zone_raw = self._zone
         return {
             "application_id": str(uuid.uuid4()),
             "vacancy_id": self._vacancy_id,
@@ -404,8 +395,8 @@ class Interview:
             "language": self._language,
             "full_name": " ".join(self._name_words),
             "has_valid_license": True,
-            "zone": zone.zone,
-            "zone_raw": zone_raw,
+            "zone": self._zone.match.zone,
+            "zone_raw": self._zone.raw,
             "availability": self._availability,
             "preferred_shift": self._shift,
             "has_delivery_experience": self._experience.has,
@@ -422,10 +413,14 @@ class Interview:
                 return m["content"]
         return prompts.GREETING
 
+    def _pending_for_extraction(self) -> str:
+        step = "ask_last_name" if self._step == "ask_name" and self._name_words else self._step
+        return prompts.PENDING_STEPS[step].format(place=self._place_to_confirm())
+
     def _extract(self, message: str) -> tuple[str, dict[str, Any], float]:
         """Returns the raw JSON, the same JSON as a dict, and the seconds the call took."""
         user = prompts.EXTRACTION_USER.format(
-            pending=prompts.PENDING_LAST_NAME if self._name_words else prompts.PENDING_FULL_NAME,
+            pending=self._pending_for_extraction(),
             last_sazi=self._last_sazi(),
             candidate=message,
         )
@@ -493,6 +488,12 @@ def _timed_complete(
     start = time.perf_counter()
     text = client.complete(messages, schema)
     return text, round(time.perf_counter() - start, 3)
+
+
+def _option(data: dict[str, Any], field: str, options: tuple[str, ...]) -> str | None:
+    """The closed option's value if it is exactly one of the options; None otherwise."""
+    value = data.get(field)
+    return value if isinstance(value, str) and value in options else None
 
 
 def _valid_years(value: Any) -> float | None:
