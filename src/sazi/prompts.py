@@ -363,7 +363,8 @@ START_TODAY_ACKNOWLEDGEMENT: dict[Language, str] = {
     "es": "Perfecto, a partir de hoy, {date}.",
 }
 
-SUMMARY_INTRO: dict[Language, str] = {"en": "Here's your summary:", "es": "Este es tu resumen:"}
+# Sent as is, so the Spanish one avoids "tú": the model can't switch it to "usted".
+SUMMARY_INTRO: dict[Language, str] = {"en": "Here's your summary:", "es": "Este es el resumen:"}
 SUMMARY_QUESTION: dict[Language, str] = {
     "en": "Is everything correct?",
     "es": "¿Está todo correcto?",
