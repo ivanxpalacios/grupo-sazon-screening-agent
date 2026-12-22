@@ -1,16 +1,23 @@
 import json
 import re
 import time
+import uuid
 import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
-from typing import Any, Literal
+from datetime import date, datetime
+from typing import Any, Literal, cast
 
 from sazi import prompts
 from sazi.models import Message, ModelClient, ProviderError
 from sazi.prompts import Language, Situation
-from sazi.zones import ZoneCatalog
+from sazi.start_date import (
+    MEXICO_CITY,
+    compute_start_date,
+    format_date,
+    today_in_mexico_city,
+)
+from sazi.zones import ZoneCatalog, ZoneMatch
 
 Clock = Callable[[], datetime]
 
@@ -32,7 +39,40 @@ Step = Literal[
 ]
 End = Literal["application_created", "closed_no_license", "closed_withdrawal"]
 
-IMPLEMENTED_STEPS: frozenset[Step] = frozenset({"ask_name"})
+IMPLEMENTED_STEPS: frozenset[Step] = frozenset(
+    {
+        "ask_name", "ask_license", "ask_zone", "confirm_zone", "ask_availability", "ask_schedule",
+        "ask_experience", "ask_start", "show_summary",
+    }
+)
+
+
+AVAILABILITY = ("full_time", "part_time", "weekends_only")
+SHIFTS = ("morning", "afternoon", "evening", "flexible")
+
+
+@dataclass(frozen=True)
+class FoundZone:
+    match: ZoneMatch
+    raw: str
+    """The whole message the zone came from (zone_raw)."""
+
+
+@dataclass(frozen=True)
+class Experience:
+    has: bool
+    years: float | None = None
+    places: list[str] | None = None
+
+    @property
+    def missing(self) -> list[Literal["years", "places"]]:
+        """The details still missing; none when there is no experience."""
+        missing: list[Literal["years", "places"]] = []
+        if self.has and self.years is None:
+            missing.append("years")
+        if self.has and self.places is None:
+            missing.append("places")
+        return missing
 
 
 @dataclass(frozen=True)
@@ -43,7 +83,8 @@ class Turn:
     extraction_raw: str
     accepted: dict[str, Any]
     language: Language
-    writing_instruction: str
+    writing_instruction: str | None
+    """None when the code wrote Sazi's message without the model."""
     seconds: dict[str, float]
 
 
@@ -83,6 +124,15 @@ class Interview:
         self._language: Language = "en"
         # Empty: no name; one word: first name only; two or more: full name.
         self._name_words: list[str] = []
+        self._license: bool | None = None
+        # The zone found, first to confirm, then confirmed.
+        self._zone_to_confirm: FoundZone | None = None
+        self._zone: FoundZone | None = None
+        self._availability: str | None = None
+        self._shift: str | None = None
+        self._experience: Experience | None = None
+        self._start_date: date | None = None
+        self._application: dict[str, Any] | None = None
         self._conversation: list[Message] = []
 
     def start(self) -> Reply:
@@ -98,10 +148,23 @@ class Interview:
 
         raw, data, extraction_seconds = self._extract(message)
         self._take_language(data)
-        accepted = self._take_name(data, message)
+        accepted = self._take(pending, data, message)
+        self._step = self._next_step()
 
-        instruction = self._instruction(self._situation(accepted))
-        text, writing_seconds = self._write(instruction)
+        seconds = {"extraction": extraction_seconds}
+        instruction: str | None = None
+        if self._application is not None:
+            instruction = self._closing_instruction("application_created")
+            text, seconds["writing"] = self._write(instruction)
+        elif self._step == "show_summary":
+            # Written by the code and sent as is.
+            text = self._summary()
+            if "start_date" in accepted:
+                text = f"{self._start_acknowledgement()} {text}"
+        else:
+            again = not accepted and self._step == pending
+            instruction = self._instruction(self._situation(), again)
+            text, seconds["writing"] = self._write(instruction)
         self._conversation.append({"role": "assistant", "content": text})
         turn = Turn(
             pending_step=pending,
@@ -109,9 +172,67 @@ class Interview:
             accepted=accepted,
             language=self._language,
             writing_instruction=instruction,
-            seconds={"extraction": extraction_seconds, "writing": writing_seconds},
+            seconds=seconds,
         )
-        return TurnReply(message=text, step=self._step, turn=turn)
+        end: End | None = "application_created" if self._application is not None else None
+        return TurnReply(
+            message=text, step=self._step, end=end, application=self._application, turn=turn
+        )
+
+    def _take(self, pending: Step, data: dict[str, Any], message: str) -> dict[str, Any]:
+        """Applies the pending step's answer; returns what was accepted, empty if nothing valid."""
+        match pending:
+            case "ask_name":
+                return self._take_name(data, message)
+            case "ask_license":
+                return self._take_license(data)
+            case "ask_zone":
+                return self._take_zone(data, message)
+            case "confirm_zone":
+                return self._take_zone_confirmation(data)
+            case "ask_availability":
+                self._availability = _option(data, "availability", AVAILABILITY)
+                return {"availability": self._availability} if self._availability else {}
+            case "ask_schedule":
+                self._shift = _option(data, "preferred_shift", SHIFTS)
+                return {"preferred_shift": self._shift} if self._shift else {}
+            case "ask_experience":
+                return self._take_experience(data)
+            case "ask_start":
+                return self._take_start(data)
+            case "show_summary":
+                return self._take_summary_confirmation(data)
+        raise NotImplementedError(f"Step {pending} is not implemented yet.")
+
+    def _next_step(self) -> Step:
+        """The first piece of data still missing, in the order of the flow."""
+        if len(self._name_words) < 2:
+            return "ask_name"
+        if self._license is None:
+            return "ask_license"
+        if not self._license:
+            return "confirm_no_license"
+        if self._zone_to_confirm is not None:
+            return "confirm_zone"
+        if self._zone is None:
+            return "ask_zone"
+        if self._availability is None:
+            return "ask_availability"
+        if self._shift is None:
+            return "ask_schedule"
+        if self._experience is None:
+            return "ask_experience"
+        if self._experience.missing:
+            return "ask_experience_details"
+        if self._start_date is None:
+            return "ask_start"
+        return "show_summary"
+
+    def _situation(self) -> Situation:
+        """What Sazi must write for the step the code chose."""
+        if self._step == "ask_name" and self._name_words:
+            return "ask_last_name"
+        return cast(Situation, self._step)
 
     # ------------------------------------------------------------ language
 
@@ -142,16 +263,147 @@ class Interview:
         self._name_words = _format_name(" ".join([*known, *words])).split()
         if len(self._name_words) == 1:
             return {"partial_name": self._name_words[0]}
-        self._step = "ask_license"
         return {"full_name": " ".join(self._name_words)}
 
-    def _situation(self, accepted: dict[str, Any]) -> Situation:
-        """What Sazi must write, given the name so far and what this turn accepted."""
-        if len(self._name_words) >= 2:
-            return "ask_license"
-        if not accepted:
-            return "ask_last_name_again" if self._name_words else "ask_name_again"
-        return "ask_last_name"
+    # ------------------------------------------------------------ license
+
+    def _take_license(self, data: dict[str, Any]) -> dict[str, Any]:
+        has_license = data.get("has_valid_license")
+        if not isinstance(has_license, bool):
+            return {}
+        self._license = has_license
+        return {"has_valid_license": has_license}
+
+    # ------------------------------------------------------------ zone
+
+    def _take_zone(self, data: dict[str, Any], message: str) -> dict[str, Any]:
+        place = data.get("zone_place")
+        if not isinstance(place, str):
+            return {}
+        match = self._zones.look_up(place)
+        if match is None:
+            return {}
+        self._zone_to_confirm = FoundZone(match, message)
+        return {"zone_to_confirm": match.zone}
+
+    def _take_zone_confirmation(self, data: dict[str, Any]) -> dict[str, Any]:
+        """A yes confirms the zone; a no drops it, so Sazi asks for the zone again."""
+        confirmation = data.get("confirmation")
+        if self._zone_to_confirm is None or confirmation not in ("yes", "no"):
+            return {}
+        if confirmation == "no":
+            self._zone_to_confirm = None
+            return {}
+        self._zone, self._zone_to_confirm = self._zone_to_confirm, None
+        return {"zone": self._zone.match.zone, "zone_raw": self._zone.raw}
+
+    def _missing_experience(self) -> str:
+        missing = self._experience.missing if self._experience else []
+        return " and ".join(prompts.EXPERIENCE_DETAILS[m] for m in missing)
+
+    def _place_to_confirm(self) -> str:
+        if self._zone_to_confirm is None:
+            return ""
+        alcaldia = self._zone_to_confirm.match.alcaldia
+        return prompts.ALCALDIA_PLACE[self._language].format(alcaldia=alcaldia)
+
+    # ------------------------------------------------------------ experience
+
+    def _take_experience(self, data: dict[str, Any]) -> dict[str, Any]:
+        """A no leaves years and places empty; a yes keeps whatever valid details came with it."""
+        has = data.get("has_delivery_experience")
+        if not isinstance(has, bool):
+            return {}
+        self._experience = Experience(has=has)
+        if has:
+            self._experience = Experience(
+                has=True,
+                years=_valid_years(data.get("experience_years")),
+                places=_valid_places(data.get("experience_places")),
+            )
+        e = self._experience
+        return {
+            "has_delivery_experience": e.has,
+            "experience_years": e.years,
+            "experience_places": e.places,
+        }
+
+    # ------------------------------------------------------------ start date
+
+    def _take_start(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Computed with the clock at the turn the candidate answers; never recomputed."""
+        start = compute_start_date(data.get("start_form"), self._clock())
+        if start is None:
+            return {}
+        self._start_date = start
+        return {"start_date": start.isoformat()}
+
+    def _today(self) -> date:
+        return today_in_mexico_city(self._clock())
+
+    def _start_acknowledgement(self) -> str:
+        assert self._start_date is not None
+        today = self._today()
+        if self._start_date == today:
+            template = prompts.START_TODAY_ACKNOWLEDGEMENT
+        else:
+            template = prompts.START_ACKNOWLEDGEMENT
+        date_text = format_date(self._start_date, today=today, language=self._language)
+        return template[self._language].format(date=date_text)
+
+    # ------------------------------------------------------------ summary
+
+    def _summary(self) -> str:
+        """The summary template: intro, labeled list and the closing question."""
+        assert self._zone is not None and self._availability and self._shift
+        assert self._experience is not None and self._start_date is not None
+        lang = self._language
+        values: dict[prompts.SummaryField, str] = {
+            "full_name": " ".join(self._name_words),
+            "license": prompts.YES[lang],
+            "zone": prompts.ALCALDIA_PLACE[lang].format(alcaldia=self._zone.match.alcaldia),
+            "availability": prompts.OPTION_NAMES[self._availability][lang],
+            "preferred_shift": prompts.OPTION_NAMES[self._shift][lang],
+            "experience": self._experience_text(),
+            "start_date": format_date(self._start_date, today=self._today(), language=lang),
+        }
+        lines = [f"- {prompts.SUMMARY_LABELS[f][lang]}: {value}" for f, value in values.items()]
+        return "\n".join([prompts.SUMMARY_INTRO[lang], *lines, prompts.SUMMARY_QUESTION[lang]])
+
+    def _experience_text(self) -> str:
+        e, lang = self._experience, self._language
+        if e is None or not e.has or e.years is None or e.places is None:
+            return prompts.NO[lang]
+        one, many = prompts.YEARS[lang]
+        years = (one if e.years == 1 else many).format(n=f"{e.years:g}")
+        return prompts.EXPERIENCE_VALUE[lang].format(years=years, places=", ".join(e.places))
+
+    def _take_summary_confirmation(self, data: dict[str, Any]) -> dict[str, Any]:
+        """A yes creates the application; anything else shows the summary again."""
+        if data.get("confirmation") != "yes":
+            return {}
+        self._application = self._create_application()
+        return {"confirmation": "yes"}
+
+    def _create_application(self) -> dict[str, Any]:
+        """The application: system data first, then the candidate's, as in campos-solicitud.md."""
+        assert self._zone is not None and self._experience is not None and self._start_date
+        return {
+            "application_id": str(uuid.uuid4()),
+            "vacancy_id": self._vacancy_id,
+            "created_at": self._clock().astimezone(MEXICO_CITY).isoformat(timespec="seconds"),
+            "language": self._language,
+            "full_name": " ".join(self._name_words),
+            "has_valid_license": True,
+            "zone": self._zone.match.zone,
+            "zone_raw": self._zone.raw,
+            "availability": self._availability,
+            "preferred_shift": self._shift,
+            "has_delivery_experience": self._experience.has,
+            "experience_years": self._experience.years,
+            "experience_places": self._experience.places,
+            "start_date": self._start_date.isoformat(),
+        }
 
     # ------------------------------------------------------------ model
 
@@ -161,10 +413,14 @@ class Interview:
                 return m["content"]
         return prompts.GREETING
 
+    def _pending_for_extraction(self) -> str:
+        step = "ask_last_name" if self._step == "ask_name" and self._name_words else self._step
+        return prompts.PENDING_STEPS[step].format(place=self._place_to_confirm())
+
     def _extract(self, message: str) -> tuple[str, dict[str, Any], float]:
         """Returns the raw JSON, the same JSON as a dict, and the seconds the call took."""
         user = prompts.EXTRACTION_USER.format(
-            pending=prompts.PENDING_LAST_NAME if self._name_words else prompts.PENDING_FULL_NAME,
+            pending=self._pending_for_extraction(),
             last_sazi=self._last_sazi(),
             candidate=message,
         )
@@ -184,16 +440,34 @@ class Interview:
             raise ProviderError(f"Extraction did not return a JSON object: {raw[:200]!r}")
         return raw, data, seconds
 
-    def _instruction(self, situation: Situation) -> str:
-        """The writing call's final system message: step, first name, language and reference
+    def _instruction(self, situation: Situation, again: bool) -> str:
+        """The writing call's final system message: situation, first name, language and reference
         question."""
         what_to_do, reference = prompts.SITUATIONS[situation]
         return prompts.WRITING_STEP.format(
-            step=self._step,
-            instruction=what_to_do,
+            situation=situation,
+            instruction=what_to_do.format(missing=self._missing_experience())
+            + (prompts.ASK_AGAIN if again else ""),
             first_name=self._name_words[0] if self._name_words else "unknown",
             language=prompts.LANGUAGE_NAMES[self._language],
-            reference=prompts.REFERENCE_QUESTIONS[reference][self._language],
+            wording=prompts.REFERENCE_WORDING.format(
+                text=prompts.REFERENCE_QUESTIONS[reference][self._language].format(
+                    place=self._place_to_confirm()
+                )
+            ),
+        )
+
+    def _closing_instruction(self, closing: prompts.Closing) -> str:
+        """The writing call's final system message for a closing: the fixed text to copy."""
+        what_to_do, texts = prompts.CLOSINGS[closing]
+        return prompts.WRITING_STEP.format(
+            situation=closing,
+            instruction=what_to_do,
+            first_name=self._name_words[0],
+            language=prompts.LANGUAGE_NAMES[self._language],
+            wording=prompts.FIXED_WORDING.format(
+                text=texts[self._language].format(name=self._name_words[0])
+            ),
         )
 
     def _write(self, instruction: str) -> tuple[str, float]:
@@ -214,6 +488,28 @@ def _timed_complete(
     start = time.perf_counter()
     text = client.complete(messages, schema)
     return text, round(time.perf_counter() - start, 3)
+
+
+def _option(data: dict[str, Any], field: str, options: tuple[str, ...]) -> str | None:
+    """The closed option's value if it is exactly one of the options; None otherwise."""
+    value = data.get(field)
+    return value if isinstance(value, str) and value in options else None
+
+
+def _valid_years(value: Any) -> float | None:
+    """Years rounded to one decimal; None unless the result is greater than 0."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    years = round(float(value), 1)
+    return years if years > 0 else None
+
+
+def _valid_places(value: Any) -> list[str] | None:
+    """The non-empty places; None for an empty list."""
+    if not isinstance(value, list):
+        return None
+    places = [p.strip() for p in value if isinstance(p, str) and p.strip()]
+    return places or None
 
 
 def _normalize(text: str) -> str:
