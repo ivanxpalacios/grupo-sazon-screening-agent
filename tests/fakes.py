@@ -3,7 +3,7 @@
 import json
 from typing import Any
 
-from sazi.models import Message, StageConfig
+from sazi.models import Message, ModelTimeout, StageConfig
 from sazi.zones import CatalogRow, ZoneCatalog
 
 
@@ -25,6 +25,12 @@ def extraction(**fields: Any) -> dict[str, Any]:
     return base | fields
 
 
+def _fail_if_asked(fake: "FakeExtractor | FakeWriter") -> None:
+    if fake.fail_next:
+        fake.fail_next = False
+        raise ModelTimeout("the fake model failed on purpose")
+
+
 class FakeExtractor:
     """Returns pre-written extraction JSON, in order."""
 
@@ -32,8 +38,11 @@ class FakeExtractor:
         self.stage = _stage(0)
         self._outputs = list(outputs)
         self.calls: list[tuple[list[Message], dict[str, Any] | None]] = []
+        # True: the next call fails like a model that took too long, without using an output.
+        self.fail_next = False
 
     def complete(self, messages: list[Message], schema: dict[str, Any] | None = None) -> str:
+        _fail_if_asked(self)
         self.calls.append((messages, schema))
         return json.dumps(self._outputs.pop(0))
 
@@ -44,8 +53,11 @@ class FakeWriter:
     def __init__(self) -> None:
         self.stage = _stage(0.7)
         self.calls: list[list[Message]] = []
+        # True: the next call fails like a model that took too long, and is not kept.
+        self.fail_next = False
 
     def complete(self, messages: list[Message], schema: dict[str, Any] | None = None) -> str:
+        _fail_if_asked(self)
         self.calls.append(messages)
         return f"[sazi {len(self.calls)}]"
 

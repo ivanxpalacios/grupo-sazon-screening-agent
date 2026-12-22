@@ -7,14 +7,15 @@ and what each model receives.
 import json
 import uuid
 import unicodedata
+from dataclasses import replace
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
 import pytest
 
-from sazi.interview import Interview
-from sazi.models import ProviderError
+from sazi.interview import Interview, TurnReply
+from sazi.models import ModelTimeout, ProviderError
 
 from fakes import SAMPLE_CATALOG, FakeExtractor, FakeWriter, extraction
 
@@ -1956,3 +1957,49 @@ def test_with_an_off_topic_question_the_acknowledgement_goes_first() -> None:
     interview.respond("evenings. Is there a uniform?")
 
     assert "after the acknowledgement" in writer.last_instruction
+
+
+# ------------------------------------------------------------ a failed model call
+
+
+def comparable(reply: TurnReply) -> TurnReply:
+    """The reply without what changes from one run to another: the seconds and the application id."""
+    application = reply.application and {k: v for k, v in reply.application.items() if k != "application_id"}
+    return replace(reply, application=application, turn=replace(reply.turn, seconds={}))
+
+
+# The turn whose reply is the summary, which the code writes without the writing model: the
+# answer to the start date, the last data asked for.
+SUMMARY_TURN = next(turn for turn, (_, e) in enumerate(HAPPY_PATH) if e["start_form"])
+
+
+@pytest.mark.parametrize(
+    ("stage", "failing_turn"),
+    [("extraction", turn) for turn in range(len(HAPPY_PATH))]
+    + [("writing", turn) for turn in range(len(HAPPY_PATH)) if turn != SUMMARY_TURN],
+)
+def test_retrying_after_a_failed_model_call_gives_what_the_interview_gives_without_the_failure(
+    stage: Literal["extraction", "writing"], failing_turn: int
+) -> None:
+    outputs = [e for _, e in HAPPY_PATH]
+    expected, expected_extractor, expected_writer = make(*outputs)
+    if stage == "writing":
+        # The extraction worked the first time: the retry extracts the same message again.
+        outputs.insert(failing_turn, outputs[failing_turn])
+    interview, extractor, writer = make(*outputs)
+    expected.start()
+    interview.start()
+
+    for turn, (message, _) in enumerate(HAPPY_PATH):
+        if turn == failing_turn:
+            (extractor if stage == "extraction" else writer).fail_next = True
+            with pytest.raises(ModelTimeout):
+                interview.respond(message)
+        assert comparable(interview.respond(message)) == comparable(expected.respond(message))
+
+    if stage == "writing":
+        # Both extractions of the failing turn received the same thing.
+        before_failure = extractor.calls.pop(failing_turn)
+        assert before_failure == extractor.calls[failing_turn]
+    assert extractor.calls == expected_extractor.calls
+    assert writer.calls == expected_writer.calls
