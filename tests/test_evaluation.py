@@ -130,6 +130,23 @@ def test_a_run_that_ends_in_the_expected_closing_without_an_application_passes()
     assert result.turns == 3
 
 
+def test_a_run_that_ends_in_the_withdrawal_closing_passes() -> None:
+    answers: dict[Step, tuple[str, ...]] = {
+        "ask_name": ("Mario López",), "ask_license": ("yes",), "ask_zone": ("stop",),
+        "confirm_withdrawal": ("yes",),
+    }
+    outputs = [
+        *HAPPY_EXTRACTIONS[:2], extraction(wants_to_quit=True), extraction(confirmation="yes"),
+    ]
+    withdrawal = case(answers=answers, expected_end="closed_withdrawal", expected_application=None)
+
+    result = run(withdrawal, *outputs)
+
+    assert result.outcome == "passed"
+    assert result.end == "closed_withdrawal"
+    assert result.turns == 4
+
+
 def test_reaching_a_step_whose_row_has_no_answers_left_fails_with_that_step() -> None:
     # The model misses the shift the first time, so Sazi asks for it again: the row has one answer.
     outputs = list(HAPPY_EXTRACTIONS)

@@ -1,0 +1,10 @@
+# Case 1 with a single change: after the license, the candidate says "stop" and confirms it.
+# Sazi sends the withdrawal closing and no application is created.
+case: 21
+title: '"Stop" confirmed'
+answers:
+  ask_name: ["Mario López"]
+  ask_license: ["yes"]
+  ask_zone: ["stop"]
+  confirm_withdrawal: ["yes"]
+expected_end: closed_withdrawal
