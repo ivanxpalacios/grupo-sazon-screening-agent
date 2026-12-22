@@ -1156,3 +1156,184 @@ def test_back_from_the_summary_the_confirmation_does_not_replace_data_already_gi
     assert reply.step == "show_summary"
     assert reply.turn.accepted == {"has_valid_license": True}
     assert reply.message == SUMMARY.format(start="Thursday, January 14")
+
+
+# ------------------------------------------------------------ withdrawal
+
+WITHDRAWAL_QUESTION = "Just to confirm: do you want to stop the interview here?"
+
+
+def test_wanting_to_quit_asks_to_confirm_it_and_ignores_the_rest_of_the_message() -> None:
+    stop = extraction(wants_to_quit=True, zone_place="Coyoacán", zone_outside_mexico_city=False)
+    interview, extractor, writer = walk(2, stop)
+
+    reply = interview.respond("I live in Coyoacán but actually, stop")
+
+    assert reply.step == "confirm_withdrawal"
+    assert reply.end is None and reply.application is None
+    assert reply.turn.accepted == {"wants_to_quit": True}
+    assert "confirm_withdrawal" in writer.last_instruction
+    assert WITHDRAWAL_QUESTION in writer.last_instruction
+
+
+def test_confirming_the_withdrawal_closes_with_the_fixed_text_and_saves_nothing() -> None:
+    interview, extractor, writer = walk(2, extraction(wants_to_quit=True), extraction(confirmation="yes"))
+    interview.respond("stop")
+
+    reply = interview.respond("yes")
+
+    assert extractor.calls[-1][0][-1]["content"].startswith(
+        "Pending step: confirm the candidate wants to stop the interview\n"
+    )
+    assert reply.end == "closed_withdrawal"
+    assert reply.application is None
+    assert '"No problem, Mario. Take care!"' in writer.last_instruction
+    assert "exactly" in writer.last_instruction
+    with pytest.raises(RuntimeError):
+        interview.respond("wait")
+
+
+def test_saying_again_that_they_want_to_stop_confirms_the_withdrawal() -> None:
+    interview, _, _ = walk(2, extraction(wants_to_quit=True), extraction(wants_to_quit=True))
+    interview.respond("stop")
+
+    assert interview.respond("I said stop").end == "closed_withdrawal"
+
+
+def test_not_wanting_to_stop_goes_back_to_the_pending_question() -> None:
+    interview, _, writer = walk(2, extraction(wants_to_quit=True), extraction(confirmation="no"))
+    interview.respond("stop")
+
+    reply = interview.respond("no, let's go on")
+
+    assert reply.step == "ask_zone"
+    assert reply.end is None
+    assert reply.turn.accepted == {"confirmation": "no"}
+    assert "Which neighborhood (colonia) and city do you live in?" in writer.last_instruction
+    assert "Going back to the previous question" in writer.last_instruction
+    assert "rephrasing" not in writer.last_instruction
+
+
+def test_an_answer_to_the_withdrawal_question_without_a_yes_or_no_is_asked_again() -> None:
+    interview, _, writer = walk(2, extraction(wants_to_quit=True), extraction())
+    interview.respond("stop")
+
+    reply = interview.respond("hmm")
+
+    assert reply.step == "confirm_withdrawal"
+    assert reply.end is None
+    assert "rephrasing" in writer.last_instruction
+    assert WITHDRAWAL_QUESTION in writer.last_instruction
+
+
+def test_data_in_the_answer_to_the_withdrawal_question_is_not_saved() -> None:
+    back = extraction(confirmation="no", zone_place="Coyoacán", zone_outside_mexico_city=False)
+    interview, _, _ = walk(2, extraction(wants_to_quit=True), back)
+    interview.respond("stop")
+
+    reply = interview.respond("no, sorry. I live in Coyoacán")
+
+    assert reply.step == "ask_zone"
+    assert reply.turn.accepted == {"confirmation": "no"}
+
+
+def test_stopping_before_giving_a_name_closes_without_a_name() -> None:
+    interview, _, writer = make(extraction(wants_to_quit=True), extraction(confirmation="yes"))
+    interview.start()
+    interview.respond("stop")
+
+    reply = interview.respond("yes")
+
+    assert reply.end == "closed_withdrawal"
+    assert '"No problem. Take care!"' in writer.last_instruction
+    assert "first name: unknown." in writer.last_instruction
+
+
+def test_from_the_license_confirmation_a_no_to_stopping_goes_back_to_it() -> None:
+    stop = extraction(wants_to_quit=True, has_valid_license=True)
+    interview, _, writer = walk(1, extraction(has_valid_license=False), stop, extraction(confirmation="no"))
+    interview.respond("no")
+
+    asked = interview.respond("I do have one... no, forget it, stop")
+    reply = interview.respond("no")
+
+    assert asked.step == "confirm_withdrawal"
+    assert reply.step == "confirm_no_license"
+    assert "Just to confirm: you don't have a valid driver's license right now?" in writer.last_instruction
+
+
+def test_from_the_zone_confirmation_a_yes_in_the_stop_message_does_not_confirm_the_zone() -> None:
+    stop = extraction(wants_to_quit=True, confirmation="yes")
+    interview, _, writer = walk(3, stop, extraction(confirmation="no"))
+
+    asked = interview.respond("yes, but I want to stop")
+    reply = interview.respond("no")
+
+    assert asked.step == "confirm_withdrawal"
+    assert reply.step == "confirm_zone"
+    assert "Just to confirm: Coyoacán, Mexico City?" in writer.last_instruction
+
+
+def test_from_the_summary_stopping_creates_no_application_and_a_no_shows_the_summary_again() -> None:
+    stop = extraction(wants_to_quit=True, confirmation="yes")
+    interview, _, writer = walk(8, stop, extraction(confirmation="no"))
+
+    asked = interview.respond("yes... no, actually stop")
+    calls = len(writer.calls)
+    reply = interview.respond("no")
+
+    assert asked.step == "confirm_withdrawal"
+    assert asked.end is None and asked.application is None
+    assert reply.step == "show_summary"
+    assert reply.message == SUMMARY.format(start="Thursday, January 14")
+    assert len(writer.calls) == calls
+
+
+def test_from_the_summary_confirming_the_withdrawal_creates_no_application() -> None:
+    interview, _, _ = walk(8, extraction(wants_to_quit=True), extraction(confirmation="yes"))
+    interview.respond("stop")
+
+    reply = interview.respond("yes")
+
+    assert reply.end == "closed_withdrawal"
+    assert reply.application is None
+
+
+def test_after_a_partial_name_a_no_to_stopping_asks_for_the_last_name_again() -> None:
+    interview, _, writer = make(
+        extraction(full_name="Mario"), extraction(wants_to_quit=True), extraction(confirmation="no")
+    )
+    interview.start()
+    interview.respond("Mario")
+    interview.respond("stop")
+
+    reply = interview.respond("no")
+
+    assert reply.step == "ask_name"
+    assert "What's your last name?" in writer.last_instruction
+
+
+def test_a_license_no_in_the_stop_message_is_ignored() -> None:
+    stop = extraction(wants_to_quit=True, has_valid_license=False, availability="part_time")
+    interview, _, writer = walk(4, stop, extraction(confirmation="no"))
+
+    interview.respond("part time... no, I don't have a license anyway, stop")
+    reply = interview.respond("no")
+
+    assert reply.step == "ask_availability"
+    assert reply.turn.accepted == {"confirmation": "no"}
+
+
+def test_the_withdrawal_in_spanish_uses_the_spanish_question_and_closing() -> None:
+    stop = extraction(wants_to_quit=True, language_words=["ya", "quiero"], language="es")
+    yes = extraction(confirmation="yes", language_words=["sí"], language="es")
+    interview, _, writer = walk_in_spanish(2, stop, yes)
+
+    interview.respond("ya no quiero")
+    assert "Solo para confirmar: ¿quieres dejar la entrevista aquí?" in writer.last_instruction
+
+    reply = interview.respond("sí")
+
+    assert reply.end == "closed_withdrawal"
+    assert '"Sin problema, Mario. ¡Que te vaya bien!"' in writer.last_instruction
+    assert "Write in Spanish." in writer.last_instruction

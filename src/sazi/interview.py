@@ -44,7 +44,7 @@ IMPLEMENTED_STEPS: frozenset[Step] = frozenset(
     {
         "ask_name", "ask_license", "confirm_no_license", "ask_zone", "ask_postal_code",
         "confirm_zone", "ask_availability", "ask_schedule", "ask_experience", "ask_start",
-        "show_summary",
+        "confirm_withdrawal", "show_summary",
     }
 )
 
@@ -138,6 +138,8 @@ class Interview:
         self._start_date: date | None = None
         # Start answers that gave no valid date: from the second, Sazi adds examples.
         self._failed_start_answers = 0
+        # The candidate said they want to stop: Sazi waits for them to confirm it.
+        self._withdrawal_to_confirm = False
         self._application: dict[str, Any] | None = None
         self._end: End | None = None
         self._conversation: list[Message] = []
@@ -157,7 +159,14 @@ class Interview:
 
         raw, data, extraction_seconds = self._extract(message)
         self._take_language(data)
-        accepted = self._take_license_correction(data) | self._take(pending, data, message)
+        if data.get("wants_to_quit") is True and pending != "confirm_withdrawal":
+            # First priority: the rest of the message is ignored.
+            self._withdrawal_to_confirm = True
+            accepted: dict[str, Any] = {"wants_to_quit": True}
+        elif pending == "confirm_withdrawal":
+            accepted = self._take_withdrawal_confirmation(data)
+        else:
+            accepted = self._take_license_correction(data) | self._take(pending, data, message)
         self._step = self._next_step()
 
         seconds = {"extraction": extraction_seconds}
@@ -174,7 +183,8 @@ class Interview:
             again = not accepted and (
                 self._step == pending or self._zone_question == "ask_postal_code_again"
             )
-            instruction = self._instruction(self._situation(), again)
+            back = pending == "confirm_withdrawal" and self._step != pending
+            instruction = self._instruction(self._situation(), again, back)
             text, seconds["writing"] = self._write(instruction)
         self._conversation.append({"role": "assistant", "content": text})
         turn = Turn(
@@ -217,7 +227,10 @@ class Interview:
         raise NotImplementedError(f"Step {pending} is not implemented yet.")
 
     def _next_step(self) -> Step:
-        """The first piece of data still missing, in the order of the flow."""
+        """The withdrawal to confirm, if any; otherwise the first piece of data still missing, in
+        the order of the flow."""
+        if self._withdrawal_to_confirm:
+            return "confirm_withdrawal"
         if len(self._name_words) < 2:
             return "ask_name"
         if self._license is None:
@@ -247,6 +260,22 @@ class Interview:
         if self._step == "ask_zone" and self._zone_question == "ask_colonia":
             return "ask_colonia"
         return cast(Situation, self._step)
+
+    # ------------------------------------------------------------ withdrawal
+
+    def _take_withdrawal_confirmation(self, data: dict[str, Any]) -> dict[str, Any]:
+        """A yes (or saying again that they want to stop) closes the interview; a no goes back to
+        the pending question. The data in this message is ignored either way."""
+        confirmation = data.get("confirmation")
+        if confirmation is None and data.get("wants_to_quit") is True:
+            confirmation = "yes"
+        if confirmation not in ("yes", "no"):
+            return {}
+        if confirmation == "yes":
+            self._end = "closed_withdrawal"
+        else:
+            self._withdrawal_to_confirm = False
+        return {"confirmation": confirmation}
 
     # ------------------------------------------------------------ language
 
@@ -520,11 +549,13 @@ class Interview:
             raise ProviderError(f"Extraction did not return a JSON object: {raw[:200]!r}")
         return raw, data, seconds
 
-    def _instruction(self, situation: Situation, again: bool) -> str:
+    def _instruction(self, situation: Situation, again: bool, back: bool = False) -> str:
         """The writing call's final system message: situation, first name, language and reference
-        question."""
+        question. `back`: the candidate chose not to stop, so Sazi goes back to the question."""
         what_to_do, reference = prompts.SITUATIONS[situation]
         instruction = what_to_do.format(missing=self._missing_experience())
+        if back:
+            instruction = prompts.BACK_AFTER_WITHDRAWAL[self._language] + instruction
         if again:
             instruction += prompts.ASK_AGAIN
             if situation == "ask_start" and self._failed_start_answers >= 2:
@@ -544,14 +575,18 @@ class Interview:
     def _closing_instruction(self, closing: prompts.Closing) -> str:
         """The writing call's final system message for a closing: the fixed text to copy."""
         what_to_do, texts = prompts.CLOSINGS[closing]
+        text = texts[self._language]
+        if self._name_words:
+            text = text.format(name=self._name_words[0])
+        else:
+            # Only a withdrawal can come before the name: its closing goes without one.
+            text = text.replace(", {name}", "")
         return prompts.WRITING_STEP.format(
             situation=closing,
             instruction=what_to_do,
-            first_name=self._name_words[0],
+            first_name=self._name_words[0] if self._name_words else "unknown",
             write_in=prompts.WRITE_IN[self._language],
-            wording=prompts.FIXED_WORDING.format(
-                text=texts[self._language].format(name=self._name_words[0])
-            ),
+            wording=prompts.FIXED_WORDING.format(text=text),
         )
 
     def _write(self, instruction: str) -> tuple[str, float]:

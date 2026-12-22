@@ -3,12 +3,12 @@ from typing import Any, Literal
 Language = Literal["en", "es"]
 Reference = Literal[
     "full_name", "last_name", "license", "confirm_no_license", "zone", "colonia", "postal_code",
-    "confirm_zone", "availability", "shift", "experience", "start",
+    "confirm_zone", "availability", "shift", "experience", "start", "confirm_withdrawal",
 ]
 Situation = Literal[
     "ask_name", "ask_last_name", "ask_license", "confirm_no_license", "ask_zone", "ask_colonia",
     "ask_postal_code", "confirm_zone", "ask_availability", "ask_schedule", "ask_experience",
-    "ask_experience_details", "ask_start",
+    "ask_experience_details", "ask_start", "confirm_withdrawal",
 ]
 
 # ---------------------------------------------------------------- fixed messages
@@ -135,7 +135,9 @@ they want to stop). "yes" if the candidate says what Sazi stated is right, "no" 
 Careful with negative statements: if Sazi asks "Just to confirm: you don't have a valid license?" \
 and the candidate answers "no, I don't", what Sazi stated is right, so confirmation is "yes". \
 null if Sazi's last message did not ask for a confirmation.
-- wants_to_quit: true if the candidate wants to stop the interview ("stop", "ya no quiero").
+- wants_to_quit: true if the candidate wants to stop the interview ("stop", "ya no quiero", \
+"I don't want to continue"). A "no" to one of Sazi's questions is not wanting to stop: false. When \
+Sazi asks whether they want to stop, their yes or no goes in confirmation.
 - off_topic_question: true if the candidate asks something that is not an answer to the interview \
 (pay, benefits, the company...).
 - language_words: first, copy the ordinary words from the candidate's message that show which language \
@@ -157,6 +159,7 @@ PENDING_STEPS: dict[str, str] = {
     "ask_schedule": "ask preferred shift",
     "ask_experience": "ask delivery experience",
     "ask_start": "ask start date",
+    "confirm_withdrawal": "confirm the candidate wants to stop the interview",
     "show_summary": "confirm summary",
 }
 
@@ -296,6 +299,19 @@ SITUATIONS: dict[Situation, tuple[str, Reference]] = {
         "question: give no options.",
         "start",
     ),
+    "confirm_withdrawal": (
+        "They said they want to stop the interview. Ask them to confirm it, without pressing them "
+        "or trying to convince them to stay.",
+        "confirm_withdrawal",
+    ),
+}
+
+# Put before the situation's instruction when the candidate chose not to stop the interview.
+BACK_AFTER_WITHDRAWAL: dict[Language, str] = {
+    "en": 'They chose not to stop the interview. Start with "Going back to the previous question:" '
+    "and ask the pending question. ",
+    "es": 'They chose not to stop the interview. Start with "Volviendo a la pregunta anterior:" '
+    "and ask the pending question. ",
 }
 
 # Appended to ASK_AGAIN for the start date from the candidate's second answer without a date.
@@ -377,6 +393,10 @@ REFERENCE_QUESTIONS: dict[Reference, dict[Language, str]] = {
         "es": "¿Has trabajado antes en reparto? Si es así, ¿cuántos años y dónde?",
     },
     "start": {"en": "From what day could you start?", "es": "¿Desde qué día podrías empezar?"},
+    "confirm_withdrawal": {
+        "en": "Just to confirm: do you want to stop the interview here?",
+        "es": "Solo para confirmar: ¿quieres dejar la entrevista aquí?",
+    },
 }
 
 # How Sazi names a place made of an alcaldía alone: "Coyoacán, Mexico City".
