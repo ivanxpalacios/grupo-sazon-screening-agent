@@ -67,6 +67,13 @@ async function openChat(fake: FakeSazi) {
   return user
 }
 
+/** Sends a message and lets Sazi's reply arrive. */
+async function answer(user: ReturnType<typeof userEvent.setup>, fake: FakeSazi, text: string) {
+  await user.type(await screen.findByPlaceholderText('Type your answer…'), text)
+  await user.click(screen.getByRole('button', { name: 'Send' }))
+  fake.reply()
+}
+
 function conversation() {
   return within(screen.getByRole('list', { name: 'Conversation' }))
 }
@@ -132,9 +139,7 @@ describe('the chat with Sazi', () => {
   it('asks before leaving mid-conversation; Stay leaves everything as it was', async () => {
     const fake = new FakeSazi(sazi('Do you have a valid driver’s license?'))
     const user = await openChat(fake)
-    await user.type(await screen.findByPlaceholderText('Type your answer…'), 'Mario López')
-    await user.click(screen.getByRole('button', { name: 'Send' }))
-    fake.reply()
+    await answer(user, fake, 'Mario López')
     await conversation().findByText('Do you have a valid driver’s license?')
     await user.type(screen.getByPlaceholderText('Type your answer…'), 'ye')
 
@@ -169,9 +174,7 @@ describe('the chat with Sazi', () => {
   it('goes back with the ← arrow without asking after the conversation ended', async () => {
     const fake = new FakeSazi({ message: 'Bye!', quick_replies: [], end: 'closed_withdrawal' })
     const user = await openChat(fake)
-    await user.type(await screen.findByPlaceholderText('Type your answer…'), 'stop')
-    await user.click(screen.getByRole('button', { name: 'Send' }))
-    fake.reply()
+    await answer(user, fake, 'stop')
     await screen.findByText('This conversation has ended.')
 
     await user.click(screen.getByRole('button', { name: 'Back' }))
@@ -180,21 +183,8 @@ describe('the chat with Sazi', () => {
     expect(screen.getByRole('button', { name: 'Apply now' })).toBeInTheDocument()
   })
 
-  it.each([
-    ['leaving mid-conversation', null, ['Back', 'Leave']],
-    ['an ending', 'closed_no_license', ['Back to the job']],
-  ] as const)('opens a new conversation with Apply now after %s', async (_, end, clicks) => {
-    const fake = new FakeSazi(
-      { message: 'Do you have a valid driver’s license?', quick_replies: [], end },
-      sazi('Do you have a valid driver’s license?'),
-    )
-    const user = await openChat(fake)
-    await user.type(await screen.findByPlaceholderText('Type your answer…'), 'Mario López')
-    await user.click(screen.getByRole('button', { name: 'Send' }))
-    fake.reply()
-    await conversation().findByText('Do you have a valid driver’s license?')
-    for (const name of clicks) await user.click(screen.getAllByRole('button', { name }).at(-1)!)
-
+  /** Apply now opens a conversation of its own: the greeting alone, numbered from 1 again. */
+  async function expectNewConversation(user: ReturnType<typeof userEvent.setup>, fake: FakeSazi) {
     await user.click(screen.getByRole('button', { name: 'Apply now' }))
 
     const messages = await conversation().findAllByRole('listitem')
@@ -208,6 +198,30 @@ describe('the chat with Sazi', () => {
       message_number: 1,
       text: 'Ana Ruiz',
     })
+  }
+
+  it('opens a new conversation with Apply now after leaving mid-conversation', async () => {
+    const fake = new FakeSazi(sazi('Do you have a valid driver’s license?'), sazi('unused'))
+    const user = await openChat(fake)
+    await answer(user, fake, 'Mario López')
+    await conversation().findByText('Do you have a valid driver’s license?')
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave' }))
+
+    await expectNewConversation(user, fake)
+  })
+
+  it('opens a new conversation with Apply now after an ending', async () => {
+    const fake = new FakeSazi(
+      { message: 'Sorry, a license is required.', quick_replies: [], end: 'closed_no_license' },
+      sazi('unused'),
+    )
+    const user = await openChat(fake)
+    await answer(user, fake, 'no')
+    const foot = screen.getByRole('contentinfo')
+    await user.click(await within(foot).findByRole('button', { name: 'Back to the job' }))
+
+    await expectNewConversation(user, fake)
   })
 
   it('shows «Sazi is typing…» in the header while Sazi replies', async () => {
@@ -257,9 +271,7 @@ describe('the chat with Sazi', () => {
       const fake = new FakeSazi({ message: closing, quick_replies: [], end })
       const user = await openChat(fake)
 
-      await user.type(await screen.findByPlaceholderText('Type your answer…'), 'yes')
-      await user.click(screen.getByRole('button', { name: 'Send' }))
-      fake.reply()
+      await answer(user, fake, 'yes')
 
       await conversation().findByText(closing)
       expect(conversation().getAllByRole('listitem').at(-1)).toHaveTextContent(closing)
