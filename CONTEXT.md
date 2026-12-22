@@ -45,7 +45,7 @@ _Avoid_: otra, other
 Un dato que se responde eligiendo exactamente una de unas opciones fijas: disponibilidad y turno.
 
 **Fecha de inicio**:
-El día a partir del cual el candidato puede empezar a trabajar. Se guarda como una fecha concreta, calculada desde el día de la solicitud; "de inmediato" es ese mismo día.
+El día a partir del cual el candidato puede empezar a trabajar. Se guarda como una fecha concreta, calculada desde el día en que el candidato responde la pregunta (no el día en que se crea la solicitud); "de inmediato" es ese mismo día.
 _Avoid_: plazo, disponibilidad para empezar (disponibilidad es otro dato)
 
 ### Evaluación

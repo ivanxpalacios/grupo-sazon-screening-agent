@@ -543,14 +543,66 @@ def test_starting_right_away_is_acknowledged_as_today() -> None:
     assert reply.message.startswith("Got it, from today, Wednesday, January 13. Here's your summary:")
 
 
-def test_a_start_answer_without_a_date_is_asked_again() -> None:
-    interview, _, writer = walk(7, extraction(start_form="none"))
+def test_a_start_answer_in_their_own_words_is_computed_by_the_code() -> None:
+    interview, _, _ = walk(7, extraction(start_form="weekday", start_weekday="monday"))
+
+    reply = interview.respond("next Monday")
+
+    assert reply.step == "show_summary"
+    assert reply.turn.accepted == {"start_date": "2027-01-18"}
+    assert reply.message.startswith("Got it, from Monday, January 18. Here's your summary:")
+
+
+def test_the_start_date_is_acknowledged_in_spanish_with_the_year_when_it_is_not_this_year() -> None:
+    answer = extraction(
+        start_form="amount", start_amount=12, start_unit="month",
+        language_words=["en", "meses"], language="es",
+    )
+    interview, _, _ = walk(7, answer)
+
+    reply = interview.respond("en 12 meses")
+
+    assert reply.turn.accepted == {"start_date": "2028-01-08"}
+    assert reply.message.startswith("Perfecto, a partir del sábado 8 de enero de 2028. Este es tu resumen:")
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        extraction(start_form="none"),
+        extraction(start_form="day_month", start_day=10, start_month=1),
+        extraction(start_form="amount", start_amount=2, start_unit="year"),
+        extraction(start_form="amount", start_amount=True, start_unit="week"),
+        extraction(start_form="amount", start_amount=400, start_unit="day"),
+    ],
+    ids=["no shape", "day already passed", "unknown unit", "not a number", "over a year"],
+)
+def test_a_start_answer_without_a_valid_date_is_asked_again(answer: dict[str, Any]) -> None:
+    interview, _, writer = walk(7, answer)
 
     reply = interview.respond("when I'm free")
 
     assert reply.step == "ask_start"
     assert reply.turn.accepted == {}
     assert "rephrasing" in writer.last_instruction
+
+
+START_EXAMPLES = "right away, next Monday or in two weeks"
+
+
+def test_from_the_second_attempt_sazi_adds_up_to_three_examples_to_the_start_question() -> None:
+    interview, _, writer = walk(7, *[extraction(start_form="none")] * 3, extraction(start_form="tomorrow"))
+
+    interview.respond("when I'm free")
+    assert START_EXAMPLES not in writer.last_instruction
+
+    interview.respond("after the holidays")
+    assert START_EXAMPLES in writer.last_instruction
+
+    interview.respond("I don't know")
+    assert START_EXAMPLES in writer.last_instruction
+
+    assert interview.respond("tomorrow").turn.accepted == {"start_date": "2027-01-14"}
 
 
 def test_the_summary_mentions_no_experience_when_there_is_none() -> None:

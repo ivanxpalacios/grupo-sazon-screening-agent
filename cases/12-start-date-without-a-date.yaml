@@ -1,0 +1,29 @@
+# Case 1 with a single change: the candidate first answers the start question with no date
+# ("whenever I get free", the English of «cuando me desocupe»); Sazi asks again and the
+# candidate then says "next Monday".
+case: 12
+title: Start date with no date shape
+answers:
+  ask_name: ["Mario López"]
+  ask_license: ["yes"]
+  ask_zone: ["I live in Coyoacán, Mexico City"]
+  confirm_zone: ["yes"]
+  ask_availability: ["full-time"]
+  ask_schedule: ["evenings"]
+  ask_experience: ["yes, 4 years with Rappi and DiDi Food"]
+  ask_start: ["whenever I get free", "next Monday"]
+  show_summary: ["yes"]
+expected_end: application_created
+expected_application:
+  vacancy_id: grupo-sazon-delivery-driver
+  language: en
+  full_name: Mario López
+  has_valid_license: true
+  zone: cdmx-coyoacan
+  zone_raw: I live in Coyoacán, Mexico City
+  availability: full_time
+  preferred_shift: evening
+  has_delivery_experience: true
+  experience_years: 4
+  experience_places: [Rappi, DiDi Food]
+  start_date: "2027-01-18"  # the default today is Wednesday, January 13, 2027
