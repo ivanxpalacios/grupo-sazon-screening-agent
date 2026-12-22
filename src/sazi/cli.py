@@ -1,5 +1,5 @@
-"""Command line: `sazi chat` (chat with Sazi in the terminal) and `sazi cases` (run a batch of
-development cases)."""
+"""Command line: `sazi chat` (chat with Sazi in the terminal), `sazi serve` (the server of the web
+chat) and `sazi cases` (run a batch of development cases)."""
 
 import argparse
 import json
@@ -8,6 +8,8 @@ import time
 from datetime import date, datetime
 from pathlib import Path
 
+import uvicorn
+
 from sazi.evaluation import (
     REASON_LABELS, Case, CaseError, Run, batch_directory, run_batch, select_cases,
 )
@@ -15,6 +17,7 @@ from sazi.interview import Clock, Interview, TurnReply
 from sazi.models import (
     ConfigError, ModelClient, ModelError, ModelsConfig, load_models_config, make_client,
 )
+from sazi.server import create_app
 from sazi.start_date import MEXICO_CITY
 from sazi.transcript import Transcript
 from sazi.zones import CatalogMissing, ZoneCatalog, load_catalog
@@ -46,10 +49,6 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="sazi")
     commands = parser.add_subparsers(dest="command", required=True)
     chat_parser = commands.add_parser("chat", help="conversar con Sazi en la terminal")
-    chat_parser.add_argument(
-        "--today", metavar="FECHA", type=date.fromisoformat,
-        help="simula otra fecha de hoy (AAAA-MM-DD), a la hora actual de Ciudad de México",
-    )
     cases_parser = commands.add_parser("cases", help="correr una tanda de casos de desarrollo")
     cases_parser.add_argument(
         "numbers", nargs="*", type=int, metavar="NÚMERO",
@@ -59,7 +58,14 @@ def main(argv: list[str] | None = None) -> int:
     cases_parser.add_argument(
         "--runs", type=_positive, default=3, metavar="N", help="ejecuciones por caso (3)"
     )
-    for sub in (chat_parser, cases_parser):
+    serve_parser = commands.add_parser("serve", help="arrancar el servidor del chat web")
+    serve_parser.add_argument("--port", type=int, default=8000, help="puerto (8000)")
+    for sub in (chat_parser, serve_parser):
+        sub.add_argument(
+            "--today", metavar="FECHA", type=date.fromisoformat,
+            help="simula otra fecha de hoy (AAAA-MM-DD), a la hora actual de Ciudad de México",
+        )
+    for sub in (chat_parser, cases_parser, serve_parser):
         sub.add_argument("--extraction", metavar="PROVEEDOR:MODELO")
         sub.add_argument("--writing", metavar="PROVEEDOR:MODELO")
     args = parser.parse_args(argv)
@@ -76,6 +82,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if args.command == "cases":
         return cases(config, zones, args.numbers, every=args.all, runs=args.runs)
+    if args.command == "serve":
+        return serve(
+            make_client(config.extraction), make_client(config.writing), zones,
+            clock_for(args.today), port=args.port,
+        )
     return chat(
         make_client(config.extraction), make_client(config.writing), zones, clock_for(args.today)
     )
@@ -138,6 +149,22 @@ def chat(
         json_path, md_path = transcript.write(CHAT_RESULTS, started_at.strftime("%Y%m%d_%H%M%S"))
         print(f"{GREY}Transcripción: {json_path.relative_to(ROOT)} y {md_path.relative_to(ROOT)}{END}")
     return status
+
+
+def serve(
+    extraction: ModelClient, writing: ModelClient, zones: ZoneCatalog, clock: Clock, *, port: int
+) -> int:
+    """The web chat's server, on this computer only. The web app's dev server forwards to it."""
+
+    def new_interview() -> Interview:
+        return Interview(
+            extraction=extraction, writing=writing, zones=zones, clock=clock, vacancy_id=VACANCY_ID
+        )
+
+    print(f"{GREY}Extracción: {extraction.stage.label} · redacción: {writing.stage.label}. "
+          f"Ctrl-C para parar.{END}\n")
+    uvicorn.run(create_app(new_interview), host="127.0.0.1", port=port)
+    return 0
 
 
 def cases(
