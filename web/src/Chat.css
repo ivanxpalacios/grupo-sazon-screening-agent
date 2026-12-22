@@ -103,7 +103,7 @@
 
 .from-candidate .bubble {
   background: var(--clay);
-  color: #fff;
+  color: var(--white);
   border-bottom-right-radius: 6px;
 }
 
@@ -164,21 +164,25 @@
 .composer {
   display: flex;
   gap: 8px;
-  align-items: center;
+  align-items: flex-end;
 }
 
-.composer input {
+.composer textarea {
   flex: 1;
   min-width: 0;
   padding: 11px 16px;
   border: 1.5px solid var(--line);
   border-radius: 22px;
-  background: #fff;
+  background: var(--white);
   color: var(--ink);
   outline: none;
+  resize: none;
+  /* Grows with the answer up to about five lines, where the browser supports it. */
+  field-sizing: content;
+  max-height: 120px;
 }
 
-.composer input:focus {
+.composer textarea:focus {
   border-color: var(--clay);
 }
 
@@ -191,11 +195,11 @@
   border: 0;
   border-radius: 50%;
   background: var(--clay);
-  color: #fff;
+  color: var(--white);
 }
 
 .composer-send:disabled {
-  background: #d9c7b3;
+  background: var(--disabled);
 }
 
 /* Tablets and computers: a centred column, at most 720 px, on a darker cream. */

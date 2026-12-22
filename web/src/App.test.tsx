@@ -100,6 +100,17 @@ describe('the chat with Sazi', () => {
     expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled()
   })
 
+  it('sends with Enter, and Shift+Enter starts a new line', async () => {
+    const fake = new FakeSazi(sazi('Thanks!'))
+    const user = await openChat(fake)
+    const field = await screen.findByPlaceholderText('Type your answer…')
+
+    await user.type(field, '2 years with Rappi{Shift>}{Enter}{/Shift}1 with DiDi{Enter}')
+
+    expect(fake.sent.map((m) => m.text)).toEqual(['2 years with Rappi\n1 with DiDi'])
+    expect(field).toHaveValue('')
+  })
+
   it('goes back to the job page with the ← arrow', async () => {
     const user = await openChat(new FakeSazi())
     await conversation().findByText(GREETING)
@@ -121,14 +132,14 @@ describe('the chat with Sazi', () => {
     await user.click(screen.getByRole('button', { name: 'Send' }))
 
     expect(within(header).getByText('Sazi is typing…')).toBeInTheDocument()
-    expect(within(header).queryByText('Grupo Sazón · Delivery Driver application')).toBeNull()
+    expect(within(header).queryByText('Grupo Sazón · Delivery Driver application')).not.toBeInTheDocument()
 
     fake.reply()
 
     expect(
       await within(header).findByText('Grupo Sazón · Delivery Driver application'),
     ).toBeInTheDocument()
-    expect(within(header).queryByText('Sazi is typing…')).toBeNull()
+    expect(within(header).queryByText('Sazi is typing…')).not.toBeInTheDocument()
   })
 
   it('numbers the candidate messages 1, 2, 3… in the conversation Sazi started', async () => {

@@ -13,6 +13,8 @@
   --line: #e8d8c2;
   --paper: #fffdf8;
   --error: #a32a1c;
+  --white: #fff; /* text on terracotta, and the answer field */
+  --disabled: #d9c7b3; /* a terracotta button that can't be pressed */
 
   --font-title: 'Fraunces Variable', Georgia, serif;
   --font-text: 'Work Sans Variable', system-ui, sans-serif;

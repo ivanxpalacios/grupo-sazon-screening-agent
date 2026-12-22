@@ -123,11 +123,18 @@ export default function Chat({
       <footer className="chat-foot">
         {conversation !== null && conversation.end === null && (
           <form className="composer" onSubmit={send}>
-            <input
+            <textarea
               aria-label="Your answer"
               placeholder="Type your answer…"
+              rows={1}
               value={text}
               onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                // Enter sends, as in a messaging app; Shift+Enter starts a new line.
+                if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+                e.preventDefault()
+                e.currentTarget.form?.requestSubmit()
+              }}
             />
             <button
               type="submit"
