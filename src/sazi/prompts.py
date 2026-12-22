@@ -1,8 +1,14 @@
 from typing import Any, Literal
 
 Language = Literal["en", "es"]
-Reference = Literal["full_name", "last_name", "license"]
-Situation = Literal["ask_name_again", "ask_last_name", "ask_last_name_again", "ask_license"]
+Reference = Literal[
+    "full_name", "last_name", "license", "confirm_no_license", "zone", "confirm_zone",
+    "availability", "shift", "experience", "start",
+]
+Situation = Literal[
+    "ask_name", "ask_last_name", "ask_license", "confirm_no_license", "ask_zone", "confirm_zone",
+    "ask_availability", "ask_schedule", "ask_experience", "ask_experience_details", "ask_start",
+]
 
 # ---------------------------------------------------------------- fixed messages
 
@@ -183,33 +189,92 @@ allowed: in Spanish, if the candidate uses "usted", switch it to "usted" ("conti
 LANGUAGE_NAMES: dict[Language, str] = {"en": "English", "es": "Spanish"}
 
 WRITING_STEP = """\
-Step ({step}): {instruction}
+Step ({situation}): {instruction}
 Candidate's first name: {first_name}.
 Write in {language}.
-Reference wording for the question: "{reference}" Use it almost as is; you may add a short \
-acknowledgement before it and adapt it to the conversation ("usted", context).
+{wording}
 Write only Sazi's next message."""
+
+REFERENCE_WORDING = (
+    'Reference wording for the question: "{text}" Use it almost as is; you may add a short '
+    'acknowledgement before it and adapt it to the conversation ("usted", context).'
+)
+
+FIXED_WORDING = 'Fixed message: "{text}" Write it exactly as given.'
+
+# Appended to the situation's instruction when the candidate's answer was not valid.
+ASK_AGAIN = (
+    " What they wrote doesn't answer the question. Ask again, rephrasing the question. "
+    "Never say the answer was wrong."
+)
 
 # For each situation: what Sazi's message must do, and its reference question.
 SITUATIONS: dict[Situation, tuple[str, Reference]] = {
-    "ask_name_again": (
-        "What they wrote is not their full name. Ask again for their full name, rephrasing the "
-        "question. Never say the answer was wrong.",
-        "full_name",
-    ),
+    "ask_name": ("Ask for their full name.", "full_name"),
     "ask_last_name": ("You only have their first name. Ask for their last name.", "last_name"),
-    "ask_last_name_again": (
-        "You only have their first name, and what they wrote is not their last name. Ask again "
-        "for their last name, rephrasing the question. Never say the answer was wrong.",
-        "last_name",
-    ),
     "ask_license": (
         "Thank them by their first name, then ask whether they have a valid driver's license.",
         "license",
     ),
+    "confirm_no_license": (
+        "They said they don't have a valid driver's license. Ask them to confirm it, in a neutral "
+        "tone that doesn't suggest the answer is bad.",
+        "confirm_no_license",
+    ),
+    "ask_zone": (
+        "Acknowledge their answer briefly, then ask which neighborhood (colonia) and city they "
+        "live in.",
+        "zone",
+    ),
+    "confirm_zone": (
+        "Acknowledge their answer briefly, then ask them to confirm the place you understood.",
+        "confirm_zone",
+    ),
+    "ask_availability": (
+        "Acknowledge their answer briefly, then ask about their availability, saying the three "
+        "options inside the question.",
+        "availability",
+    ),
+    "ask_schedule": (
+        "Acknowledge their answer briefly, then ask which shift they prefer, saying the four "
+        "options inside the question.",
+        "shift",
+    ),
+    "ask_experience": (
+        "Acknowledge their answer briefly, then ask in one question whether they have done "
+        "delivery work before and, if so, for how many years and where.",
+        "experience",
+    ),
+    "ask_experience_details": (
+        "They have delivery experience, but you still need to know {missing}. Ask only for that.",
+        "experience",
+    ),
+    "ask_start": (
+        "Acknowledge their answer briefly, then ask from what day they could start. It's an open "
+        "question: give no options.",
+        "start",
+    ),
 }
 
-# Source: docs/diseno/flujo-conversacion.md.
+Closing = Literal["application_created"]
+
+# The closings' instruction and fixed message. Source: docs/diseno/personalidad-agente.md.
+CLOSINGS: dict[Closing, tuple[str, dict[Language, str]]] = {
+    "application_created": (
+        "They confirmed the summary and their application was created. Write the fixed closing.",
+        {
+            "en": "Thanks, {name}! Your application has been sent. A recruiter from Grupo Sazón "
+            "will contact you.",
+            "es": "¡Gracias, {name}! Tu solicitud fue enviada. Una persona del equipo de "
+            "reclutamiento de Grupo Sazón se pondrá en contacto contigo.",
+        },
+    ),
+}
+
+# What ask_experience_details says is still missing.
+EXPERIENCE_DETAILS = {"years": "for how many years", "places": "where (which apps or companies)"}
+
+# Source: docs/diseno/flujo-conversacion.md and docs/diseno/campos-solicitud.md.
 REFERENCE_QUESTIONS: dict[Reference, dict[Language, str]] = {
     "full_name": {"en": "What's your full name?", "es": "¿Cuál es tu nombre completo?"},
     "last_name": {"en": "What's your last name?", "es": "¿Cuál es tu apellido?"},
@@ -217,4 +282,87 @@ REFERENCE_QUESTIONS: dict[Reference, dict[Language, str]] = {
         "en": "Do you have a valid driver's license?",
         "es": "¿Tienes licencia de conducir vigente?",
     },
+    "confirm_no_license": {
+        "en": "Just to confirm: you don't have a valid driver's license right now?",
+        "es": "Solo para confirmar: ¿ahora mismo no tienes una licencia de conducir vigente?",
+    },
+    "zone": {
+        "en": "Which neighborhood (colonia) and city do you live in?",
+        "es": "¿En qué colonia y ciudad vives?",
+    },
+    "confirm_zone": {"en": "Just to confirm: {place}?", "es": "Solo para confirmar: ¿{place}?"},
+    "availability": {
+        "en": "Are you looking for full-time, part-time or weekends only?",
+        "es": "¿Buscas tiempo completo, medio tiempo o solo fines de semana?",
+    },
+    "shift": {
+        "en": "Which shift do you prefer: morning, afternoon, evening or flexible?",
+        "es": "¿Qué turno prefieres: mañana, tarde, noche o flexible?",
+    },
+    "experience": {
+        "en": "Have you done delivery work before? If so, for how many years and where?",
+        "es": "¿Has trabajado antes en reparto? Si es así, ¿cuántos años y dónde?",
+    },
+    "start": {"en": "From what day could you start?", "es": "¿Desde qué día podrías empezar?"},
+}
+
+# How Sazi names a place made of an alcaldía alone: "Coyoacán, Mexico City".
+ALCALDIA_PLACE: dict[Language, str] = {
+    "en": "{alcaldia}, Mexico City",
+    "es": "{alcaldia}, Ciudad de México",
+}
+
+# ---------------------------------------------------------------- written by the code
+
+# Acknowledgement of the start date (implicit confirmation): Sazi doesn't wait for a yes.
+START_ACKNOWLEDGEMENT: dict[Language, str] = {
+    "en": "Got it, from {date}.",
+    "es": "Perfecto, a partir del {date}.",
+}
+START_TODAY_ACKNOWLEDGEMENT: dict[Language, str] = {
+    "en": "Got it, from today, {date}.",
+    "es": "Perfecto, a partir de hoy, {date}.",
+}
+
+SUMMARY_INTRO: dict[Language, str] = {"en": "Here's your summary:", "es": "Este es tu resumen:"}
+SUMMARY_QUESTION: dict[Language, str] = {
+    "en": "Is everything correct?",
+    "es": "¿Está todo correcto?",
+}
+
+SummaryField = Literal[
+    "full_name", "license", "zone", "availability", "preferred_shift", "experience", "start_date"
+]
+SUMMARY_LABELS: dict[SummaryField, dict[Language, str]] = {
+    "full_name": {"en": "Name", "es": "Nombre"},
+    "license": {"en": "Driver's license", "es": "Licencia de conducir"},
+    "zone": {"en": "Zone", "es": "Zona"},
+    "availability": {"en": "Availability", "es": "Disponibilidad"},
+    "preferred_shift": {"en": "Preferred shift", "es": "Turno de preferencia"},
+    "experience": {"en": "Delivery experience", "es": "Experiencia en reparto"},
+    "start_date": {"en": "Start date", "es": "Fecha de inicio"},
+}
+
+YES: dict[Language, str] = {"en": "Yes", "es": "Sí"}
+NO: dict[Language, str] = {"en": "No", "es": "No"}
+
+# Source: docs/diseno/campos-solicitud.md.
+OPTION_NAMES: dict[str, dict[Language, str]] = {
+    "full_time": {"en": "Full-time", "es": "Tiempo completo"},
+    "part_time": {"en": "Part-time", "es": "Medio tiempo"},
+    "weekends_only": {"en": "Weekends only", "es": "Solo fines de semana"},
+    "morning": {"en": "Morning", "es": "Mañana"},
+    "afternoon": {"en": "Afternoon", "es": "Tarde"},
+    "evening": {"en": "Evening", "es": "Noche"},
+    "flexible": {"en": "Flexible", "es": "Flexible"},
+}
+
+# "Yes, 4 years (Rappi, DiDi Food)"
+EXPERIENCE_VALUE: dict[Language, str] = {
+    "en": "Yes, {years} ({places})",
+    "es": "Sí, {years} ({places})",
+}
+YEARS: dict[Language, tuple[str, str]] = {
+    "en": ("{n} year", "{n} years"),
+    "es": ("{n} año", "{n} años"),
 }

@@ -5,6 +5,7 @@ and what each model receives.
 """
 
 import json
+import uuid
 import unicodedata
 from datetime import datetime
 from typing import Any
@@ -385,3 +386,312 @@ def test_each_turn_keeps_the_instruction_the_writing_received() -> None:
     reply = interview.respond("Mario López")
 
     assert reply.turn.writing_instruction == writer.last_instruction
+
+
+# ------------------------------------------------------------ happy path after the name
+
+
+def test_a_yes_to_the_license_moves_on_to_the_zone_question() -> None:
+    interview, _, writer = make(extraction(full_name="Mario López"), extraction(has_valid_license=True))
+    interview.start()
+    interview.respond("Mario López")
+
+    reply = interview.respond("yes")
+
+    assert reply.step == "ask_zone"
+    assert reply.turn.accepted == {"has_valid_license": True}
+    assert "Which neighborhood (colonia) and city do you live in?" in writer.last_instruction
+
+
+# Candidate messages and their extraction, in the order of the happy path.
+HAPPY_PATH: list[tuple[str, dict[str, Any]]] = [
+    ("Mario López", extraction(full_name="Mario López")),
+    ("yes", extraction(has_valid_license=True, language_words=["yes"], language="en")),
+    ("I live in Coyoacán", extraction(zone_place="Coyoacán", zone_outside_mexico_city=False)),
+    ("yes", extraction(confirmation="yes")),
+    ("full-time", extraction(availability="full_time")),
+    ("evenings", extraction(preferred_shift="evening")),
+    (
+        "yes, 4 years with Rappi and DiDi Food",
+        extraction(has_delivery_experience=True, experience_years=4, experience_places=["Rappi", "DiDi Food"]),
+    ),
+    ("tomorrow", extraction(start_form="tomorrow")),
+    ("yes", extraction(confirmation="yes")),
+]
+
+
+def walk(turns: int, *then: dict[str, Any]) -> tuple[Interview, FakeExtractor, FakeWriter]:
+    """An interview that already went through the first `turns` messages of the happy path; the
+    extractor then returns `then`."""
+    done = HAPPY_PATH[:turns]
+    interview, extractor, writer = make(*(e for _, e in done), *then)
+    interview.start()
+    for message, _ in done:
+        interview.respond(message)
+    return interview, extractor, writer
+
+
+def test_the_zone_found_is_pending_until_the_candidate_confirms_it() -> None:
+    interview, _, writer = walk(2, extraction(zone_place="Coyoacán", zone_outside_mexico_city=False))
+
+    reply = interview.respond("I live in Coyoacán")
+
+    assert reply.step == "confirm_zone"
+    assert reply.turn.accepted == {"zone_to_confirm": "cdmx-coyoacan"}
+    assert "Just to confirm: Coyoacán, Mexico City?" in writer.last_instruction
+
+
+def test_confirming_the_zone_moves_on_to_availability_with_the_options_in_the_question() -> None:
+    interview, _, writer = walk(3, extraction(confirmation="yes"))
+
+    reply = interview.respond("yes")
+
+    assert reply.step == "ask_availability"
+    assert reply.turn.accepted == {"zone": "cdmx-coyoacan", "zone_raw": "I live in Coyoacán"}
+    assert "full-time, part-time or weekends only" in writer.last_instruction
+
+
+def test_a_no_to_the_zone_asks_for_it_again() -> None:
+    interview, _, writer = walk(3, extraction(confirmation="no"))
+
+    reply = interview.respond("no")
+
+    assert reply.step == "ask_zone"
+    assert "Which neighborhood (colonia) and city do you live in?" in writer.last_instruction
+
+
+def test_a_place_that_is_not_an_alcaldia_asks_for_the_zone_again() -> None:
+    interview, _, writer = walk(2, extraction(zone_place="Roma", zone_outside_mexico_city=False))
+
+    reply = interview.respond("Roma")
+
+    assert reply.step == "ask_zone"
+    assert reply.turn.accepted == {}
+    assert "rephrasing" in writer.last_instruction
+
+
+def test_an_availability_option_moves_on_to_the_shift_with_the_options_in_the_question() -> None:
+    interview, _, writer = walk(4, extraction(availability="part_time"))
+
+    reply = interview.respond("part time")
+
+    assert reply.step == "ask_schedule"
+    assert reply.turn.accepted == {"availability": "part_time"}
+    assert "morning, afternoon, evening or flexible" in writer.last_instruction
+
+
+def test_a_shift_option_moves_on_to_the_experience_question() -> None:
+    interview, _, writer = walk(5, extraction(preferred_shift="flexible"))
+
+    reply = interview.respond("any shift works")
+
+    assert reply.step == "ask_experience"
+    assert reply.turn.accepted == {"preferred_shift": "flexible"}
+    assert "Have you done delivery work before? If so, for how many years and where?" in (
+        writer.last_instruction
+    )
+
+
+@pytest.mark.parametrize(("turns", "field"), [(4, "availability"), (5, "preferred_shift")])
+@pytest.mark.parametrize("value", ["unclear", None])
+def test_a_closed_option_that_is_not_one_of_the_options_is_asked_again(
+    turns: int, field: str, value: str | None
+) -> None:
+    interview, _, writer = walk(turns, extraction(**{field: value}))
+
+    reply = interview.respond("both, I guess")
+
+    assert reply.step == ("ask_availability" if turns == 4 else "ask_schedule")
+    assert reply.turn.accepted == {}
+    assert "rephrasing" in writer.last_instruction
+
+
+def test_complete_experience_moves_on_to_the_start_question_with_the_years_rounded() -> None:
+    interview, _, writer = walk(
+        6, extraction(has_delivery_experience=True, experience_years=8 / 12, experience_places=["Rappi"])
+    )
+
+    reply = interview.respond("8 months with Rappi")
+
+    assert reply.step == "ask_start"
+    assert reply.turn.accepted == {
+        "has_delivery_experience": True, "experience_years": 0.7, "experience_places": ["Rappi"]
+    }
+    assert "From what day could you start?" in writer.last_instruction
+
+
+def test_no_experience_leaves_years_and_places_empty() -> None:
+    interview, _, _ = walk(6, extraction(has_delivery_experience=False))
+
+    reply = interview.respond("no, never")
+
+    assert reply.step == "ask_start"
+    assert reply.turn.accepted == {
+        "has_delivery_experience": False, "experience_years": None, "experience_places": None
+    }
+
+
+@pytest.mark.parametrize(
+    ("years", "places"), [(None, ["Rappi"]), (2, None), (2, []), (0.01, ["Rappi"]), (-1, ["Rappi"])]
+)
+def test_a_yes_without_valid_years_and_places_asks_for_the_missing_details(
+    years: float | None, places: list[str] | None
+) -> None:
+    interview, _, _ = walk(
+        6, extraction(has_delivery_experience=True, experience_years=years, experience_places=places)
+    )
+
+    reply = interview.respond("yes")
+
+    assert reply.step == "ask_experience_details"
+
+
+def test_an_answer_that_does_not_say_whether_they_have_experience_is_asked_again() -> None:
+    interview, _, writer = walk(6, extraction())
+
+    reply = interview.respond("hmm")
+
+    assert reply.step == "ask_experience"
+    assert "rephrasing" in writer.last_instruction
+
+
+SUMMARY = (
+    "Here's your summary:\n"
+    "- Name: Mario López\n"
+    "- Driver's license: Yes\n"
+    "- Zone: Coyoacán, Mexico City\n"
+    "- Availability: Full-time\n"
+    "- Preferred shift: Evening\n"
+    "- Delivery experience: Yes, 4 years (Rappi, DiDi Food)\n"
+    "- Start date: {start}\n"
+    "Is everything correct?"
+)
+
+
+def test_the_start_date_and_the_summary_are_written_by_the_code_without_the_model() -> None:
+    interview, _, writer = walk(7, extraction(start_form="tomorrow"))
+    writing_calls = len(writer.calls)
+
+    reply = interview.respond("tomorrow")
+
+    assert reply.step == "show_summary"
+    assert reply.turn.accepted == {"start_date": "2027-01-14"}
+    assert reply.message == "Got it, from Thursday, January 14. " + SUMMARY.format(
+        start="Thursday, January 14"
+    )
+    assert len(writer.calls) == writing_calls
+    assert set(reply.turn.seconds) == {"extraction"}
+
+
+def test_starting_right_away_is_acknowledged_as_today() -> None:
+    interview, _, _ = walk(7, extraction(start_form="immediately"))
+
+    reply = interview.respond("right away")
+
+    assert reply.message.startswith("Got it, from today, Wednesday, January 13. Here's your summary:")
+
+
+def test_a_start_answer_without_a_date_is_asked_again() -> None:
+    interview, _, writer = walk(7, extraction(start_form="none"))
+
+    reply = interview.respond("when I'm free")
+
+    assert reply.step == "ask_start"
+    assert reply.turn.accepted == {}
+    assert "rephrasing" in writer.last_instruction
+
+
+def test_the_summary_mentions_no_experience_when_there_is_none() -> None:
+    path = [*HAPPY_PATH[:6], ("no", extraction(has_delivery_experience=False))]
+    interview, _, _ = make(*(e for _, e in path), extraction(start_form="tomorrow"))
+    interview.start()
+    for message, _ in path:
+        interview.respond(message)
+
+    reply = interview.respond("tomorrow")
+
+    assert "- Delivery experience: No\n" in reply.message
+
+
+def test_the_whole_happy_path_ends_in_the_application_with_the_system_data() -> None:
+    # The candidate answers the start date late on January 13 and confirms after midnight.
+    now = [datetime(2027, 1, 13, 23, 58, tzinfo=ZoneInfo("America/Mexico_City"))]
+    extractor, writer = FakeExtractor(*(e for _, e in HAPPY_PATH)), FakeWriter()
+    interview = Interview(
+        extraction=extractor, writing=writer, zones=ZoneCatalog(), clock=lambda: now[0],
+        vacancy_id="test-vacancy",
+    )
+    greeting = interview.start()
+    replies = [interview.respond(message) for message, _ in HAPPY_PATH[:-1]]
+    now[0] = datetime(2027, 1, 14, 6, 5, tzinfo=ZoneInfo("UTC"))
+    replies.append(interview.respond(HAPPY_PATH[-1][0]))
+
+    steps = [greeting.step, *(r.step for r in replies)]
+    assert steps == [
+        "ask_name", "ask_license", "ask_zone", "confirm_zone", "ask_availability", "ask_schedule",
+        "ask_experience", "ask_start", "show_summary", "show_summary",
+    ]
+    last = replies[-1]
+    assert last.end == "application_created"
+    assert all(r.end is None and r.application is None for r in replies[:-1])
+    application = last.application
+    assert application is not None
+    application_id = application.pop("application_id")
+    assert uuid.UUID(application_id).version == 4
+    assert application == {
+        "vacancy_id": "test-vacancy",
+        "created_at": "2027-01-14T00:05:00-06:00",
+        "language": "en",
+        "full_name": "Mario López",
+        "has_valid_license": True,
+        "zone": "cdmx-coyoacan",
+        "zone_raw": "I live in Coyoacán",
+        "availability": "full_time",
+        "preferred_shift": "evening",
+        "has_delivery_experience": True,
+        "experience_years": 4,
+        "experience_places": ["Rappi", "DiDi Food"],
+        "start_date": "2027-01-14",
+    }
+
+
+def test_confirming_the_summary_sends_the_fixed_closing_by_first_name() -> None:
+    _, _, writer = walk(9)
+
+    closing = (
+        "Thanks, Mario! Your application has been sent. A recruiter from Grupo Sazón will contact you."
+    )
+    assert f'"{closing}"' in writer.last_instruction
+    assert "exactly" in writer.last_instruction
+
+
+def test_the_summary_without_a_yes_is_shown_again_and_creates_nothing() -> None:
+    interview, _, writer = walk(8, extraction(confirmation=None))
+    writing_calls = len(writer.calls)
+
+    reply = interview.respond("hmm")
+
+    assert reply.step == "show_summary"
+    assert reply.end is None and reply.application is None
+    assert reply.message == SUMMARY.format(start="Thursday, January 14")
+    assert len(writer.calls) == writing_calls
+
+
+def test_on_the_whole_path_only_the_summary_turn_skips_the_model() -> None:
+    _, _, writer = walk(9)
+
+    # 9 turns: every one writes with the model except the start date answer, which gets the summary.
+    assert len(writer.calls) == 8
+    history = [m["content"] for m in writer.calls[-1] if m["role"] == "assistant"]
+    assert history[0] == GREETING
+    assert history[-1].startswith("Got it, from Thursday, January 14. Here's your summary:")
+
+
+def test_a_no_to_the_license_asks_to_confirm_it() -> None:
+    interview, _, writer = walk(1, extraction(has_valid_license=False))
+
+    reply = interview.respond("no")
+
+    assert reply.step == "confirm_no_license"
+    assert reply.turn.accepted == {"has_valid_license": False}
+    assert "Just to confirm: you don't have a valid driver's license right now?" in writer.last_instruction

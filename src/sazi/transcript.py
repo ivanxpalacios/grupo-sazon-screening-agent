@@ -77,12 +77,7 @@ class Transcript:
                 f"- Idioma: `{t['language']}`",
                 f"- Tiempo: {seconds}",
                 "",
-                "Instrucción para la redacción:",
-                "",
-                "```text",
-                t["writing_instruction"],
-                "```",
-                "",
+                *self._instruction_lines(t["writing_instruction"]),
                 "Extracción (JSON crudo):",
                 "",
                 "```json",
@@ -98,3 +93,9 @@ class Transcript:
             app = json.dumps(d["application"], ensure_ascii=False, indent=2)
             lines += ["## Solicitud", "", "```json", app, "```", ""]
         return "\n".join(lines)
+
+    @staticmethod
+    def _instruction_lines(instruction: str | None) -> list[str]:
+        if instruction is None:
+            return ["Sin redacción: el mensaje lo escribió el código.", ""]
+        return ["Instrucción para la redacción:", "", "```text", instruction, "```", ""]
