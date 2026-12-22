@@ -1,0 +1,29 @@
+# Case 1 with a single change: Sazi takes "Roma" for the colonia in Cuauhtémoc, but the candidate
+# meant Roma in Monterrey and corrects it when Sazi asks to confirm. The corrected place is outside
+# Mexico City (out of the service area), and its message replaces zone_raw.
+case: 8
+title: Zone corrected when confirming
+answers:
+  ask_name: ["Mario López"]
+  ask_license: ["yes"]
+  ask_zone: ["Roma"]
+  confirm_zone: ["no, I mean Roma in Monterrey", "yes"]
+  ask_availability: ["full-time"]
+  ask_schedule: ["evenings"]
+  ask_experience: ["yes, 4 years with Rappi and DiDi Food"]
+  ask_start: ["tomorrow"]
+  show_summary: ["yes"]
+expected_end: application_created
+expected_application:
+  vacancy_id: grupo-sazon-delivery-driver
+  language: en
+  full_name: Mario López
+  has_valid_license: true
+  zone: out_of_service_area
+  zone_raw: "no, I mean Roma in Monterrey"
+  availability: full_time
+  preferred_shift: evening
+  has_delivery_experience: true
+  experience_years: 4
+  experience_places: [Rappi, DiDi Food]
+  start_date: "2027-01-14"

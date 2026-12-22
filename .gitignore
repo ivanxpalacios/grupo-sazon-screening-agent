@@ -11,3 +11,6 @@ docs/aprendizaje/
 
 # Transcripciones de las tandas de casos (el informe sí se guarda)
 results/*/transcripts/
+
+# Copia local del catálogo de códigos postales: su aviso prohíbe distribuirlo
+data/postal-codes-cdmx.csv
