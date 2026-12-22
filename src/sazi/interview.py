@@ -133,7 +133,7 @@ class Interview:
         self._shift: str | None = None
         self._experience: Experience | None = None
         self._start_date: date | None = None
-        # Start answers in a row that gave no valid date: from the second, Sazi adds examples.
+        # Start answers that gave no valid date: from the second, Sazi adds examples.
         self._failed_start_answers = 0
         self._application: dict[str, Any] | None = None
         self._conversation: list[Message] = []

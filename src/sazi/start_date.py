@@ -40,7 +40,7 @@ _WEEKDAY_NUMBERS = {
 }
 
 
-MAX_DAYS_AHEAD = 365
+_MAX_DAYS_AHEAD = 365
 
 
 def compute_start_date(phrase: StartPhrase, now: datetime) -> date | None:
@@ -48,7 +48,7 @@ def compute_start_date(phrase: StartPhrase, now: datetime) -> date | None:
     again."""
     today = today_in_mexico_city(now)
     start = _date_for(phrase, today)
-    if start is None or not today <= start <= today + timedelta(days=MAX_DAYS_AHEAD):
+    if start is None or not today <= start <= today + timedelta(days=_MAX_DAYS_AHEAD):
         return None
     return start
 
