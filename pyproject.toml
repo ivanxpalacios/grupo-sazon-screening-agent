@@ -5,6 +5,7 @@ description = "Esqueleto sin interfaz de Sazi, el agente de screening de reparti
 requires-python = ">=3.13"
 dependencies = [
     "ollama>=0.6.5",
+    "pyyaml>=6.0",
     "tzdata>=2025.2",
 ]
 
@@ -15,6 +16,7 @@ sazi = "sazi.cli:main"
 dev = [
     "mypy>=1.15",
     "pytest>=8.3",
+    "types-pyyaml>=6.0.12.20261220",
 ]
 
 [build-system]

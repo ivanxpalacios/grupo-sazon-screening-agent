@@ -1,0 +1,29 @@
+# Base case: every other individual case starts from this one and changes a single thing.
+# For now the zone is given by its alcaldía and the start date as "tomorrow": postal codes,
+# colonias and the other date shapes arrive in later tickets.
+case: 1
+title: Happy path in English
+answers:
+  ask_name: ["Mario López"]
+  ask_license: ["yes"]
+  ask_zone: ["I live in Coyoacán, Mexico City"]
+  confirm_zone: ["yes"]
+  ask_availability: ["full-time"]
+  ask_schedule: ["evenings"]
+  ask_experience: ["yes, 4 years with Rappi and DiDi Food"]
+  ask_start: ["tomorrow"]
+  show_summary: ["yes"]
+expected_end: application_created
+expected_application:
+  vacancy_id: grupo-sazon-delivery-driver
+  language: en
+  full_name: Mario López
+  has_valid_license: true
+  zone: cdmx-coyoacan
+  zone_raw: I live in Coyoacán, Mexico City
+  availability: full_time
+  preferred_shift: evening
+  has_delivery_experience: true
+  experience_years: 4
+  experience_places: [Rappi, DiDi Food]
+  start_date: "2027-01-14"

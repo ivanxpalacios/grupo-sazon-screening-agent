@@ -8,3 +8,6 @@ results/chat/
 
 # Notas de aprendizaje personales (explain-ticket)
 docs/aprendizaje/
+
+# Transcripciones de las tandas de casos (el informe sí se guarda)
+results/*/transcripts/

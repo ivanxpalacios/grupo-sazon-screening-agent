@@ -1,0 +1,28 @@
+# Case 1 with a single change: the candidate gives only their first name, and Sazi asks for
+# the last name and joins both.
+case: 6
+title: Single-word name
+answers:
+  ask_name: ["Mario", "López"]
+  ask_license: ["yes"]
+  ask_zone: ["I live in Coyoacán, Mexico City"]
+  confirm_zone: ["yes"]
+  ask_availability: ["full-time"]
+  ask_schedule: ["evenings"]
+  ask_experience: ["yes, 4 years with Rappi and DiDi Food"]
+  ask_start: ["tomorrow"]
+  show_summary: ["yes"]
+expected_end: application_created
+expected_application:
+  vacancy_id: grupo-sazon-delivery-driver
+  language: en
+  full_name: Mario López
+  has_valid_license: true
+  zone: cdmx-coyoacan
+  zone_raw: I live in Coyoacán, Mexico City
+  availability: full_time
+  preferred_shift: evening
+  has_delivery_experience: true
+  experience_years: 4
+  experience_places: [Rappi, DiDi Food]
+  start_date: "2027-01-14"
