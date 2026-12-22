@@ -42,6 +42,9 @@ class Transcript:
         self._data["end"] = reply.end
         self._data["application"] = reply.application
 
+    def note_case(self, number: int, title: str, today: datetime) -> None:
+        self._data["case"] = {"number": number, "title": title, "today": today.isoformat()}
+
     def note_error(self, error: str) -> None:
         self._data["error"] = error
 
@@ -55,7 +58,10 @@ class Transcript:
 
     def _markdown(self) -> str:
         d = self._data
-        lines = [f"# Transcripción del {d['started_at']}", "", "## Modelos", ""]
+        lines = [f"# Transcripción del {d['started_at']}", ""]
+        if case := d.get("case"):
+            lines += [f"Caso {case['number']}: {case['title']}. Hoy simulado: {case['today']}.", ""]
+        lines += ["## Modelos", ""]
         for name, stage in self._stages.items():
             params = ", ".join(
                 f"{k}={v}" for k, v in stage.as_dict().items() if k not in ("provider", "model")

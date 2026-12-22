@@ -1,20 +1,29 @@
-"""Command line: `sazi chat` (chat with Sazi in the terminal)."""
+"""Command line: `sazi chat` (chat with Sazi in the terminal) and `sazi cases` (run a batch of
+development cases)."""
 
 import argparse
 import json
 import sys
+import time
 from datetime import date, datetime
 from pathlib import Path
 
-from sazi.interview import IMPLEMENTED_STEPS, Clock, Interview
-from sazi.models import ConfigError, ModelClient, ModelError, load_models_config, make_client
+from sazi.evaluation import (
+    REASON_LABELS, Case, CaseError, Run, batch_directory, run_batch, select_cases,
+)
+from sazi.interview import IMPLEMENTED_STEPS, Clock, Interview, TurnReply
+from sazi.models import (
+    ConfigError, ModelClient, ModelError, ModelsConfig, load_models_config, make_client,
+)
 from sazi.start_date import MEXICO_CITY
 from sazi.transcript import Transcript
 from sazi.zones import ZoneCatalog
 
 ROOT = Path(__file__).resolve().parents[2]
 MODELS_TOML = ROOT / "models.toml"
-CHAT_RESULTS = ROOT / "results" / "chat"
+RESULTS = ROOT / "results"
+CHAT_RESULTS = RESULTS / "chat"
+CASES = ROOT / "cases"
 VACANCY_ID = "grupo-sazon-delivery-driver"
 
 GREY, BOLD, END = "\033[90m", "\033[1m", "\033[0m"
@@ -35,12 +44,22 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="sazi")
     commands = parser.add_subparsers(dest="command", required=True)
     chat_parser = commands.add_parser("chat", help="conversar con Sazi en la terminal")
-    chat_parser.add_argument("--extraction", metavar="PROVEEDOR:MODELO")
-    chat_parser.add_argument("--writing", metavar="PROVEEDOR:MODELO")
     chat_parser.add_argument(
         "--today", metavar="FECHA", type=date.fromisoformat,
         help="simula otra fecha de hoy (AAAA-MM-DD), a la hora actual de Ciudad de México",
     )
+    cases_parser = commands.add_parser("cases", help="correr una tanda de casos de desarrollo")
+    cases_parser.add_argument(
+        "numbers", nargs="*", type=int, metavar="NÚMERO",
+        help="los casos que correr; sin números ni --all, la primera tanda",
+    )
+    cases_parser.add_argument("--all", action="store_true", help="todos los casos de cases/")
+    cases_parser.add_argument(
+        "--runs", type=_positive, default=3, metavar="N", help="ejecuciones por caso (3)"
+    )
+    for sub in (chat_parser, cases_parser):
+        sub.add_argument("--extraction", metavar="PROVEEDOR:MODELO")
+        sub.add_argument("--writing", metavar="PROVEEDOR:MODELO")
     args = parser.parse_args(argv)
 
     try:
@@ -48,7 +67,16 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigError as e:
         print(e, file=sys.stderr)
         return 2
+    if args.command == "cases":
+        return cases(config, args.numbers, every=args.all, runs=args.runs)
     return chat(make_client(config.extraction), make_client(config.writing), clock_for(args.today))
+
+
+def _positive(value: str) -> int:
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("debe ser 1 o más")
+    return number
 
 
 def chat(extraction: ModelClient, writing: ModelClient, clock: Clock = now) -> int:
@@ -100,3 +128,56 @@ def chat(extraction: ModelClient, writing: ModelClient, clock: Clock = now) -> i
         json_path, md_path = transcript.write(CHAT_RESULTS, started_at.strftime("%Y%m%d_%H%M%S"))
         print(f"{GREY}Transcripción: {json_path.relative_to(ROOT)} y {md_path.relative_to(ROOT)}{END}")
     return status
+
+
+def cases(config: ModelsConfig, numbers: list[int], *, every: bool, runs: int) -> int:
+    """Runs a batch of development cases with the real model and writes the report."""
+    try:
+        chosen = select_cases(CASES, numbers, every=every)
+    except CaseError as e:
+        print(e, file=sys.stderr)
+        return 2
+    if not chosen:
+        print(f"No hay casos que correr en {CASES.relative_to(ROOT)}.", file=sys.stderr)
+        return 2
+    clients = (make_client(config.extraction), make_client(config.writing))
+    directory = batch_directory(RESULTS, now(), config)
+    print(f"{GREY}Extracción: {config.extraction.label} · redacción: {config.writing.label}. "
+          f"{len(chosen)} casos × {runs} ejecuciones. Ctrl-C para parar.{END}\n")
+    batch = run_batch(
+        chosen,
+        runs=runs,
+        clients=lambda: clients,
+        zones=ZoneCatalog(),
+        vacancy_id=VACANCY_ID,
+        directory=directory,
+        progress=_TerminalProgress(),
+    )
+    if batch.interrupted:
+        print(f"\n{BOLD}Tanda interrumpida.{END}")
+    k = batch.runs_per_case
+    print(f"\n{BOLD}pass^{k}: {batch.pass_k_passed}/{batch.pass_k_complete} casos.{END} "
+          f"Informe: {(directory / 'report.md').relative_to(ROOT)}")
+    return 0
+
+
+_OUTCOMES = {"passed": "pasa", "failed": "falla", "rate_limited": "límite agotado (no cuenta)"}
+
+
+class _TerminalProgress:
+    """One line per run, with a dot per turn."""
+
+    def __init__(self) -> None:
+        self._started = 0.0
+
+    def run_started(self, case: Case, index: int, runs: int) -> None:
+        self._started = time.perf_counter()
+        print(f"Caso {case.number} · {case.title} · ejecución {index}/{runs} ", end="", flush=True)
+
+    def turn_done(self, reply: TurnReply) -> None:
+        print(".", end="", flush=True)
+
+    def run_finished(self, run: Run) -> None:
+        seconds = time.perf_counter() - self._started
+        reason = f": {REASON_LABELS[run.reason]}" if run.reason else ""
+        print(f" {_OUTCOMES[run.outcome]}{reason} {GREY}({run.turns} turnos, {seconds:.0f} s){END}")
