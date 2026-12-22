@@ -142,10 +142,17 @@ def select_cases(
         chosen = set(numbers)
         missing = chosen - set(cases)
         if missing:
-            raise CaseError(f"No case file for {', '.join(map(str, sorted(missing)))} in {directory}.")
+            raise CaseError(
+                f"No case file for {', '.join(map(str, sorted(missing, key=_in_order)))} in {directory}."
+            )
     else:
         chosen = set(FIRST_BATCH & set(cases))
-    return [cases[n] for n in sorted(chosen, key=lambda n: (isinstance(n, str), str(n).zfill(2)))]
+    return [cases[n] for n in sorted(chosen, key=_in_order)]
+
+
+def _in_order(number: CaseNumber) -> tuple[int, int, str]:
+    """Individual cases first, by number; then the combined ones, by letter."""
+    return (0, number, "") if isinstance(number, int) else (1, 0, number)
 
 
 def _today(path: Path, value: Any) -> datetime:

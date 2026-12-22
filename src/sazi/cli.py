@@ -89,12 +89,9 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _case_number(value: str) -> CaseNumber:
-    """`6` for an individual case; `B` (or `b`) for a combined one."""
-    if value.isdigit():
-        return int(value)
-    if len(value) == 1 and value.isascii() and value.isalpha():
-        return value.upper()
-    raise argparse.ArgumentTypeError("debe ser un número o la letra de un caso combinado")
+    """`6` for an individual case; `B` (or `b`) for a combined one. Choosing the cases says if
+    there is no such case."""
+    return int(value) if value.isdigit() else value.upper()
 
 
 def _positive(value: str) -> int:

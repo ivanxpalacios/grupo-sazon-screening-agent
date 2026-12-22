@@ -507,6 +507,15 @@ def test_a_combined_case_runs_in_a_batch_under_its_letter(tmp_path: Path) -> Non
     assert "transcripts/caseC-run1.md" in report
 
 
+def test_asking_for_a_missing_number_and_a_missing_letter_is_refused_naming_both(
+    tmp_path: Path,
+) -> None:
+    directory = _case_files(tmp_path, 1)
+
+    with pytest.raises(CaseError, match="5, D"):
+        select_cases(directory, ["D", 5])
+
+
 def test_a_combined_case_whose_individual_case_is_missing_is_refused(tmp_path: Path) -> None:
     directory = _combined_file(_case_files(tmp_path, 2))
 
