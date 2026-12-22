@@ -1,0 +1,30 @@
+# Combined case D: cases 4, 6 and 12 together. The candidate writes in Spanish, so Sazi switches
+# to Spanish. They give only their first name and Sazi asks for the last name. At the start
+# question they first answer «cuando me desocupe», with no date, and Sazi asks again.
+case: D
+title: Spanish, single-word name and start date with no date shape
+combines: [4, 6, 12]
+answers:
+  ask_name: ["Hola, me llamo Lucía", "Hernández"]
+  ask_license: ["sí"]
+  ask_zone: ["Vivo en Tlalpan, CDMX"]
+  confirm_zone: ["sí"]
+  ask_availability: ["medio tiempo"]
+  ask_schedule: ["en la tarde"]
+  ask_experience: ["sí, 3 años en DiDi Food"]
+  ask_start: ["cuando me desocupe", "el próximo lunes"]
+  show_summary: ["sí"]
+expected_end: application_created
+expected_application:
+  vacancy_id: grupo-sazon-delivery-driver
+  language: es
+  full_name: Lucía Hernández
+  has_valid_license: true
+  zone: cdmx-tlalpan
+  zone_raw: Vivo en Tlalpan, CDMX
+  availability: part_time
+  preferred_shift: afternoon
+  has_delivery_experience: true
+  experience_years: 3
+  experience_places: [DiDi Food]
+  start_date: "2027-01-18"  # the default today is Wednesday, January 13, 2027

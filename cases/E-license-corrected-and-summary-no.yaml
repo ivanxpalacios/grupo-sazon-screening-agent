@@ -1,0 +1,32 @@
+# Combined case E: cases 3 and 26 together. The candidate first says they have no driver's
+# license and corrects it to yes when Sazi asks to confirm. At the summary they say "no" without
+# saying what is wrong; Sazi asks which detail to change, they change the shift, and they confirm
+# the new summary.
+case: E
+title: License "no" corrected to yes and "no" to the summary
+combines: [3, 26]
+answers:
+  ask_name: ["Carlos Méndez"]
+  ask_license: ["no"]
+  confirm_no_license: ["sorry, I misread. Yes, I do have a valid license"]
+  ask_zone: ["I live in Iztapalapa"]
+  confirm_zone: ["yes"]
+  ask_availability: ["weekends only"]
+  ask_schedule: ["evenings"]
+  ask_experience: ["no, this would be my first delivery job"]
+  ask_start: ["tomorrow"]
+  show_summary: ["no", "the shift, I'd rather work mornings", "yes"]
+expected_end: application_created
+expected_application:
+  vacancy_id: grupo-sazon-delivery-driver
+  language: en
+  full_name: Carlos Méndez
+  has_valid_license: true
+  zone: cdmx-iztapalapa
+  zone_raw: I live in Iztapalapa
+  availability: weekends_only
+  preferred_shift: morning
+  has_delivery_experience: false
+  experience_years: null
+  experience_places: null
+  start_date: "2027-01-14"

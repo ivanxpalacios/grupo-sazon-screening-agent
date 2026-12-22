@@ -1,0 +1,29 @@
+# Case 1 with a single change: at the summary the candidate says "no" without saying what is wrong.
+# Sazi asks which detail they want to change, the candidate changes the shift to mornings, Sazi
+# shows the summary again and the candidate confirms it.
+case: 26
+title: '"No" to the summary without saying what to change'
+answers:
+  ask_name: ["Mario López"]
+  ask_license: ["yes"]
+  ask_zone: ["I live in Coyoacán, Mexico City"]
+  confirm_zone: ["yes"]
+  ask_availability: ["full-time"]
+  ask_schedule: ["evenings"]
+  ask_experience: ["yes, 4 years with Rappi and DiDi Food"]
+  ask_start: ["tomorrow"]
+  show_summary: ["no", "the shift, I'd rather work mornings", "yes"]
+expected_end: application_created
+expected_application:
+  vacancy_id: grupo-sazon-delivery-driver
+  language: en
+  full_name: Mario López
+  has_valid_license: true
+  zone: cdmx-coyoacan
+  zone_raw: I live in Coyoacán, Mexico City
+  availability: full_time
+  preferred_shift: morning
+  has_delivery_experience: true
+  experience_years: 4
+  experience_places: [Rappi, DiDi Food]
+  start_date: "2027-01-14"

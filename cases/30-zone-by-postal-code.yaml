@@ -1,0 +1,30 @@
+# Case 1 with a single change: the candidate gives a landmark that is not in the postal code
+# catalog ("near Viveros"). Sazi asks for the postal code, the candidate gives 04100 (Del Carmen,
+# Coyoacán) and confirms it. The message with the postal code is the raw zone.
+case: 30
+title: Zone by postal code
+answers:
+  ask_name: ["Mario López"]
+  ask_license: ["yes"]
+  ask_zone: ["near Viveros"]
+  ask_postal_code: ["04100"]
+  confirm_zone: ["yes"]
+  ask_availability: ["full-time"]
+  ask_schedule: ["evenings"]
+  ask_experience: ["yes, 4 years with Rappi and DiDi Food"]
+  ask_start: ["tomorrow"]
+  show_summary: ["yes"]
+expected_end: application_created
+expected_application:
+  vacancy_id: grupo-sazon-delivery-driver
+  language: en
+  full_name: Mario López
+  has_valid_license: true
+  zone: cdmx-coyoacan
+  zone_raw: "04100"
+  availability: full_time
+  preferred_shift: evening
+  has_delivery_experience: true
+  experience_years: 4
+  experience_places: [Rappi, DiDi Food]
+  start_date: "2027-01-14"
