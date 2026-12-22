@@ -138,8 +138,9 @@ def test_a_run_that_ends_in_the_withdrawal_closing_passes() -> None:
     outputs = [
         *HAPPY_EXTRACTIONS[:2], extraction(wants_to_quit=True), extraction(confirmation="yes"),
     ]
+    withdrawal = case(answers=answers, expected_end="closed_withdrawal", expected_application=None)
 
-    result = run(case(answers=answers, expected_end="closed_withdrawal", expected_application=None), *outputs)
+    result = run(withdrawal, *outputs)
 
     assert result.outcome == "passed"
     assert result.end == "closed_withdrawal"

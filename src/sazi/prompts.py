@@ -352,6 +352,12 @@ CLOSINGS: dict[Closing, tuple[str, dict[Language, str]]] = {
     ),
 }
 
+# The withdrawal closing when the candidate leaves before giving a name: the same text without it.
+WITHDRAWAL_CLOSING_WITHOUT_NAME: dict[Language, str] = {
+    "en": "No problem. Take care!",
+    "es": "Sin problema. ¡Que te vaya bien!",
+}
+
 # What ask_experience_details says is still missing.
 EXPERIENCE_DETAILS = {"years": "for how many years", "places": "where (which apps or companies)"}
 

@@ -164,7 +164,7 @@ class Interview:
             self._withdrawal_to_confirm = True
             accepted: dict[str, Any] = {"wants_to_quit": True}
         elif pending == "confirm_withdrawal":
-            accepted = self._take_withdrawal_confirmation(data)
+            accepted = self._take_withdrawal_confirmation(data, message)
         else:
             accepted = self._take_license_correction(data) | self._take(pending, data, message)
         self._step = self._next_step()
@@ -183,8 +183,8 @@ class Interview:
             again = not accepted and (
                 self._step == pending or self._zone_question == "ask_postal_code_again"
             )
-            back = pending == "confirm_withdrawal" and self._step != pending
-            instruction = self._instruction(self._situation(), again, back)
+            going_back = pending == "confirm_withdrawal" and accepted == {"confirmation": "no"}
+            instruction = self._instruction(self._situation(), again, going_back)
             text, seconds["writing"] = self._write(instruction)
         self._conversation.append({"role": "assistant", "content": text})
         turn = Turn(
@@ -263,19 +263,23 @@ class Interview:
 
     # ------------------------------------------------------------ withdrawal
 
-    def _take_withdrawal_confirmation(self, data: dict[str, Any]) -> dict[str, Any]:
-        """A yes (or saying again that they want to stop) closes the interview; a no goes back to
-        the pending question. The data in this message is ignored either way."""
+    def _take_withdrawal_confirmation(self, data: dict[str, Any], message: str) -> dict[str, Any]:
+        """A yes (or saying again that they want to stop) closes the interview. A no goes back to
+        the question that was pending, and the data in the message is saved as an answer to it."""
         confirmation = data.get("confirmation")
         if confirmation is None and data.get("wants_to_quit") is True:
             confirmation = "yes"
-        if confirmation not in ("yes", "no"):
-            return {}
         if confirmation == "yes":
             self._end = "closed_withdrawal"
-        else:
-            self._withdrawal_to_confirm = False
-        return {"confirmation": confirmation}
+            return {"confirmation": "yes"}
+        if confirmation != "no":
+            return {}
+        self._withdrawal_to_confirm = False
+        # The no answers the withdrawal question, not the confirmation that was pending before it.
+        data = data | {"confirmation": None}
+        pending = self._next_step()
+        taken = self._take_license_correction(data) | self._take(pending, data, message)
+        return {"confirmation": "no", **taken}
 
     # ------------------------------------------------------------ language
 
@@ -549,12 +553,17 @@ class Interview:
             raise ProviderError(f"Extraction did not return a JSON object: {raw[:200]!r}")
         return raw, data, seconds
 
-    def _instruction(self, situation: Situation, again: bool, back: bool = False) -> str:
+    def _first_name(self) -> str:
+        """How the writing call names the candidate; "unknown" before they give a name."""
+        return self._name_words[0] if self._name_words else "unknown"
+
+    def _instruction(self, situation: Situation, again: bool, going_back: bool) -> str:
         """The writing call's final system message: situation, first name, language and reference
-        question. `back`: the candidate chose not to stop, so Sazi goes back to the question."""
+        question. `going_back`: the candidate chose not to stop, so Sazi goes back to the question
+        that was pending."""
         what_to_do, reference = prompts.SITUATIONS[situation]
         instruction = what_to_do.format(missing=self._missing_experience())
-        if back:
+        if going_back:
             instruction = prompts.BACK_AFTER_WITHDRAWAL[self._language] + instruction
         if again:
             instruction += prompts.ASK_AGAIN
@@ -563,7 +572,7 @@ class Interview:
         return prompts.WRITING_STEP.format(
             situation=situation,
             instruction=instruction,
-            first_name=self._name_words[0] if self._name_words else "unknown",
+            first_name=self._first_name(),
             write_in=prompts.WRITE_IN[self._language],
             wording=prompts.REFERENCE_WORDING.format(
                 text=prompts.REFERENCE_QUESTIONS[reference][self._language].format(
@@ -575,16 +584,15 @@ class Interview:
     def _closing_instruction(self, closing: prompts.Closing) -> str:
         """The writing call's final system message for a closing: the fixed text to copy."""
         what_to_do, texts = prompts.CLOSINGS[closing]
-        text = texts[self._language]
         if self._name_words:
-            text = text.format(name=self._name_words[0])
+            text = texts[self._language].format(name=self._name_words[0])
         else:
-            # Only a withdrawal can come before the name: its closing goes without one.
-            text = text.replace(", {name}", "")
+            # Only a withdrawal can come before the name.
+            text = prompts.WITHDRAWAL_CLOSING_WITHOUT_NAME[self._language]
         return prompts.WRITING_STEP.format(
             situation=closing,
             instruction=what_to_do,
-            first_name=self._name_words[0] if self._name_words else "unknown",
+            first_name=self._first_name(),
             write_in=prompts.WRITE_IN[self._language],
             wording=prompts.FIXED_WORDING.format(text=text),
         )

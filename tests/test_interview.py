@@ -1226,14 +1226,26 @@ def test_an_answer_to_the_withdrawal_question_without_a_yes_or_no_is_asked_again
     assert WITHDRAWAL_QUESTION in writer.last_instruction
 
 
-def test_data_in_the_answer_to_the_withdrawal_question_is_not_saved() -> None:
+def test_data_that_comes_with_the_no_to_stopping_is_saved() -> None:
     back = extraction(confirmation="no", zone_place="Coyoacán", zone_outside_mexico_city=False)
-    interview, _, _ = walk(2, extraction(wants_to_quit=True), back)
+    interview, _, writer = walk(2, extraction(wants_to_quit=True), back)
     interview.respond("stop")
 
     reply = interview.respond("no, sorry. I live in Coyoacán")
 
-    assert reply.step == "ask_zone"
+    assert reply.step == "confirm_zone"
+    assert reply.turn.accepted == {"confirmation": "no", "zone_to_confirm": "cdmx-coyoacan"}
+    assert "Just to confirm: Coyoacán, Mexico City?" in writer.last_instruction
+    assert "Going back to the previous question" not in writer.last_instruction
+
+
+def test_the_no_to_stopping_is_not_read_as_a_no_to_the_confirmation_that_was_pending() -> None:
+    interview, _, _ = walk(3, extraction(wants_to_quit=True), extraction(confirmation="no"))
+    interview.respond("stop")
+
+    reply = interview.respond("no")
+
+    assert reply.step == "confirm_zone"
     assert reply.turn.accepted == {"confirmation": "no"}
 
 
