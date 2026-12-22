@@ -4,11 +4,13 @@ version = "0.1.0"
 description = "Esqueleto sin interfaz de Sazi, el agente de screening de repartidores de Grupo Sazón"
 requires-python = ">=3.13"
 dependencies = [
+    "fastapi>=0.168.4",
     "ollama>=0.6.5",
     "openai>=1.0",
     "python-dotenv>=1.0",
     "pyyaml>=6.0",
     "tzdata>=2025.2",
+    "uvicorn>=0.58.0",
 ]
 
 [project.scripts]
