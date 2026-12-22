@@ -147,10 +147,15 @@ def chat(
             print(f"{BOLD}Sazi:{END} {reply.message}  {GREY}({reply.step}; {seconds}){END}")
             end = reply.end
             if reply.application is not None:
-                saved = save_application(APPLICATIONS, reply.application)
                 application = json.dumps(reply.application, ensure_ascii=False, indent=2)
-                print(f"\n{GREY}Final: {end}. Solicitud ({saved.relative_to(ROOT)}):{END}"
-                      f"\n{application}")
+                try:
+                    path = save_application(APPLICATIONS, reply.application)
+                    saved = f"guardada en {path.relative_to(ROOT)}"
+                except OSError as e:
+                    # The transcript below still keeps the application.
+                    saved = f"no se pudo guardar: {e}"
+                    status = 1
+                print(f"\n{GREY}Final: {end}. Solicitud ({saved}):{END}\n{application}")
             elif end is not None:
                 print(f"\n{GREY}Final: {end}. No se creó solicitud.{END}")
     except ModelError as e:

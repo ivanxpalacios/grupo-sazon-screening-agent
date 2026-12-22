@@ -14,9 +14,9 @@ type Props = {
 }
 
 /** The recruiters' screen at /recruiters; elsewhere two screens, the job page and the chat. */
-export default function App({ path, ...props }: Props) {
-  if (path === '/recruiters') return <RecruitersPage load={props.loadApplications} />
-  return <Candidate sazi={props.sazi} />
+export default function App({ sazi, loadApplications, path }: Props) {
+  if (path === '/recruiters') return <RecruitersPage load={loadApplications} />
+  return <Candidate sazi={sazi} />
 }
 
 function Candidate({ sazi }: { sazi: Sazi }) {
