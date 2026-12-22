@@ -1,8 +1,8 @@
 // The whole app rendered with a fake Sazi, used as a candidate would. The fake only exists here:
 // the real app always talks to the Python server.
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App'
 import type { CandidateMessage, ErrorReply, Sazi, SaziReply, StartReply } from './sazi'
@@ -60,8 +60,8 @@ function sazi(message: string, quick_replies: string[] = []): SaziReply {
   return { message, quick_replies, end: null }
 }
 
-async function openChat(fake: FakeSazi) {
-  const user = userEvent.setup()
+async function openChat(fake: FakeSazi, options?: Parameters<typeof userEvent.setup>[0]) {
+  const user = userEvent.setup(options)
   render(<App sazi={fake} />)
   await user.click(screen.getByRole('button', { name: 'Apply now' }))
   return user
@@ -286,27 +286,6 @@ describe('the chat with Sazi', () => {
     },
   )
 
-  it('says so when Sazi could not reply, and the next message takes the unanswered number', async () => {
-    const fake = new FakeSazi(sazi('never arrives'), sazi('Do you have a license?'))
-    const user = await openChat(fake)
-
-    await user.type(await screen.findByPlaceholderText('Type your answer…'), 'Mario López')
-    await user.click(screen.getByRole('button', { name: 'Send' }))
-    fake.fail({ error: 'model_failed' })
-
-    expect(await screen.findByRole('alert')).toHaveTextContent("Sazi couldn't reply.")
-    expect(conversation().queryByRole('status')).not.toBeInTheDocument()
-    expect(conversation().getByText('Mario López')).toBeInTheDocument()
-    await user.type(screen.getByPlaceholderText('Type your answer…'), 'Mario López')
-    await user.click(screen.getByRole('button', { name: 'Send' }))
-    fake.reply()
-
-    expect(await conversation().findByText('Do you have a license?')).toBeInTheDocument()
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    // The failed number was never answered, so the next message takes it.
-    expect(fake.sent.map((m) => m.message_number)).toEqual([1, 1])
-  })
-
   it('offers no answer field when the conversation could not be created', async () => {
     const fake = new FakeSazi()
     fake.startFails = true
@@ -314,6 +293,130 @@ describe('the chat with Sazi', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent("Sazi couldn't reply.")
     expect(screen.queryByPlaceholderText('Type your answer…')).not.toBeInTheDocument()
+  })
+})
+
+describe('waiting for Sazi and failures', () => {
+  // Fake clocks, so the 20 s and 60 s go by without waiting.
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  async function openAndSend(fake: FakeSazi, text: string) {
+    const user = await openChat(fake, { advanceTimers: vi.advanceTimersByTime })
+    await user.type(await screen.findByPlaceholderText('Type your answer…'), text)
+    await user.click(screen.getByRole('button', { name: 'Send' }))
+    return user
+  }
+
+  function wait(ms: number) {
+    act(() => vi.advanceTimersByTime(ms))
+  }
+
+  const SLOW = 'This is taking a little longer than usual…'
+
+  it('says it is taking longer when 20 seconds go by without a reply', async () => {
+    const fake = new FakeSazi(sazi('Do you have a license?'))
+    await openAndSend(fake, 'Mario López')
+
+    wait(19_000)
+    expect(screen.queryByText(SLOW)).not.toBeInTheDocument()
+    wait(1_000)
+    expect(screen.getByText(SLOW)).toBeInTheDocument()
+    expect(conversation().getByRole('status', { name: 'Sazi is typing' })).toBeInTheDocument()
+
+    fake.reply()
+    expect(await conversation().findByText('Do you have a license?')).toBeInTheDocument()
+    expect(screen.queryByText(SLOW)).not.toBeInTheDocument()
+  })
+
+  const FAILED = "Sazi couldn't reply. Your message wasn't lost."
+
+  it('gives up with Try again when 60 seconds go by without a reply', async () => {
+    const fake = new FakeSazi(sazi('arrives too late'))
+    await openAndSend(fake, 'Mario López')
+
+    wait(59_000)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    wait(1_000)
+    expect(screen.getByRole('alert')).toHaveTextContent(FAILED)
+    expect(screen.getByRole('button', { name: '↻ Try again' })).toBeInTheDocument()
+    expect(conversation().queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByText(SLOW)).not.toBeInTheDocument()
+
+    // A reply that comes after the time limit is not shown: Try again asks for it.
+    fake.reply()
+    await act(async () => {})
+    expect(conversation().queryByText('arrives too late')).not.toBeInTheDocument()
+  })
+
+  it('fails with Try again, which sends the same text and number without a second bubble', async () => {
+    const fake = new FakeSazi(sazi('never arrives'), sazi('Do you have a license?'))
+    const user = await openAndSend(fake, 'Mario López')
+
+    fake.fail({ error: 'model_failed' })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(FAILED)
+    expect(conversation().queryByRole('status')).not.toBeInTheDocument()
+    // The message waits for Try again: a new one can be written but not sent yet.
+    await user.type(screen.getByPlaceholderText('Type your answer…'), 'hello?')
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: '↻ Try again' }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(conversation().getByRole('status', { name: 'Sazi is typing' })).toBeInTheDocument()
+    fake.reply()
+
+    expect(await conversation().findByText('Do you have a license?')).toBeInTheDocument()
+    expect(conversation().getAllByText('Mario López')).toHaveLength(1)
+    expect(fake.sent).toEqual([
+      { conversation_id: 'conversation-1', message_number: 1, text: 'Mario López' },
+      { conversation_id: 'conversation-1', message_number: 1, text: 'Mario López' },
+    ])
+    expect(screen.getByPlaceholderText('Type your answer…')).toHaveValue('hello?')
+    expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled()
+  })
+
+  it('offers Try again after the time limit too, and the slow notice starts over', async () => {
+    const fake = new FakeSazi(sazi('arrives too late'), sazi('Do you have a license?'))
+    const user = await openAndSend(fake, 'Mario López')
+    wait(60_000)
+
+    await user.click(screen.getByRole('button', { name: '↻ Try again' }))
+    wait(19_000)
+    expect(screen.queryByText(SLOW)).not.toBeInTheDocument()
+    wait(1_000)
+    expect(screen.getByText(SLOW)).toBeInTheDocument()
+    fake.reply()
+
+    expect(await conversation().findByText('Do you have a license?')).toBeInTheDocument()
+    expect(fake.sent.map((m) => m.message_number)).toEqual([1, 1])
+  })
+
+  it.each(['busy', 'message_out_of_order'] as const)('offers Try again on %s', async (error) => {
+    const fake = new FakeSazi(sazi('never arrives'))
+    await openAndSend(fake, 'Mario López')
+
+    fake.fail({ error })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(FAILED)
+    expect(screen.getByRole('button', { name: '↻ Try again' })).toBeInTheDocument()
+  })
+
+  it('offers Back to the job instead of Try again when the server no longer has the conversation', async () => {
+    const fake = new FakeSazi(sazi('never arrives'))
+    const user = await openAndSend(fake, 'Mario López')
+
+    fake.fail({ error: 'conversation_not_found' })
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent("Sazi couldn't reply.")
+    expect(screen.queryByRole('button', { name: '↻ Try again' })).not.toBeInTheDocument()
+    await user.click(within(alert).getByRole('button', { name: 'Back to the job' }))
+    expect(screen.getByRole('button', { name: 'Apply now' })).toBeInTheDocument()
   })
 })
 
@@ -419,5 +522,29 @@ describe('the quick replies', () => {
       'Sí',
       'No',
     ])
+  })
+
+  it('keeps them away while a pressed button waits for Try again, which sends its text again', async () => {
+    const fake = new FakeSazi(
+      sazi(LICENSE, ['Yes', 'No']),
+      sazi('never arrives'),
+      sazi('Is Coyoacán right?', ['Yes', 'No']),
+    )
+    const user = await atTheLicense(fake)
+    await user.click(within(quickReplies()!).getByRole('button', { name: 'Yes' }))
+
+    fake.fail({ error: 'model_failed' })
+
+    await screen.findByRole('alert')
+    expect(quickReplies()).toBeNull()
+    await user.click(screen.getByRole('button', { name: '↻ Try again' }))
+    fake.reply()
+    await conversation().findByText('Is Coyoacán right?')
+    expect(fake.sent.slice(-2).map((m) => [m.message_number, m.text])).toEqual([
+      [2, 'Yes'],
+      [2, 'Yes'],
+    ])
+    expect(conversation().getAllByText('Yes')).toHaveLength(1)
+    expect(quickReplies()).not.toBeNull()
   })
 })

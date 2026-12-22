@@ -172,11 +172,40 @@
   }
 }
 
+/* Under the typing dots, centred, like a note from the app rather than from Sazi. */
+.chat-slow {
+  align-self: center;
+  max-width: 80%;
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Under the candidate's last message, on its side. */
 .chat-error {
   align-self: flex-end;
-  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
   font-size: 13px;
   color: var(--error);
+}
+
+.chat-error p {
+  margin: 0;
+}
+
+.chat-error button {
+  padding: 6px 14px;
+  border: 1.5px solid var(--error);
+  border-radius: 999px;
+  background: none;
+  color: var(--error);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .chat-foot {
