@@ -1,0 +1,18 @@
+{
+  "application_id": "e0000000-0000-4000-8000-000000000005",
+  "vacancy_id": "grupo-sazon-delivery-driver",
+  "created_at": "2026-12-18T09:48:55-06:00",
+  "language": "en",
+  "full_name": "Andrea Castillo",
+  "has_valid_license": true,
+  "zone": "cdmx-tlalpan",
+  "zone_raw": "near Coapa, 14390",
+  "availability": "full_time",
+  "preferred_shift": "morning",
+  "has_delivery_experience": true,
+  "experience_years": 1.5,
+  "experience_places": [
+    "DiDi Food"
+  ],
+  "start_date": "2027-01-01"
+}

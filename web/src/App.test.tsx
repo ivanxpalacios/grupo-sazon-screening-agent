@@ -5,7 +5,11 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App'
+import type { LoadApplications } from './applications'
 import type { CandidateMessage, ErrorReply, Sazi, SaziReply, StartReply } from './sazi'
+
+/** The candidate's screens never load the applications. */
+const noApplications: LoadApplications = () => new Promise(() => {})
 
 const GREETING = "Hi! I'm Sazi, Grupo Sazón's virtual hiring assistant. What's your full name?"
 
@@ -62,7 +66,7 @@ function sazi(message: string, quick_replies: string[] = []): SaziReply {
 
 async function openChat(fake: FakeSazi, options?: Parameters<typeof userEvent.setup>[0]) {
   const user = userEvent.setup(options)
-  render(<App sazi={fake} />)
+  render(<App sazi={fake} loadApplications={noApplications} path="/" />)
   await user.click(screen.getByRole('button', { name: 'Apply now' }))
   return user
 }

@@ -14,3 +14,6 @@ results/*/transcripts/
 
 # Copia local del catálogo de códigos postales: su aviso prohíbe distribuirlo
 data/postal-codes-cdmx.csv
+
+# Solicitudes guardadas por el chat: datos personales de candidatos
+data/applications/

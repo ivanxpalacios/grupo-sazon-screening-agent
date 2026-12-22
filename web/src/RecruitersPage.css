@@ -1,0 +1,62 @@
+/* The recruiters' screen (#74): the brand of the job page, a plain table, nothing of its own. */
+
+.recruiters {
+  min-height: 100dvh;
+}
+
+.recruiters-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.recruiters main {
+  padding: 24px 20px;
+}
+
+.recruiters h1 {
+  margin: 0 0 16px;
+  font: 800 32px/1.1 var(--font-title);
+  letter-spacing: -0.02em;
+}
+
+.recruiters p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.recruiters p[role='alert'] {
+  color: var(--error);
+}
+
+/* The table scrolls sideways on narrow screens instead of squeezing the columns. */
+.recruiters-grid {
+  overflow-x: auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.recruiters table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.recruiters th,
+.recruiters td {
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+.recruiters th {
+  font-weight: 600;
+  color: var(--white);
+  background: var(--clay);
+  white-space: nowrap;
+}
+
+.recruiters tbody tr:last-child td {
+  border-bottom: none;
+}

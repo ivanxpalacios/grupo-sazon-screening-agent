@@ -12,6 +12,7 @@ from pathlib import Path
 import uvicorn
 from dotenv import dotenv_values
 
+from sazi.applications import add_examples_if_empty, save_application
 from sazi.evaluation import (
     REASON_LABELS, Case, CaseError, CaseNumber, Run, batch_directory, run_batch, select_cases,
 )
@@ -33,6 +34,10 @@ CHAT_RESULTS = RESULTS / "chat"
 CASES = ROOT / "cases"
 # Local copy of the postal code catalog, ignored by git: scripts/update_catalog.py creates it.
 CATALOG = ROOT / "data" / "postal-codes-cdmx.csv"
+# The applications created by the terminal and web chats, ignored by git: personal data.
+APPLICATIONS = ROOT / "data" / "applications"
+# Fictional applications, in git, copied into APPLICATIONS by `sazi serve` while it has none.
+EXAMPLE_APPLICATIONS = ROOT / "data" / "example-applications"
 VACANCY_ID = "grupo-sazon-delivery-driver"
 
 GREY, BOLD, END = "\033[90m", "\033[1m", "\033[0m"
@@ -145,7 +150,14 @@ def chat(
             end = reply.end
             if reply.application is not None:
                 application = json.dumps(reply.application, ensure_ascii=False, indent=2)
-                print(f"\n{GREY}Final: {end}. Solicitud:{END}\n{application}")
+                try:
+                    path = save_application(APPLICATIONS, reply.application)
+                    saved = f"guardada en {path.relative_to(ROOT)}"
+                except OSError as e:
+                    # The transcript below still keeps the application.
+                    saved = f"no se pudo guardar: {e}"
+                    status = 1
+                print(f"\n{GREY}Final: {end}. Solicitud ({saved}):{END}\n{application}")
             elif end is not None:
                 print(f"\n{GREY}Final: {end}. No se creó solicitud.{END}")
     except ModelError as e:
@@ -170,9 +182,10 @@ def serve(
             extraction=extraction, writing=writing, zones=zones, clock=clock, vacancy_id=VACANCY_ID
         )
 
+    add_examples_if_empty(APPLICATIONS, EXAMPLE_APPLICATIONS)
     print(f"{GREY}Extracción: {extraction.stage.label} · redacción: {writing.stage.label}. "
           f"Ctrl-C para parar.{END}\n")
-    uvicorn.run(create_app(new_interview), host="127.0.0.1", port=port)
+    uvicorn.run(create_app(new_interview, APPLICATIONS), host="127.0.0.1", port=port)
     return 0
 
 

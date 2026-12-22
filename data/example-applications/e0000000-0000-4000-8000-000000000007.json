@@ -1,0 +1,18 @@
+{
+  "application_id": "e0000000-0000-4000-8000-000000000007",
+  "vacancy_id": "grupo-sazon-delivery-driver",
+  "created_at": "2026-12-16T19:02:37-06:00",
+  "language": "es",
+  "full_name": "Rosa Martínez Luna",
+  "has_valid_license": true,
+  "zone": "out_of_service_area",
+  "zone_raw": "Narvarte Poniente",
+  "availability": "weekends_only",
+  "preferred_shift": "afternoon",
+  "has_delivery_experience": true,
+  "experience_years": 1,
+  "experience_places": [
+    "Rappi"
+  ],
+  "start_date": "2026-12-19"
+}

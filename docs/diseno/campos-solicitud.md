@@ -163,6 +163,13 @@ La fecha de inicio: el día a partir del cual el candidato puede empezar. Se gua
 - **Más de 365 días después de hoy:** no es válida; Sazi repregunta.
 - **Cómo la escribe Sazi:** en el idioma de la conversación, con día de la semana, día y mes, y el año solo si no es el año en curso ("el lunes 4 de enero de 2027" / "Monday, January 4, 2027"). Si es hoy: "a partir de hoy, viernes 18 de diciembre".
 
+## Dónde se guarda
+
+- **Un archivo por solicitud:** `data/applications/<application_id>.json`, con la solicitud tal cual (como el [ejemplo](#ejemplo)), sin envoltorio y sin transcripción. La carpeta está ignorada por git porque contiene datos personales.
+- **Quién guarda:** el servidor del chat web y el chat de terminal, solo cuando se crea la solicitud (el candidato confirmó el resumen). Una conversación cerrada sin licencia, por salida voluntaria o abandonada no guarda nada. Las tandas de casos de prueba nunca guardan.
+- **Ejemplos:** `data/example-applications/` tiene solicitudes de candidatos inventados, guardadas en git. Al arrancar, el servidor del chat web las copia a `data/applications/` si allí no hay ninguna solicitud, para que la pantalla de reclutadores nunca empiece vacía. Una vez copiadas son archivos como los demás.
+- **Quién la lee:** la pantalla de reclutadores de la web (`/recruiters`), que muestra todas las solicitudes guardadas, la más reciente primero según `created_at`. Un archivo que no se puede leer se salta.
+
 ## Ejemplo
 
 ```json
